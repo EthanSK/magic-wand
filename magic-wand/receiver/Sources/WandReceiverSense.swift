@@ -382,7 +382,11 @@ extension WandReceiver {
         guard appliedSenseTouch != active else{return}
         appliedSenseTouch=active
         if screenshot.isTracing || handwriting != nil {return}
-        if !active {navStream.suspend();moveStream.suspend();legacyHUDStream.suspend()}
+        // A pad lift still stops the desktop pointer immediately. The
+        // Current app shortcut owns its own stream through the final key up.
+        if !active && !(hudSession && hudButtonHeld && pointerInputPolicy.steeringCurrentApp) {
+            navStream.suspend();moveStream.suspend();legacyHUDStream.suspend()
+        }
         invalidatePointerMotion(padContactChanged:true);performPointer(pointerRouter.interrupt())
         motionFilter.reset();rawLastArrival=0;rawLastSample=0
         if !screenshot.ownsPointer {dwell.follow(active);queue("setMouseFollow("+(active ? "true":"false")+");")}
@@ -632,7 +636,7 @@ extension WandReceiver {
                     // it down across a switch to Current app. Sending a
                     // spurious release here would select the previous item.
                     if fromParkedMouse {
-                        if key.app {openWandHUD(now:arrival,currentApp:true)}
+                        if key.app {openWandHUD(now:arrival,currentApp:true,appShortcut:true)}
                         else {closeHUD(reason:"screenshot shortcut")}
                     } else {virtual.deliver(time:arrival,mask:0,accel:nil,gyro:nil)}
                 }

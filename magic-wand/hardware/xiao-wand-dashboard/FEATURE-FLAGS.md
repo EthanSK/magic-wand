@@ -48,7 +48,16 @@ smoothly, even with Power Mode off. Turn off HUD transitions or use Reduce
 Motion for immediate changes. Smooth HUD selection is a separate option.
 
 **Touch to pause HUD aim** keeps the highlight where it is while you adjust
-your grip. Lift your thumb to continue. Touch to aim takes priority when on.
+your grip. Lift your thumb to continue. When you open Current app with the
+mouse and left buttons, you can aim with your thumb on or off the pad
+until you release both buttons. Touch to aim takes priority when on.
+**Back and forward in VS Code** lets you hold the mouse button and swipe
+sideways over text in the active editor. Release to go back or forward one
+location. Use Agentic Mouse 565 or later and the updated VS Code extension.
+Wide text keeps sideways scrolling at both ends. If the Wand cannot confirm a
+single editor with short lines, it keeps scrolling. This includes split and
+diff views, terminals and reviews. Turn this trial off to scroll everywhere.
+
 **Pause review circles on touch** lets you point and select text in Review
 changes and Stage files. After lifting your thumb, start a fresh circle.
 
@@ -77,11 +86,20 @@ movement on pickup. It follows the handle near the ceiling. Pointing past
 straight up can reverse movement. V3 tries to follow you past vertical,
 but the pointer can stay reversed after pickup. V1 follows handle twist.
 
-**Better double tap detection V5** recognises a larger knock on either
-touch when the tip changes direction quickly. With touch jolt protection on,
-a matching second kick moves the pointer less. A quick reach after a jolty
-tap can also start shorter. V4 checks both taps together but rejects
-movement past 40 points. A short tap can last up to 170 ms.
+**Better double tap detection V7** centres the pointer when you lift your
+thumb after two quick touches. Move right twice or left twice to keep moving
+instead. Each touch needs a clear sideways sweep in the same direction.
+A knock, one sweep or a change of direction still counts as a double tap.
+Each touch and the gap can take up to 300 ms. V7 leaves pointer speed alone.
+
+V6 checks both touches for a deliberate
+sweep, even after moving quickly. A sharp up or down jolt can count on
+either tap. A steady sideways reach still counts as a sweep, even during a
+jolt. If one touch is unclear, the other needs to be a clear tap.
+With touch jolt protection on, the pointer can move up to 30 points less
+at the start of a fast second movement after a knock. V5 looks for a quick
+turn during a tap of up to 170 ms and can miss a large jolt. V4 checks
+both taps together but rejects movement past 40 points.
 The 300 ms limits for each touch and the gap stay the same. Moving the
 pointer still works immediately. V3 lets a tap wobble up to eight points
 if it springs at least halfway back. Each touch is checked separately.

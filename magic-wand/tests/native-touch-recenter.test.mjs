@@ -13,6 +13,9 @@ test('touch double tap recentres once; baseline, heartbeat, hold and paused inpu
  while(depth){if(source[b]==='{')depth++;if(source[b]==='}')depth--;b++;}
  const main=readFileSync(root+'main.swift','utf8');const x=main.indexOf('    func recognizeMouseButtonRecenter(');let y=main.indexOf('{',x)+1,n=1;while(n){if(main[y]==='{')n++;if(main[y]==='}')n--;y++;}
  const dir=mkdtempSync(join(tmpdir(),'wand-touch-center-'));
+ const config=main.match(/touchRecenter\.ignoreMovingTouches = [\s\S]+?touchRecenter\.requiresMatchingSweeps = [^\n]+/);
+ const switchDown=main.match(/if value=="1" && isSense && [^\n]+\{touchRecenter\.cancel\(\)\}/);
+ assert.ok(config && switchDown);
  try{
   writeFileSync(join(dir,'main.swift'),`import Foundation
 final class WandPointerTrail: WandPointerFeedback {
@@ -47,6 +50,12 @@ final class Rig {
  func recenterPointer(){centers+=1;dwell.follow(true)}
  func refreshSenseTouchFollowing(){dwell.follow(pointerInputPolicy.touched==true)}
  func queue(_ text:String){commands.append(text)}
+ func useTapVersion(_ taps:Int) {
+  ${config[0]}
+ }
+ func press(_ value:String,isSense:Bool=true) {
+  ${switchDown[0]}
+ }
  ${source.slice(a,b)}
  ${main.slice(x,y)}
  func touch(_ down:Bool,_ t:Double){handleSenseTouchEvent("in D4="+(down ? "1":"0")+":1",at:t)}
@@ -217,6 +226,16 @@ for mode in ["changes","files"] {
  review.wandShortcutMode=mode;review.touch(true,1);review.touch(false,1.05)
  precondition(review.wandShortcutCircle.resets==2 && review.navStream.paused && !review.legacyHUDStream.paused)
 }
+let paired=Rig();paired.hudSession=true;paired.hudButtonHeld=true;paired.senseRoleRouter.mouseClaimed=true
+paired.pointerInputPolicy.requiresTouch=true;paired.pointerInputPolicy.pauseHUDOnTouch=true
+paired.pointerInputPolicy.steeringCurrentApp=true
+for i in 0..<10 {
+ paired.touch(i%2==0,1+Double(i)/20)
+ precondition(!paired.navStream.paused && !paired.moveStream.paused && !paired.legacyHUDStream.paused && paired.centers==0)
+}
+paired.pointerInputPolicy.parkedHUD=true;paired.hudButtonHeld=false
+paired.touch(true,3)
+precondition(paired.navStream.paused && paired.moveStream.paused && paired.legacyHUDStream.paused && paired.centers==0)
 let reach=Rig();reach.hudSession=true;reach.pointerInputPolicy.requiresTouch=true;reach.pointerInputPolicy.pauseHUDOnTouch=true
 reach.touch(true,1);reach.touch(false,1.05)
 precondition(reach.navStream.paused && reach.moveStream.paused && reach.legacyHUDStream.paused && reach.centers==0)
@@ -320,6 +339,237 @@ func pair(_ timing:[Int], _ latest:Bool, _ samples:[(Int,Int)], _ span:Double, _
    }
   }
  }
+}
+// V7 is timing only, with one exception. Make an actual light-pad pair,
+// including the first release. Neither a single stroke nor a knock can veto it.
+do {
+ typealias Stroke=(Double,Double)->(Double,Double)
+ func taps(_ shapes:[Stroke],_ hz:Int,_ ms:Int=105,_ gap:Int=62,_ timing:Bool=true,
+           _ previous:Bool=false, _ skip:Bool=false,_ cut:Bool=false,_ click:Bool=false)->[Int] {
+  let pad=Rig();pad.pointerInputPolicy.requiresTouch=true
+  let g=pad.touchRecenter
+  pad.useTapVersion(previous ? 1:0)
+  var start=1100,counter=0,seen=[Int]()
+  func edge(_ down:Bool,_ time:Int) {
+   pad.handleSenseTouchEvent("in D4="+(down ? "1":"0")+":"+String(counter)+" t4="+String(time),at:Double(time)/1000)
+   counter+=1
+  }
+  edge(false,200)
+  g.acceptedTravel(dx:600,dy:0,at:1.09)
+  for (index,shape) in shapes.enumerated() {
+   if index==1 && skip {counter+=2}
+   edge(true,start)
+   let count=max(3,Int((Double(hz*ms)/1000).rounded()))
+   var x=0,y=0
+   for i in 1...count {
+    let u=Double(i)/Double(count), t=u*Double(ms)
+    let (a,b)=shape(u,t)
+    let nx=Int(a.rounded()),ny=Int(b.rounded())
+    g.acceptedTravel(dx:nx-x,dy:ny-y,at:timing ? (Double(start)+t)/1000:nil)
+    x=nx;y=ny
+   }
+   if index==1 && cut {pad.heldScroll.active=true}
+   if index==1 && click {pad.press("1");pad.press("0")}
+   precondition(pad.centers==(seen.last ?? 0))
+   edge(false,start+ms)
+   seen.append(pad.centers)
+   start+=ms+gap
+  }
+  return seen
+ }
+ let still:Stroke={_,_ in (0,0)}
+ let up:Stroke={u,_ in (0,-230*u)}
+ let jump:Stroke={_,_ in (125,0)}
+ let bounce:Stroke={u,_ in (88*sin(2.86*u),-192*sin(2.81*u))}
+ let leakage:Stroke={u,t in (24*u,-175*sin(min(1,t/81)*2.81))}
+ let recoil:Stroke={u,_ in (156*sin(2.85*u),3*u)}
+ for hz in [104,167,208,416] {
+  for sign in [-1.0,1] {
+   let side:Stroke={u,_ in (sign*70*u,3*u)}
+   let back:Stroke={u,_ in (-sign*70*u,-2*u)}
+   let small:Stroke={u,_ in (sign*14*u,0)}
+   for ms in [76,105,225] {
+    precondition(taps([side,side,side,side],hz,ms)==[0,0,0,0],"repeated travel")
+    precondition(taps([small,small],hz,ms)==[0,0],"short deliberate travel")
+    precondition(taps([side,back],hz,ms)==[0,1],"opposite directions")
+    for other in [still,up,jump,bounce,leakage,recoil] {
+     precondition(taps([other,other],hz,ms)==[0,1],"taps with movement")
+     precondition(taps([other,side],hz,ms)==[0,1],"only second is a sweep")
+     precondition(taps([side,other],hz,ms)==[0,1],"only first is a sweep")
+    }
+   }
+   precondition(taps([side,side],hz,105,62,false)==[0,1],"missing motion time")
+   precondition(taps([side,side],hz,105,62,true,true)==[0,1],"V1 timing")
+  }
+  precondition(taps([still,bounce,still],hz)==[0,1,1],"consume recognised pair")
+  precondition(taps([still,still],hz,105,62,true,false,true)==[0,0],"missing touch edge")
+  precondition(taps([still,still],hz,105,62,true,false,false,true)==[0,0],"mouse hold")
+  precondition(taps([still,still],hz,105,62,true,false,false,false,true)==[0,0],"a complete mouse click between two pad reports is not a light tap")
+  precondition(taps([still,still],hz,300,299)==[0,1])
+  precondition(taps([still,still],hz,301,60)==[0,0])
+  precondition(taps([still,still],hz,99,301)==[0,0])
+ }
+}
+
+// V6 reads where the whole touch went. Each shape gives points for the time
+// since landing and the length of the touch, both in milliseconds. Results
+// count recentres after each touch.
+do {
+ typealias Shape=(Double,Double)->(Double,Double)
+ func run(_ shapes:[Shape],_ held:Double,_ hz:Double=208,_ sign:Double=1,latest:Bool=true,clock:Double=1)->[Int] {
+  let pad=Rig();pad.pointerInputPolicy.requiresTouch=true
+  let g=pad.touchRecenter
+  g.ignoreMovingTouches=true;g.allowTapRebound=true;g.recognizesTapPair=true;g.acceptsLargerKnocks=true
+  g.judgesDirection=latest
+  pad.touch(false,0)
+  var start=1.0,seen=[Int]()
+  for shape in shapes {
+   pad.touch(true,start)
+   var x=0,y=0,ms=1000/hz
+   while ms<=held {
+    let to=shape(ms,held)
+    let nx=Int((sign*to.0).rounded()),ny=Int((sign*to.1).rounded())
+    g.acceptedTravel(dx:nx-x,dy:ny-y,at:start+clock*ms/1000)
+    x=nx;y=ny;ms+=1000/hz
+   }
+   pad.touch(false,start+held/1000)
+   seen.append(pad.centers)
+   start+=held/1000+0.08
+  }
+  return seen
+ }
+ func uneven(_ size:Double,_ t:Double)->(Double,Double) {
+  let a=min(1,t/58)
+  return (size*sin(2.6*a),size*0.5*sin(3.63*a))
+ }
+ func knock(_ t:Double,_ held:Double)->(Double,Double) {uneven(84,t)}
+ func hugeKnock(_ t:Double,_ held:Double)->(Double,Double) {uneven(225,t)}
+ func shaky(_ t:Double,_ held:Double)->(Double,Double) {
+  let p=uneven(186,t)
+  return (p.0+8*sin(t/9),p.1+6*sin(t/5))
+ }
+ func straightKnock(_ t:Double,_ held:Double)->(Double,Double) {(125*sin(3.05*min(1,t/58)),0)}
+ // Down and back on landing, a rest, then the upward kick as the thumb lifts.
+ func landAndLift(_ t:Double,_ held:Double)->(Double,Double) {
+  if t<44 {return (0,40*sin(Double.pi*t/44))}
+  return (0,t>held-18 ? -34*(t-held+18)/18 : 0)
+ }
+ func resting(_ t:Double,_ held:Double)->(Double,Double) {(2,1)}
+ func shove(_ t:Double,_ held:Double)->(Double,Double) {(30*min(1,t/20),0)}
+
+ func small(_ t:Double,_ held:Double)->(Double,Double) {(7*t/held,2.7*t/held)}
+ func steady(_ t:Double,_ held:Double)->(Double,Double) {(54*t/held,20*t/held)}
+ func flick(_ t:Double,_ held:Double)->(Double,Double) {(122*min(1,1.8*t/held),0)}
+ func coast(_ t:Double,_ held:Double)->(Double,Double) {(130*(1-pow(1-t/held,2)),0)}
+ func curve(_ t:Double,_ held:Double)->(Double,Double) {(67*sin(1.27*t/held),67-67*cos(1.27*t/held))}
+ func overshoot(_ t:Double,_ held:Double)->(Double,Double) {
+  let u=t/held
+  return (u<0.7 ? 100*u/0.7 : 100-12*(u-0.7)/0.3,0)
+ }
+ func outAndReturn(_ t:Double,_ held:Double)->(Double,Double) {(95*(1-abs(2*t/held-1)),0)}
+ // A landing bump one way must not disguise the real pull the other way.
+ func bumpThenPull(_ t:Double,_ held:Double)->(Double,Double) {
+  (0,t<15 ? 2*t : 30-110*(t-15)/(held-15))
+ }
+ let knocks:[(String,Shape)]=[("knock",knock),("huge",hugeKnock),("shaky",shaky),
+  ("straight",straightKnock),("lift",landAndLift),("rest",resting)]
+ let strokes:[(String,Shape)]=[("small",small),("steady",steady),("flick",flick),("coast",coast),
+  ("curve",curve),("overshoot",overshoot),("return",outAndReturn),("pull",bumpThenPull)]
+ for hz in [104.0,167,208,416] {
+  for held in [93.0,107,232] {
+   for sign in [-1.0,1] {
+    let at=" "+String(hz)+" "+String(held)+" "+String(sign)
+    for (name,shape) in knocks {
+     precondition(run([shape,shape],held,hz,sign)==[0,1],name+" pair"+at)
+     precondition(run([knock,shape],held,hz,sign)==[0,1],name+" second"+at)
+    }
+    for (name,shape) in strokes {
+     precondition(run([shape,shape],held,hz,sign)==[0,0],name+" regrip"+at)
+     precondition(run([knock,shape],held,hz,sign)==[0,0],name+" after a tap"+at)
+     // Sweep, then one tap, does nothing. The pair after it still works.
+     precondition(run([shape,knock,knock],held,hz,sign)==[0,0,1],name+" then a pair"+at)
+    }
+    // One sudden shove needs a clear tap. Two prove nothing, and the newer
+    // one can still begin the next pair.
+    precondition(run([shove,knock],held,hz,sign)==[0,1],"shove"+at)
+    precondition(run([shove,shove,knock],held,hz,sign)==[0,0,1],"shoves"+at)
+   }
+  }
+ }
+ // Ethan's taps jolt up and down, and his regrips go sideways. The same knock
+ // or stroke turned a quarter keeps its answer, unless only the direction can
+ // tell them apart.
+ func turned(_ shape:@escaping Shape)->Shape {
+  return {t,held in
+   let p=shape(t,held)
+   return (p.1,p.0)
+  }
+ }
+ // Add a tall knock to a stroke. A lean tips the knock over sideways a little.
+ func jolted(_ shape:@escaping Shape,lean:Double=0)->Shape {
+  return {t,held in
+   let p=shape(t,held),jolt = -90*sin(3.05*min(1,t/58))
+   return (p.0+lean*jolt,p.1+jolt)
+  }
+ }
+ // Up fast, then only part of the way back.
+ func unfinished(_ t:Double,_ held:Double)->(Double,Double) {
+  if t<25 {return (0,-80*sin(Double.pi*t/50))}
+  return (0,-80+22*min(1,(t-25)/25))
+ }
+ func slowSettle(_ t:Double,_ held:Double)->(Double,Double) {
+  if t<22 {return (0,-80*sin(Double.pi*t/44))}
+  return (0,-80+50*min(1,(t-22)/58))
+ }
+ // The thumb leaves while the wand is still kicking up.
+ func liftKick(_ t:Double,_ held:Double)->(Double,Double) {
+  (0,t>held-18 ? -40*(t-held+18)/18 : 0)
+ }
+ func still(_ t:Double,_ held:Double)->(Double,Double) {(0,0)}
+ func sideDrift(_ t:Double,_ held:Double)->(Double,Double) {(5*t/held,0)}
+ func smallSide(_ t:Double,_ held:Double)->(Double,Double) {(7*t/held,0)}
+ func side(_ t:Double,_ held:Double)->(Double,Double) {(54*t/held,0)}
+ let kicks:[(String,Shape)]=[("unfinished",unfinished),("settle",slowSettle),("lift kick",liftKick),
+  ("shove",turned(shove)),("jolt",jolted(still)),("drifting jolt",jolted(sideDrift))]
+ let hidden:[(String,Shape)]=[("side",jolted(side)),("leaning side",jolted(side,lean:0.2)),
+  ("against the lean",jolted(side,lean:-0.2)),("flick",jolted(flick)),("side return",jolted(outAndReturn)),
+  ("pull",turned(jolted(side)))]
+ for hz in [104.0,167,208,416] {
+  for held in [93.0,107,232] {
+   for sign in [-1.0,1] {
+    let at=" "+String(hz)+" "+String(held)+" "+String(sign)
+    for (name,shape) in knocks {
+     precondition(run([turned(shape),turned(shape)],held,hz,sign)==[0,1],"turned "+name+at)
+    }
+    for (name,shape) in strokes {
+     precondition(run([turned(shape),turned(shape)],held,hz,sign)==[0,0],"turned "+name+at)
+     precondition(run([knock,turned(shape)],held,hz,sign)==[0,0],"turned "+name+" after a tap"+at)
+    }
+    for (name,shape) in kicks {
+     precondition(run([shape,shape],held,hz,sign)==[0,1],name+" pair"+at)
+     // Still reliable straight after a fast sideways sweep.
+     precondition(run([flick,shape,shape],held,hz,sign)==[0,0,1],name+" after a sweep"+at)
+    }
+    for (name,shape) in hidden {
+     precondition(run([shape,shape],held,hz,sign)==[0,0],name+" under a jolt"+at)
+     precondition(run([knock,shape],held,hz,sign)==[0,0],name+" jolt after a tap"+at)
+     precondition(run([shape,knock],held,hz,sign)==[0,0],name+" jolt before a tap"+at)
+    }
+    // Small quick regrips, with a jolt on either touch or on both.
+    for pair in [[jolted(smallSide),jolted(smallSide)],[jolted(smallSide),smallSide],[smallSide,jolted(smallSide)],
+                 [jolted(shove),jolted(shove)]] {
+     precondition(run(pair,held,hz,sign)==[0,0],"small regrip"+at)
+    }
+    // Only the direction differs: sideways, this could be a quick regrip.
+    precondition(run([turned(unfinished),turned(unfinished)],held,hz,sign)==[0,0],"sideways unfinished"+at)
+   }
+  }
+ }
+ precondition(run([straightKnock,straightKnock],93,latest:false)==[0,0],"V5 comparison")
+ // Delivery times cannot show that a movement was sudden. Resting still counts.
+ precondition(run([knock,knock],93,clock:0.0001)==[0,0],"untimed knock")
+ precondition(run([resting,resting],93,clock:0.0001)==[0,1],"untimed rest")
+ precondition(run([knock,knock],301)==[0,0],"held too long")
 }
 // The visual sees a real, recent release-to-contact edge only. No heartbeats,
 // connection baselines, stale reports or gaps should manufacture a touch.

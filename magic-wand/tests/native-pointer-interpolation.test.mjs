@@ -96,6 +96,84 @@ do {
     precondition(previous[0]==48 && latest[0]==48 && latest[1]>0 && latest[1]<20,"peak "+String(describing:previous)+" "+String(describing:latest))
     precondition(land(true,true)==previous,"cancel must restore the unmodified motion")
 }
+// V6 through the same route. Every reading of a touch arrives in one batch,
+// so only the Wand's own times can space them.
+do {
+    typealias Readings=[(Double,Int,Int)] // ms after landing, x, y
+    func play(_ touches:[Readings],latest:Bool=true,matching:Bool=false,baseline:Bool=false,from start:CGPoint=p(500,500))->[(end:CGPoint,peak:Double,hit:Bool)] {
+        let hand=Harness();hand.hasPointerOutputInterpolation=false
+        let g=hand.touchRecenter;g.ignoreMovingTouches=true;g.allowTapRebound=true
+        g.recognizesTapPair=true;g.acceptsLargerKnocks=true;g.judgesDirection=latest
+        if matching || baseline {
+            g.ignoreMovingTouches=matching;g.allowTapRebound=false;g.recognizesTapPair=false
+            g.acceptsLargerKnocks=false;g.judgesDirection=false;g.requiresMatchingSweeps=matching
+        }
+        hand.pointerInputPolicy.jolts.enabled=true
+        hand.pointerInputPolicy.touchPin="D7"
+        hand.pointerInputPolicy.requiresTouch=true
+        _=hand.pointerInputPolicy.observe("in D7=0:0 t7=0",at:0)
+        var results=[(end:CGPoint,peak:Double,hit:Bool)]()
+        for (i,readings) in touches.enumerated() {
+            let ms=1000+160*i,now=ProcessInfo.processInfo.systemUptime
+            _=hand.pointerInputPolicy.observe("in D7=1:"+String(2*i+1)+" t7="+String(ms),at:now)
+            _=g.edge(down:true,now:Double(ms)/1000,touchOnly:true)
+            var point=start,peak=0.0
+            for (age,x,y) in readings {
+                hand.rawLastSample=now+age/1000
+                point=hand.postPointerMove(dx:x,dy:y,from:point)
+                peak=max(peak,hypot(Double(point.x-start.x),Double(point.y-start.y)))
+            }
+            _=hand.pointerInputPolicy.observe("in D7=0:"+String(2*i+2)+" t7="+String(ms+93),at:ProcessInfo.processInfo.systemUptime)
+            let hit=g.edge(down:false,now:Double(ms+93)/1000,touchOnly:true)
+            results.append((end:point,peak:peak,hit:hit))
+        }
+        return results
+    }
+    // The landing guard hides the dip. Its spring back must not then throw
+    // the pointer upward by the same amount.
+    let dip:Readings=[(4,1,32),(10,0,29),(18,2,-24),(25,-1,-27),(35,-2,-9)]
+    // V7 sees the ordinary processed motion, just before clipping, with the
+    // same displayed steps as V1. No second-touch speed cap or held steps.
+    let swing:Readings=[(8,6,0),(21,4,0),(38,5,-1),(55,7,0),(72,5,0),(86,5,0)]
+    let reverse=swing.map{($0.0,-$0.1,$0.2)}
+    for pair in [[dip,dip],[swing,dip],[dip,swing],[swing,reverse],[swing,swing]] {
+        let old=play(pair,baseline:true), latest=play(pair,matching:true)
+        precondition(old.last!.hit)
+        for (a,b) in zip(old,latest) {
+            precondition(a.end==b.end && a.peak==b.peak)
+        }
+        let repeated=pair.allSatisfy{$0.first?.1==6}
+        precondition(latest.last!.hit != repeated)
+    }
+
+    let dips=play([dip,dip])
+    precondition(dips.map{$0.hit}==[false,true])
+    for touch in dips {precondition(abs(touch.end.y-500)<=1 && abs(touch.end.x-500)<=1 && touch.peak<=3,"dip "+String(describing:touch))}
+    precondition(play([dip],latest:false)[0].end.y==440,"V5 comparison")
+    // A whole downward stroke in one batch keeps everything after 16 ms, and
+    // counts as the stroke it is even where the guard hid its start.
+    let down:Readings=[(4,1,32),(10,0,29),(21,2,28),(33,0,24),(50,1,30),(78,0,17)]
+    let sweeps=play([down,down])
+    precondition(sweeps.allSatisfy{!$0.hit && $0.end.y==599},"sweep "+String(describing:sweeps))
+    // The first knock is untouched. The second reaches less than half as far
+    // and still finishes exactly where the hand did.
+    let knock:Readings=[(6,16,2),(12,18,12),(18,14,5),(24,-7,-15),(30,-26,-5),(36,-12,0)]
+    let taps=play([knock,knock])
+    precondition(taps.map{$0.hit}==[false,true])
+    precondition(taps.allSatisfy{$0.end==p(503,499)},"ends "+String(describing:taps))
+    precondition(taps[0].peak>51 && taps[1].peak<25,"peaks "+String(describing:taps))
+    // A real stroke straight after a knock loses at most 30 points of 105.
+    let stroke:Readings=[(5,32,8),(11,21,3),(22,17,2),(34,15,1),(46,10,0),(58,6,0),(68,4,0)]
+    let mixed=play([knock,stroke])
+    precondition(!mixed[1].hit && mixed[1].end.x>=574,"stroke "+String(describing:mixed))
+    // Regrips lose nothing, and pushing against a display edge is still travel.
+    precondition(play([stroke,stroke]).allSatisfy{!$0.hit && $0.end==p(605,514)},"regrips stay exact")
+    precondition(play([stroke,stroke],from:p(999,500)).allSatisfy{!$0.hit},"display edge")
+    // Sideways regrips with an upward jolt keep every point, on both touches.
+    let regrip:Readings=[(9,6,-40),(18,6,-35),(27,6,-5),(36,6,25),(45,6,35),(54,6,12),(63,6,0),(72,6,0)]
+    let regrips=play([regrip,regrip])
+    precondition(regrips.allSatisfy{!$0.hit && $0.end==p(548,492)},"jolted regrips "+String(describing:regrips))
+}
 // A regrip must leave both the arrival point and the event sequence intact.
 for leg in [0,1] {
  let hand=Harness()

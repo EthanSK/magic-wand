@@ -11,7 +11,7 @@ const phase=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x)};
 const segment=(t,start,end)=>phase((t-start)/(end-start));
 const tap=(t,n)=>{const u=(t-.17)*2;return u<0||u>=1?0:Math.min(1,Math.sin((u*n%1)*Math.PI)*2)};
 const corners=['top-right','top-left','bottom-left','bottom-right'];
-const heldPages=['page-ramp','relative-brake','scroll-brake','direct-scroll','early-scroll','native-curve','scroll-smoothing','smooth-page','fine-page','scroll-latch'];
+const heldPages=['editor-history','page-ramp','relative-brake','scroll-brake','direct-scroll','early-scroll','native-curve','scroll-smoothing','smooth-page','fine-page','scroll-latch'];
 export function handPose(id,i,t){
   const [,action]=stories[id][i],u=segment(t,.13,.84),x=2*u-1;
   const p={pitch:10,yaw:0,roll:0,touch:1,press:0};

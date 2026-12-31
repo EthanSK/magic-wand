@@ -68,6 +68,8 @@ provider/signature validation in the private installer. No CLI is provided to by
 
 “You can just install it while I'm using it.” For an authorised Receiver update, give the prominent, coloured advance notice and allow normal pointer movement and thumb contact. Distinguish touch from held buttons using the current board’s verified layout. Do not ask Ethan to stop using the computer or create an idle gap. Wait automatically for a safe handover and check again immediately before stopping the app. Protect held actions, unsaved work, the HUD, review, transfers and Agent Flow. Keep retrying through temporary activity without repeated notices. Stop on a changed target or failed verification. User-requested 29 and 31 Dec 2026.
 
+If a physical press or a recording cancels the handover after pausing but before quitting, check the original process ID and signed executable immediately. Resume that same instance through its action control and confirm input is enabled. It still owns the session. Restore trial settings and wait for a new process ID only after an actual restart. Check both cancellation paths before retrying.
+
 Use the existing restart light on supported connected Wands. Claim the private `update.inprogress` marker exclusively just for shutdown so the running Receiver requests the loading colours. Never overwrite or clear another update’s marker. Clear this install’s marker on exit or failure. Leave sleeping boards asleep. Verify the new process, controls, session overrides and action state. Report physical light behaviour only if observed. This is an app restart and needs no firmware write.
 
 ## Agent Flow boundary

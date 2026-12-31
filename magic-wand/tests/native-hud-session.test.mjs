@@ -599,6 +599,53 @@ for app in [false,true] {
  precondition(parked.pointerInputPolicy.permitsPointer(hudOpen:false,operating:false,allowHeldPointer:false))
  precondition(!parked.pointerInputPolicy.parkedHUD)
 }
+// The pad is part of the middle button. The whole shortcut can aim,
+// even after one key lifts. Only its final virtual release ends that hold.
+for alreadyOpen in [true,false] {
+ for padDown in [true,false] {
+    let app=Harness()
+    app.pointerInputPolicy.requiresTouch=true;app.hasTouchGatedHUDAim=false
+    app.pointerInputPolicy.pauseHUDOnTouch=true
+    let now=ProcessInfo.processInfo.systemUptime
+    _=app.pointerInputPolicy.observe(padDown ? "in D4=1:1":"in D4=0:1",at:now)
+    if alreadyOpen {app.handleHUDButton("1");app.context.set(true)}
+    app.handleHUDButton("1",currentApp:true,appShortcut:true)
+    app.context.set(true);app.physicalHUDDuration=2
+    precondition(app.hudButtonHeld && app.pointerInputPolicy.steeringCurrentApp)
+    app.handleNavigation("9000,-1000")
+    precondition(app.navX==9 && app.navY == -1)
+    for i in 2...121 {
+        let down=(i%2==1)==padDown
+        let level=down ? "1":"0"
+        _=app.pointerInputPolicy.observe("in D4="+level+":"+String(i),at:now+Double(i)*0.025)
+        precondition(!app.pointerInputPolicy.pausesHUD(held:app.hudButtonHeld,requireTouch:false))
+        let x=app.navX
+        app.handleNavigation(String(9000+i*25)+",-1000")
+        precondition(app.navX>x && app.controls.phases.last=="motion")
+    }
+    precondition(!app.pointerInputPolicy.permitsPointer(hudOpen:true,operating:true,allowHeldPointer:false))
+    app.handleHUDButton("0",currentApp:true,appShortcut:false,switchedWhileHeld:alreadyOpen)
+    precondition(!app.hudButtonHeld && !app.pointerInputPolicy.steeringCurrentApp)
+    // A switch from an older Home hold keeps its existing park-only release.
+    // A new hold chooses once. Neither can activate the previous Home card.
+    precondition(app.controls.phases.filter{$0=="choose"}.count==(alreadyOpen ? 0:1))
+    precondition(!app.controls.phases.contains("activate"))
+    precondition(app.pointerInputPolicy.pausesHUD(held:false,requireTouch:false))
+    precondition(app.transitions.isEmpty && app.controls.switches.isEmpty)
+ }
+}
+do {
+ let single=Harness()
+ single.pointerInputPolicy.requiresTouch=true;single.hasTouchGatedHUDAim=false
+ single.pointerInputPolicy.pauseHUDOnTouch=true
+ single.handleHUDButton("1",currentApp:true)
+ precondition(single.pointerInputPolicy.pausesHUD(held:true,requireTouch:false))
+ precondition(!single.pointerInputPolicy.renewPausedHold(at:0))
+ precondition(!single.pointerInputPolicy.renewPausedHold(at:0.24))
+ precondition(single.pointerInputPolicy.renewPausedHold(at:0.25))
+ single.closeHUD(reason:"context lost")
+ precondition(!single.pointerInputPolicy.renewPausedHold(at:1.5))
+}
 // Use the real NAV path, no keyboard, workspace or Better Git action.
 for held in [true,false] {
  let pause=Harness();pause.pointerInputPolicy.requiresTouch=true;pause.hasTouchGatedHUDAim=false

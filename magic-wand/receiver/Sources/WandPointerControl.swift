@@ -1,3 +1,4 @@
+// Receiver-side pointer, press, native drag and sustained scroll decisions.
 import Foundation
 import CoreFoundation
 import CoreGraphics
@@ -2416,6 +2417,365 @@ final class WandRecenterGesture {
                 (x*first.x+y*first.y<=0 || hypot(x,y)<=0.6*travel || hypot(first.x,first.y)<=0.6*first.travel)
         }
     }
+    // Ethan: "the Jolt detection is getting in the way. So go back to the very
+    // original when it actually always happened on double tap, except for when
+    // it detects horizontal motion that's intentional in the same direction
+    // both times". Timing alone decides. Only two clear matching sweeps stop a
+    // recenter, and anything unclear recenters. V7 only. — Claude Opus 5.6
+    var requiresMatchingSweeps=false {
+        didSet {if oldValue != requiresMatchingSweeps {cancel()}}
+    }
+    /// One light touch. Forgotten at the lift, except which way it swept.
+    private struct Sweep {
+        /// Where each reading reached, measured from the landing.
+        private var points:[(at:Double,x:Double,y:Double)]=[],ordered=true
+        mutating func add(dx:Double,dy:Double,at now:Double?) {
+            guard let now,now.isFinite,now>=(points.last?.at ?? now),points.count<256 else{ordered=false;return}
+            let x=(points.last?.x ?? 0)+dx,y=(points.last?.y ?? 0)+dy
+            // The same time means the same reading. A late batch without its
+            // own times becomes one jump, which is never a sweep.
+            if now==points.last?.at {points.removeLast()}
+            points.append((at:now,x:x,y:y))
+        }
+        /// -1 left, 1 right, or 0 unless it was clearly a sideways sweep.
+        func way(held:Double)->Int {
+            guard ordered,points.count>=5,let end=points.last else{return 0}
+            let net=abs(end.x),sign=end.x<0 ? -1.0:1.0
+            var path=0.0,before=0.0,top=0.0,bottom=0.0,burst=0.0,head=0
+            var begin:Double?,finish:Double?
+            for point in points {
+                let progress=sign*point.x
+                path+=abs(point.x-before);before=point.x
+                top=min(top,point.y);bottom=max(bottom,point.y)
+                if begin==nil,progress>=0.1*net {begin=point.at}
+                if finish==nil,progress>=0.9*net {finish=point.at}
+                while point.at-points[head].at>=0.015 {head+=1}
+                burst=max(burst,progress-(head>0 ? sign*points[head-1].x:0))
+            }
+            // Far enough, mostly sideways and one way, with no sudden jump.
+            guard net>=12,net>=1.5*(bottom-top),net>=0.7*path,burst<=0.5*net,
+                  let from=begin,let to=finish else{return 0}
+            // A hand keeps going for much of the touch. A knock is over sooner.
+            return to-from>=max(0.035,0.35*held) ? Int(sign):0
+        }
+    }
+    private var sweep=Sweep(),lastWay=0
+    // Ethan: "the jolt is very big", but "when we're moving it, it's pretty
+    // clear we're going in a direction". Latest asks where each touch went,
+    // before the landing guard or a display edge hides part of it. A big knock
+    // is still a tap. V1 to V5 never use anything below. — Claude Opus 5.6
+    var judgesDirection=false {
+        didSet {if oldValue != judgesDirection {cancel()}}
+    }
+    /// One whole touch, in slices of about 10 ms of the Wand's own time. Report
+    /// rate, whole-point rounding and late batches then barely affect it.
+    private struct WholeTouch {
+        /// A doubtful touch needs a clear tap beside it. Travel ends the pair.
+        enum Verdict:Equatable {case tap,doubtful,travel(String)}
+        private struct Slice {
+            /// `side` and `tall` are the sideways and up-and-down parts of `path`.
+            var x=0.0,y=0.0,path=0.0,side=0.0,tall=0.0,seconds=0.0,rested=false
+            /// After a rest, the next reading still moved within one report.
+            var span:Double {min(0.0125,max(0.009,seconds))}
+            var speed:Double {path/span}
+        }
+        /// Usual time between readings. Only times the first step of a touch.
+        static let report=0.0096
+        private var slices:[Slice]=[],open=Slice()
+        private var x=0.0,y=0.0,path=0.0,steps=0,crowded=0
+        private var beganAt:Double?,lastAt:Double?,shortest=0.03
+        /// Farthest point, time since the first step, time since the previous
+        /// one, and whether the newest step went farther out than any before.
+        private(set) var far=0.0,age=0.0,gap=WholeTouch.report,outward=false
+        /// Readings are milliseconds apart. Closer ones carry delivery times,
+        /// which would make any stroke look sudden.
+        var timed:Bool {crowded==0 || crowded*4<steps}
+
+        mutating func add(dx:Double,dy:Double,at now:Double?) {
+            // Already longer than any tap: stop measuring an ordinary stroke.
+            guard dx != 0 || dy != 0,slices.count<48 else{return}
+            let length=hypot(dx,dy)
+            x+=dx;y+=dy;path+=length;steps+=1
+            let reach=hypot(x,y)
+            outward=reach>=far
+            far=max(far,reach)
+            if let now,now.isFinite {
+                if let previous=lastAt {
+                    if now-previous<0.001 {crowded+=1}
+                    gap=min(0.03,max(0,now-previous))
+                } else {beganAt=now}
+                lastAt=now
+                age=now-(beganAt ?? now)+Self.report
+            } else {crowded+=1}
+            if steps>1 {
+                if steps==2 {open.seconds=min(Self.report,gap)}
+                // Nothing for nearly two reports is a rest between movements.
+                shortest=min(shortest,gap)
+                let rested=gap>=max(0.0125,1.8*shortest)
+                if open.seconds>=0.009 || rested {slices.append(open);open=Slice()}
+                open.seconds+=gap
+                if rested {open.rested=true}
+            }
+            open.x+=dx;open.y+=dy;open.path+=length
+            open.side+=abs(dx);open.tall+=abs(dy)
+        }
+        /// Called once, at the lift. `held` is the board's own touch duration.
+        func verdict(held:Double)->Verdict {
+            // A resting thumb and its tremor.
+            guard far>3.5 else{return .tap}
+            let net=hypot(x,y)
+            guard timed else {
+                // Without trustworthy times nothing can be called sudden.
+                let small=far<=8 && net<=far/2 && path<=3.5*far
+                return small ? Verdict.tap:Verdict.travel("untimed")
+            }
+            var parts=slices
+            if open.path>0 {
+                parts.append(open)
+                if open.seconds==0 {parts[parts.count-1].seconds=Self.report}
+            }
+            // Ethan: a tap "usually jolts upwards", but it's "the side motion
+            // that I'm trying to rapidly segment together". Read each axis
+            // alone first, so a big knock one way can't hide a carry the other.
+            var sure=true
+            for part in [kept(parts,sideways:true),returnedSideways(parts),kept(parts,sideways:false)] {
+                if case .travel=part {return part}
+                if part == .doubtful {sure=false}
+            }
+            let whole=shape(parts,net:net,held:held)
+            return whole == .tap && !sure ? Verdict.doubtful:whole
+        }
+        private func shape(_ parts:[Slice],net:Double,held:Double)->Verdict {
+            let peak=parts.reduce(0.0){max($0,$1.speed)}
+            // Time spent moving, without rests or the tremor around a knock.
+            let busy=parts.reduce(0.0){$0+($1.speed>=0.15*peak ? $1.seconds:0)}
+            let side=parts.reduce(0.0){$0+$1.side},tall=parts.reduce(0.0){$0+$1.tall}
+            let upright=side<=0.5*tall
+            if net>4.5,let result=carry(parts,net:net,peak:peak,busy:busy,held:held,upright:upright) {return result}
+            // A vertical knock reaches its farthest point sooner than a hand can
+            // deliberately turn round. Its spring back may be slow or unfinished.
+            var clock=0.0,height=0.0,top=0.0,apex=0.0
+            for part in parts {
+                clock+=part.seconds;height+=part.y
+                if abs(height)>top {top=abs(height);apex=clock}
+            }
+            let kick=upright && apex<=0.05 && peak>=600
+
+            var lineX=0.0,lineY=0.0,length=0.0
+            for part in parts {
+                let step=hypot(part.x,part.y)
+                guard step>0 else{continue}
+                length+=step
+                lineX+=(part.x*part.x-part.y*part.y)/step
+                lineY+=2*part.x*part.y/step
+            }
+            if net>max(3.5,0.5*max(length,path/1.42)) {
+                // Most of it was kept. Only a knock cut short by the lift is
+                // that quick. Anything longer is an overshooting stroke.
+                guard busy<=0.085 else{return .travel("travel")}
+                return kick ? Verdict.tap:Verdict.doubtful
+            }
+            let quick=busy<=0.11 || burst(parts)>=0.6*path
+            // It came back by another route, which a drag rarely does.
+            guard hypot(lineX,lineY)>=0.97*length else{return quick ? Verdict.tap:Verdict.doubtful}
+            if far<=8 && busy<=0.11 {return .tap}
+            // Out and back along one line can be a drag that changed its mind.
+            // A knock turns round quickly and slows as it does. A hand going out
+            // and back keeps an even pace or needs longer for each way.
+            let pace=rhythm(parts)
+            let springs=busy<=0.03 || (pace.leg<=(kick ? 0.09:0.06) && pace.spring>=1.11)
+            guard quick,springs else{return .travel("return")}
+            return peak>=(upright ? 600:1500) ? Verdict.tap:Verdict.doubtful
+        }
+        /// Progress along one direction, measured from the point farthest behind
+        /// the finish. A landing bump then a real pull still reads as the pull.
+        private struct Advance {
+            var net=0.0,low=0.0,rise=0.0,progress=0.0,path=0.0
+            /// Time from a tenth of the way until nine tenths was first reached,
+            /// and until it stayed reached.
+            var first=0.0,last=0.0
+            /// Longest continuous push. Landing and lifting can each give one.
+            var push=0.0
+        }
+        private func advance(_ parts:[Slice],_ ux:Double,_ uy:Double)->Advance? {
+            var result=Advance(net:x*ux+y*uy)
+            var height=0.0,start=0
+            for (index,part) in parts.enumerated() {
+                height+=part.x*ux+part.y*uy
+                if height<result.low {result.low=height;start=index+1}
+            }
+            guard start<parts.count else{return nil}
+            let rest=parts[start...]
+            result.rise=result.net-result.low
+            var best=0.0
+            for part in rest {
+                let step=part.x*ux+part.y*uy
+                result.progress+=abs(step);result.path+=part.path
+                best=max(best,step/part.span)
+            }
+            var clock=0.0,push=0.0,from:Double?,first:Double?,last:Double?
+            height=0
+            for part in rest {
+                let step=part.x*ux+part.y*uy
+                height+=step;clock+=part.seconds
+                if from==nil,height>=0.1*result.rise {from=clock}
+                if height<0.9*result.rise {last=nil}
+                else {
+                    if first==nil {first=clock}
+                    if last==nil {last=clock}
+                }
+                if step<0.15*best*part.span {push=0}
+                else {push=part.rested ? Self.report:push+part.seconds}
+                result.push=max(result.push,push)
+            }
+            result.first=(first ?? clock)-(from ?? 0)
+            result.last=(last ?? clock)-(from ?? 0)
+            return result
+        }
+        /// Real travel keeps going one way along the line it finally took.
+        private func carry(_ parts:[Slice],net:Double,peak:Double,busy:Double,held:Double,upright:Bool)->Verdict? {
+            // A stroke may overshoot a little. The second test uses the whole
+            // path: a knock that loops round and ends to one side only looks
+            // direct along that one line.
+            guard let go=advance(parts,x/net,y/net),
+                  go.rise>=0.75*go.progress,go.rise>=0.6*go.path else{return nil}
+            guard -go.low<=0.25*net else {
+                return net>=0.35*go.rise && go.push>=0.05 ? Verdict.travel("pull"):nil
+            }
+            let rested=busy<=0.4*held,sudden=go.first<0.03
+            // The lift stops the pointer before an upward kick can spring back.
+            // Allow that only for a hard, brief kick in a mostly resting touch.
+            if upright && rested && peak>=1000 && net<=90 && (sudden || go.push<0.04) {
+                return net<=45 ? Verdict.tap:Verdict.doubtful
+            }
+            // One sudden shove inside a resting touch may still be a tap,
+            // but never a large one: "only big motion" is a stroke.
+            let shove=sudden && (net<=12 || (net<=45 && rested))
+            return shove ? Verdict.doubtful:Verdict.travel("travel")
+        }
+        /// Movement one axis made and kept, whatever the other axis did.
+        /// Sideways needs less proof, because that is how Ethan carries the
+        /// pointer. Up and down needs one long push, which no jolt has.
+        private func kept(_ parts:[Slice],sideways:Bool)->Verdict {
+            let along=sideways ? x:y,way=along<0 ? -1.0:1.0
+            let across=parts.reduce(0.0){$0+(sideways ? $1.tall:$1.side)}
+            // A big knock leaks a little into the other axis. Only movement
+            // beyond that is certain. A smaller carry leaves the touch doubtful,
+            // so two quick regrips in a row can still never recentre.
+            let certain=abs(along)>=0.1*across
+            guard abs(along)>(certain ? 4.5:6),
+                  let go=advance(parts,sideways ? way:0,sideways ? 0:way),
+                  go.net>=0.6*go.rise,-go.low<=0.25*go.net || go.push>=0.05 else{return .tap}
+            guard sideways else {
+                let steady=certain && go.push>=0.05 && go.last>=0.05 && go.rise>=0.75*go.progress
+                return steady ? Verdict.travel("pull"):Verdict.tap
+            }
+            if go.last>=0.035,go.rise>=0.45*go.progress {
+                return certain ? Verdict.travel("side"):Verdict.doubtful
+            }
+            guard certain,go.rise>=0.75*go.progress else{return .tap}
+            return go.net>45 && go.rise>=0.85*go.progress ? Verdict.travel("side"):Verdict.doubtful
+        }
+        /// Sideways out and back at a hand's even pace, even during a knock.
+        private func returnedSideways(_ parts:[Slice])->Verdict {
+            var seconds=0.0,path=0.0,place=0.0,left=0.0,right=0.0
+            var height=0.0,top=0.0,bottom=0.0
+            for part in parts {
+                seconds+=part.seconds;path+=part.side
+                place+=part.x;left=min(left,place);right=max(right,place)
+                height+=part.y;top=min(top,height);bottom=max(bottom,height)
+            }
+            let wide=right-left
+            // One real trip, long enough to have a pace. Tremor and the slight
+            // lean of a vertical knock are neither.
+            guard seconds>=0.05,wide>=9,wide>=0.25*(bottom-top),
+                  path<=2.6*wide,abs(x)<=0.5*path else{return .tap}
+            let pace=rhythm(parts.map{Slice(x:$0.x,path:$0.side,seconds:$0.seconds,rested:$0.rested)})
+            if pace.spring<1.11 {return .travel("return")}
+            return pace.leg>0.07 ? Verdict.doubtful:Verdict.tap
+        }
+        /// Most movement inside any 80 ms. A long touch can hold a short knock.
+        private func burst(_ parts:[Slice])->Double {
+            var head=0,moved=0.0,seconds=0.0,most=0.0
+            for part in parts {
+                moved+=part.path;seconds+=part.seconds
+                while seconds>0.08 {
+                    moved-=parts[head].path;seconds-=parts[head].seconds;head+=1
+                }
+                most=max(most,moved)
+            }
+            return most
+        }
+        /// The longest time spent going one way, and how uneven the pace was.
+        /// A steady pace scores 1. A knock slows as it turns, so it scores more.
+        private func rhythm(_ parts:[Slice])->(leg:Double,spring:Double) {
+            let peak=parts.reduce(0.0){max($0,$1.speed)}
+            var seconds=0.0,moved=0.0,energy=0.0,leg=0.0,longest=0.0,before=Slice()
+            for part in parts {
+                seconds+=part.seconds;moved+=part.path
+                energy+=part.path*part.path/max(0.001,part.seconds)
+                if part.speed<0.15*peak {leg=0;before=Slice();continue}
+                if part.rested || part.x*before.x+part.y*before.y<0 {leg=0}
+                leg+=min(0.0125,part.seconds)
+                longest=max(longest,leg);before=part
+            }
+            return (leg:longest,spring:moved>0 ? energy*seconds/(moved*moved):0)
+        }
+    }
+    private var touch=WholeTouch(),firstIsClear=false,firstWasKnock=false
+    /// What the hand did minus what the pointer showed, in whole points. The
+    /// spring back cancels it, so both halves of a knock disappear together.
+    /// It is never replayed, and the next touch starts without it.
+    private var hiddenX=0,hiddenY=0,hiddenAge=0.0,springing=false
+    private var landing:(arrival:Double,sample:Double)?
+    private func clearWholeTouch() {
+        touch=WholeTouch();landing=nil
+        hiddenX=0;hiddenY=0;hiddenAge=0;springing=false
+    }
+    /// The landing guard lasts 16 ms of real movement. A late batch arrives all
+    /// at once, so follow the Wand's spacing from the first reading's arrival.
+    func landingTime(sample:Double,arrival:Double)->Double {
+        guard judgesDirection,pressedAt != nil,sample>0,sample.isFinite else{return arrival}
+        guard let start=landing else{landing=(arrival,sample);return arrival}
+        let passed=sample-start.sample
+        return passed>=0 && passed<=0.3 ? start.arrival+passed:arrival
+    }
+    /// The landing guard kept this step off the screen.
+    func withheld(dx:Int,dy:Int) {
+        guard judgesDirection,pressedAt != nil else{return}
+        hiddenX+=dx;hiddenY+=dy;hiddenAge=touch.age
+    }
+    private static func cancelOut(_ step:Int,_ hidden:inout Int)->Int {
+        guard step.signum()*hidden.signum()<0 else{return step}
+        let paid=step.signum()*min(abs(step),abs(hidden))
+        hidden+=paid
+        return step-paid
+    }
+    /// The first touch keeps its normal speed. After a real knock, the start of
+    /// the second loses only what is faster than careful aiming, 30 points at
+    /// most. Slow movement always passes, so this can never become a dead zone.
+    private func settledStep(dx:Int,dy:Int)->(Int,Int) {
+        guard pressedAt != nil,touch.timed,touch.age<=0.085 else{return (dx,dy)}
+        let length=hypot(Double(dx),Double(dy)),seconds=min(0.0125,max(0.0024,touch.gap))
+        let fast=length>=600*seconds,along=dx*hiddenX+dy*hiddenY
+        if along<0 {
+            guard fast,touch.age-hiddenAge<=0.035 else{return (dx,dy)}
+            hiddenAge=touch.age;springing=true
+            let shownX=Self.cancelOut(dx,&hiddenX)
+            let shownY=Self.cancelOut(dy,&hiddenY)
+            return (shownX,shownY)
+        }
+        if along>0 && fast {hiddenAge=touch.age}
+        // Never soften only the way back from a knock that was fully shown.
+        guard second,firstWasKnock,!springing,touch.outward,touch.age<=0.04 else{return (dx,dy)}
+        let room=30-hypot(Double(hiddenX),Double(hiddenY))
+        let extra=min(length-400*seconds,room)
+        guard extra>0.5 else{return (dx,dy)}
+        let cutX=Int((Double(dx)*extra/length).rounded())
+        let cutY=Int((Double(dy)*extra/length).rounded())
+        hiddenX+=cutX;hiddenY+=cutY;hiddenAge=touch.age
+        return (dx-cutX,dy-cutY)
+    }
     private var contact=Contact(),firstContact:Contact?
     /// V3 ends a touch at its first bad step. A pair waits for the lift, so
     /// one noisy reading only costs the clean verdict.
@@ -2425,6 +2785,15 @@ final class WandRecenterGesture {
     /// a late batch shares one arrival time. Without it only distance decides.
     func acceptedTravel(dx:Int,dy:Int,at now:Double?=nil) {
         guard ignoreMovingTouches, pressedAt != nil else { return }
+        if requiresMatchingSweeps {
+            // Evidence only. Movement can never cancel a tap here.
+            sweep.add(dx:Double(dx),dy:Double(dy),at:now)
+            return
+        }
+        if judgesDirection {
+            touch.add(dx:Double(dx),dy:Double(dy),at:now)
+            return
+        }
         if allowTapRebound && recognizesTapPair {
             if !jolt.add(dx:Double(dx),dy:Double(dy),at:now) { clean=false }
             contact.add(dx:Double(dx),dy:Double(dy),at:now)
@@ -2438,6 +2807,7 @@ final class WandRecenterGesture {
         if travel > 4 { cancel() }
     }
     func tapStep(dx:Int,dy:Int,age:Double)->(Int,Int) {
+        if judgesDirection {return settledStep(dx:dx,dy:dy)}
         guard acceptsLargerKnocks,recognizesTapPair,isSecondPress,let firstContact else{return (dx,dy)}
         return contact.step(dx:dx,dy:dy,age:age,after:firstContact)
     }
@@ -2467,6 +2837,8 @@ final class WandRecenterGesture {
     func cancel(){
         pressedAt=nil;lastRelease=nil;tapAt=nil;second=false
         travel=0;jolt=Jolt();contact=Contact();firstContact=nil;clean=true
+        firstIsClear=false;firstWasKnock=false;clearWholeTouch()
+        sweep=Sweep();lastWay=0
     }
     // A touch can linger while a thumb lifts. Count it at release, never
     // wait for the full allowance. The real switch keeps its drag boundary.
@@ -2475,6 +2847,8 @@ final class WandRecenterGesture {
         if down {
             guard pressedAt==nil else{return false}
             travel=0;jolt=Jolt();contact=Contact();clean=true
+            if judgesDirection {clearWholeTouch()}
+            sweep=Sweep()
             second=awaitingSecondPress(at:now)
             if !second {firstContact=nil}
             pressedAt=now;return false
@@ -2482,7 +2856,30 @@ final class WandRecenterGesture {
         guard let start=pressedAt else{return false}
         pressedAt=nil
         guard now>=start && (touchOnly ? now<=start+0.3+1e-9 : now-start<0.22) else{lastRelease=nil;tapAt=nil;second=false;firstContact=nil;return false}
-        if ignoreMovingTouches && allowTapRebound {
+        if ignoreMovingTouches && requiresMatchingSweeps {
+            // A physical press always counts as unclear, so it keeps plain timing.
+            let way=touchOnly ? sweep.way(held:now-start):0
+            sweep=Sweep()
+            if second && way != 0 && way==lastWay {
+                // Start the wait again from this sweep. A longer run of regrips
+                // then compares each one with the one before it.
+                rejectedTap?("regrip");second=false
+            }
+            lastWay=way
+        } else if ignoreMovingTouches && judgesDirection {
+            let verdict=touch.verdict(held:now-start)
+            if case .travel(let reason)=verdict {
+                rejectedTap?(reason);cancel();return false
+            }
+            let clear=verdict == .tap,proven=clear || firstIsClear
+            // A doubtful touch may be a regrip. Never soften the stroke after it.
+            firstIsClear=clear;firstWasKnock=clear && touch.far>=9
+            if second && !proven {
+                // Two doubtful touches prove nothing. The newer one may still
+                // be the first tap of a pair, so it starts the wait again.
+                rejectedTap?("doubtful");second=false
+            }
+        } else if ignoreMovingTouches && allowTapRebound {
             if recognizesTapPair {
                 if let reason=contact.rejection(clean:clean && jolt.isTap,seconds:now-start,larger:acceptsLargerKnocks) {
                     rejectedTap?(reason);cancel();return false
@@ -3747,6 +4144,15 @@ final class WandSustainedScroll {
     // previous profile treats horizontal motion as a Back/Forward gesture.
     var nativeSwipe:Bool {velocityX != 0 && velocityY == 0}
     var horizontalStrokeActive:Bool {stroking && nativeSwipe}
+    // Reuse the measured pre-gain stroke. Native wheel gain can turn a
+    // short wrist twitch into hundreds of pixels. A page, a diagonal or
+    // a reversal must never double as cursor history. The four-degree
+    // travel matches the existing early horizontal intent threshold.
+    func editorSwipe(matches delta: Int64) -> Bool {
+        nativeSwipe && summary.strokes == 1 && summary.directionChanges == 0 &&
+        abs(strokeX) >= 4 && abs(strokeY) <= abs(strokeX) * tuning.horizontalGainLevelSlope &&
+        delta != 0 && (strokeX > 0) == (delta > 0)
+    }
     func reset(now:Double=0){
         bindPage(nil)
         smallPage=SmallPage();usedSmallPage=false;rampScale=nil;rampDebt=0
@@ -4410,6 +4816,54 @@ final class WandHeldScroll {
     var earlyScrollVersion=0
     private var activeEarlyScrollVersion=0
     private var hasPageTarget=false
+    // Ethan's "back and forth drag" is one physical press, not a wheel
+    // tick. The native end can precede the button release. Remember only
+    // its signed distance, never hold or replay the user's scroll events.
+    var editorHistoryEnabled = false {
+        didSet { if oldValue && !editorHistoryEnabled { cancelEditorHistory() } }
+    }
+    private(set) var editorBoundary: UInt64=0
+    private var canOfferEditorHistory=false
+    func cancelEditorHistory() {
+        editorBoundary &+= 1
+        canOfferEditorHistory=false
+        editorPress=nil
+    }
+    var onEditorPress: ((UUID, CGPoint, Int32, Int) -> Void)?
+    private var onEditorRelease: ((Int64, Double) -> Void)?
+    func confirmEditor(_ id: UUID, onRelease: @escaping (Int64,Double) -> Void) {
+        guard let press=editorPress, press.id==id, press.delta==0, editorHistoryEnabled,
+              active,!dragging,scrollable,onEditorRelease==nil else{return}
+        onEditorRelease=onRelease
+    }
+    private var editorPress: (id: UUID, point: CGPoint, delta: Int64)? {
+        didSet { if editorPress == nil { onEditorRelease=nil } }
+    }
+    func considerEditor(_ id: UUID, point: CGPoint, owner: Int32, window: Int) {
+        guard editorHistoryEnabled, canOfferEditorHistory, active, sustaining, hasContextualMouseHold, scrollable,
+              !resolving, !hasExplicitMouseScroll, !hasNativeMouseDrag, !dragging,
+              !bannerSwipe, !hasEarlyScroll, wheelTicks == 0, owner > 0, window > 0,
+              editorPress == nil, let onEditorPress else { return }
+        editorPress = (id,point,0)
+        onEditorPress(id,point,owner,window)
+    }
+    func editorStrokeEnded(delta: Int64, point: CGPoint) {
+        guard let press = editorPress else { return }
+        guard press.point == point, press.delta == 0, sustained.editorSwipe(matches:delta) else {
+            editorPress = nil
+            return
+        }
+        editorPress?.delta = delta
+    }
+    func finishEditorPress(accepted: Bool, now: Double) {
+        guard let press = editorPress else { return }
+        let send = onEditorRelease
+        editorPress = nil
+        guard accepted, editorHistoryEnabled, active, sustaining, !stale(now:now),
+              hasContextualMouseHold, scrollable, !dragging, !bannerSwipe, !earlyVertical,
+              sustained.editorSwipe(matches:press.delta) else { return }
+        send?(press.delta,now)
+    }
     private var lastPage:(time:Double,sign:Double)?
     private var recentPageSign=0.0
     private(set) var wheelTicks=0
@@ -4473,12 +4927,14 @@ final class WandHeldScroll {
         circle=WandCircularScroll(tuning:tuning)
     }
     func reset(){
+        cancelEditorHistory()
         panelGrip=nil
         lastPage=nil;recentPageSign=0;wheelTicks=0
         directPage=false;clearDirectPage();earlyVertical=false;hasPageTarget=false;lastStepWasFine=false;hasContextualMouseHold=false;hasNativeMouseDrag=false;hasExplicitMouseScroll=false;earlyIntent=WandEarlyScrollIntent();directionalTravel=0;sustained.reset();sustaining=false;active=false;dragging=false;bannerMotion=nil;bannerTravel=0;resolving=false;circular=false;horizontal=false;scrollDirection=0;directionTravel=0;directionTravelX=0;sampleTime=0;winding=0;windingToScroll=0;reverseTurn=0;reverseAt=0;reverseSegments=0;circle.reset();fraction=0;moved=false;dropClick=false;droppingClick=false}
     func begin(now:Double,scrollable:Bool=true,sustain:Bool=false,resolving:Bool=false,hasNativeMouseDrag:Bool=false,hasExplicitMouseScroll:Bool=false,hasContextualMouseHold:Bool=false){
         let previous=lastPage
         reset()
+        canOfferEditorHistory=editorHistoryEnabled && hasContextualMouseHold
         if let previous,now>=previous.time,now-previous.time<=0.55 {recentPageSign=previous.sign}
         targetsPress=clickAtPress && hasContextualMouseHold && !hasNativeMouseDrag && !hasExplicitMouseScroll
         self.hasContextualMouseHold=hasContextualMouseHold;self.hasNativeMouseDrag=hasNativeMouseDrag
@@ -4592,6 +5048,7 @@ final class WandHeldScroll {
     @discardableResult
     func end(now:Double)->Bool {
         guard active else{return false}
+        editorPress=nil
         panelGrip=nil
         hasContextualMouseHold=false;hasNativeMouseDrag=false;hasExplicitMouseScroll=false;active=false;dragging=false;bannerMotion=nil;bannerTravel=0;sustained.reset();dropClick=moved || hasEarlyScroll || now-started>=holdSeconds
         fraction=0;circle.reset();circular=false;return dropClick

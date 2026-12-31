@@ -103,7 +103,7 @@ final class Receiver {
     var selectedReviewMode:String?=nil
     var invalidations=0
     func invalidatePointerMotion(){invalidations+=1}
-    func openWandHUD(now:Double,currentApp:Bool){precondition(currentApp)}
+    func openWandHUD(now:Double,currentApp:Bool,appShortcut:Bool){precondition(currentApp && appShortcut)}
     func closeHUD(reason:String){hudButtonHeld=false;hudSession=false;navigationOpenedHUD=false}
     var circles = [Bool]()
     func circleKey(wasDown:Bool,down:Bool,other:Int,at:Double) {

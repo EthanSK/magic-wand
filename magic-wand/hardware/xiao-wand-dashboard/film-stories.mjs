@@ -159,6 +159,12 @@ export const stories = {
     ['Touch the pad and move your wrist back.', 'touch', 'contact'],
     ['Lift to carry on from the same button.', 'lift', 'hud'],
   ],
+  'editor-history': [
+    ['Point at a short file in the active VS Code editor.', 'rest', 'pointer'],
+    ['Press and hold the mouse button.', 'hold', 'contact'],
+    ['Swipe sideways, then release to go back or forward.', 'swipe', 'swipe'],
+    ['If the text is wider, the editor scrolls instead.', 'release', 'scroll'],
+  ],
   'pause-review': [
     ['Open Review changes or Stage files.', 'bottom-left', 'review'],
     ['Rest your thumb on the pad.', 'touch', 'contact'],
@@ -230,7 +236,7 @@ export const stories = {
     ["To centre your pointer, tap the pad twice without clicking the switch.", "point", "pointer"],
     ["Each touch can now last up to three tenths of a second.", "touch", "contact"],
     ["Lift your thumb. Touch again within three tenths of a second.", "lift", "contact"],
-    ["Lift again to centre the pointer. A small wobble is fine. Two sweeps keep the pointer moving.", "touch", "centre"],
+    ["Lift again to centre the pointer. Only two sideways sweeps in the same direction keep it moving.", "touch", "centre"],
   ],
   'update-room': [
     ["When a new version of Debug View arrives, watch the background.", "rest", "still"],

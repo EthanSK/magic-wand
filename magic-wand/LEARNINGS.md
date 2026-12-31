@@ -1,5 +1,21 @@
 # Verified lessons
 
+## 2026-12-31 — Check which Receiver owns the pause
+
+A press between the last two handover checks can cancel an update while the original process is still alive. A recovery check that required a changed process ID left the original owner paused. Exercise both the same-process and replacement paths, including immediate resume on a late physical press.
+
+## 2026-12-31 — Check the visible editor before offering history
+
+A five-letter word gave a 37-point native text input in a 780-point editor. The hit can also be a direct text child. Verify the visible lines area, focus and window at press and release. A missing scroll bar cannot prove that text fits. A long line off screen still counts. Keep the normal horizontal scroll path and decline history when the editor or width is uncertain.
+
+## 2026-12-31 — Follow the whole Current app shortcut
+
+A thumb can already be resting on the pad when the two buttons open Current app. Keep aiming through both press orders and either partial release. Check both the motion gate and the separate lift path that resets the stream. During an ordinary pause, suppress movement but keep renewing the existing hold from real reports. The companion expires a silent hold after a second.
+
+## 2026-12-31 — Test sideways reach under a tap jolt
+
+A vertical bounce can hide steady horizontal travel when the whole contact is judged by the shape of its path. Replay each component in screen coordinates after a rolled grip. Combine the same knock with a sideways reach on just one touch, both touches and neither. Count the movement before clipping or softening it, including a report hidden by the landing guard. A recorded contact duration does not establish how the hand moved.
+
 ## 2026-12-31 — Keep the highlight through a change of grip
 
 Touching the pad between consecutive navigation reports can hide an entire wrist movement. Suspend the angular stream at the contact edge and consume its next absolute position as a fresh baseline. Keep the accumulated aim, the review transaction and its heartbeat. A touch during text selection must clear the partial circle as well as the next step.

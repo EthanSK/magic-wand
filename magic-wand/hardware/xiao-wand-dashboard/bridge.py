@@ -624,7 +624,7 @@ class ActionControl:
                 stamp=calibration.get('savedAt')
                 if calibration['saved'] and type(stamp) in (int,float) and 0<stamp<=time.time()+5:details['savedAt']=stamp
             result['deskCalibration']=details
-        for key in ('supportsAppGestures','supportsHUDTaps','supportsHUDBackgrounds','supportsCalmHUDScenes','hudPicturesEnabled','steadyReading','directPointerSmoothing','pointerCatchup','pointerOutputInterpolation','directPointerStillnessRejection','touchToAimHUD','nativeMouseDrag','hasDoubleClickHoldScroll','hasContextualMouseHold','guideVisible'):
+        for key in ('supportsAppGestures','supportsEditorHistory','supportsHUDTaps','supportsHUDBackgrounds','supportsCalmHUDScenes','hudPicturesEnabled','steadyReading','directPointerSmoothing','pointerCatchup','pointerOutputInterpolation','directPointerStillnessRejection','touchToAimHUD','nativeMouseDrag','hasDoubleClickHoldScroll','hasContextualMouseHold','guideVisible'):
             value=status.get(key)
             if type(value) is bool:result[key]=value
         for group,keys in [('options',('flickScroll','quietMouseHold','reviewAxisGestures','orientationCompensation')),('touchFollow',('required','hasVerticalInversion'))]:

@@ -153,6 +153,7 @@ final class Rig {
  var handwriting:Bool?
  var navStream=Stream(),moveStream=Stream(),legacyHUDStream=Stream()
  var pointerInputPolicy=WandPointerInputPolicy(),appliedSenseTouch:Bool?
+ var hudSession=false,hudButtonHeld=false
  var ready=true,restoring=false,actionPause=Pause(),pointerRouter=Router(),motionFilter=Motion(),screenshot=Shot(),dwell=Dwell()
  var rawLastArrival=1.0,rawLastSample=1.0,invalidations=0,commands:[String]=[]
  func invalidatePointerMotion(padContactChanged:Bool=false){precondition(padContactChanged);invalidations+=1}
@@ -170,6 +171,23 @@ _ = rig.pointerInputPolicy.observe("in D4=0:2",at:ProcessInfo.processInfo.system
 rig.refreshSenseTouchFollowing();precondition(!rig.dwell.following && rig.commands.last=="setMouseFollow(false);")
 precondition(rig.rawLastArrival==0 && rig.rawLastSample==0 && rig.invalidations==3)
 precondition(rig.navStream.suspensions==2 && rig.moveStream.suspensions==2 && rig.legacyHUDStream.suspensions==2,"lifting the pad also suspends all HUD motion baselines")
+let shortcut=Rig()
+shortcut.hudSession=true
+shortcut.hudButtonHeld=true
+shortcut.pointerInputPolicy.requiresTouch=true
+shortcut.pointerInputPolicy.steeringCurrentApp=true
+for count in 1...4 {
+ _ = shortcut.pointerInputPolicy.observe("in D4=\\(count % 2):\\(count)",at:ProcessInfo.processInfo.systemUptime)
+ shortcut.refreshSenseTouchFollowing()
+}
+precondition(shortcut.invalidations==4 && !shortcut.dwell.following)
+precondition(shortcut.navStream.suspensions==0 && shortcut.moveStream.suspensions==0 && shortcut.legacyHUDStream.suspensions==0,"Current app stays steerable through pad changes until both buttons lift")
+shortcut.pointerInputPolicy.steeringCurrentApp=false
+_ = shortcut.pointerInputPolicy.observe("in D4=1:5",at:ProcessInfo.processInfo.systemUptime)
+shortcut.refreshSenseTouchFollowing()
+_ = shortcut.pointerInputPolicy.observe("in D4=0:6",at:ProcessInfo.processInfo.systemUptime)
+shortcut.refreshSenseTouchFollowing()
+precondition(shortcut.navStream.suspensions==1 && shortcut.moveStream.suspensions==1 && shortcut.legacyHUDStream.suspensions==1,"ordinary held HUD regains its pad pause")
 let pen=Rig()
 pen.pointerInputPolicy.requiresTouch=true
 pen.handwriting=true

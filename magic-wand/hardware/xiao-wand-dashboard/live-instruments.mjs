@@ -158,6 +158,7 @@ const recipes={
   'move-hud':timeline(hud,button,dragging),
   'wand-animations':timeline(hud,hudKey,speed),
   'pause-hud':timeline(touch,hud,hudKey,speed),
+  'editor-history':timeline(button,sideways,vertical),
   'pause-review':timeline(touch,hud,speed),
   'hud-transitions':timeline(hud,hudKey,speed),
   'hud-backgrounds':timeline(hud,hudKey,speed),

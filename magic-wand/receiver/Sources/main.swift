@@ -237,10 +237,11 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
     var hudButtonReviewExit=false // Previously middleReviewExit.
     var reviewExitGesture=WandReviewExitGesture()
     var reviewExitTimer:Timer?
-    var selectedReviewMode:String?
+    var selectedReviewMode:String? {didSet { if oldValue != selectedReviewMode { heldScroll.cancelEditorHistory() } }}
     var hiddenReviewOperating=false
     var hiddenReviewPending=false
-    var screenshotActive=false,screenshotHUD=false
+    var screenshotActive=false {didSet { if screenshotActive { heldScroll.cancelEditorHistory() } }}
+    var screenshotHUD=false
     // Previously middleLastRelease, middlePressedAt and middleDoubleConsumed.
     var hudButtonLastRelease = -100.0,hudButtonPressedAt=0.0,hudButtonDoubleConsumed=false
     /// The pending `hudButtonTap` is a tap that opened the HUD from closed: a
@@ -290,12 +291,12 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
     var pointerInHUD=false, hudButtonOperating=false, hudButtonSecondTap=false // Previously middleOperating and middleSecondTap.
     var acceptHUDContext=true
     var navStream=WandAngularStream(),moveStream=WandAngularStream(),legacyHUDStream=WandAngularStream(),scrollStream=WandAngularStream()
-    var hudSession=false {didSet { if oldValue != hudSession { refreshHUDTouchHint() } }}
+    var hudSession=false {didSet { if oldValue != hudSession { heldScroll.cancelEditorHistory();refreshHUDTouchHint() } }}
     var hudEntryPress=false
     var hudEntryPressStarted=0.0
     // Ethan's hold-to-show HUD: true from HUD button down to HUD button up while the
     // HUD is steering. Agentic Mouse decides on release whether it stays open.
-    var hudButtonHeld=false {didSet { if oldValue != hudButtonHeld { refreshHUDTouchHint() } }}
+    var hudButtonHeld=false {didSet { if oldValue != hudButtonHeld { heldScroll.cancelEditorHistory();refreshHUDTouchHint() } }}
     var hudButtonQualified=false,hudOpenedAt=0.0 // Previously middleHeld and middleQualified.
     let hudHoldSeconds=0.14 // Existing received HUD-button hold cutoff; firmware already waits 80 ms.
     var navX=0.0,navY=0.0,navOriginX=0.0,navOriginY=0.0,operationOriginX=0.0,operationOriginY=0.0
@@ -405,6 +406,37 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         if isSense, let virtual=senseVirtual {virtual.configurePointer(sensePointerGain);appliedSensePointerGain=sensePointerGain}
         queue("if(global.wandMotionReady){global.WAND_BRIDGE_REVISION='"+bridgeRevision(source)+"';print('WAND_MODE_ROUTING_READY');}else print('WAND_UPDATE_FAILED');")
     }
+    // Require the ordinary single-hold owner at both ends. No synthetic
+    // keys, pointer changes or fallback commands. Native wheel events keep
+    // their original scheduling even if the editor worker never answers.
+    private var allowsEditorHistory: Bool {
+        heldScroll.editorHistoryEnabled && controls.supportsEditorHistory && !controls.suspended &&
+        ready && !restoring && !actionPause.paused && !hudSession && !hudButtonHeld && !context.isActive &&
+        selectedReviewMode == nil && wandShortcutMode == nil && !review.isHeld && !scrollActive && !screenshotActive &&
+        !screenshot.ownsPointer && handwriting == nil && !writingButtons.draining
+    }
+    private func configureEditorHistory() {
+        heldScroll.onEditorPress = { [weak self] id, point, owner, window in
+            guard let self, self.allowsEditorHistory, self.heldTargetToken==id else{return}
+            let target=WandEditorHistory(owner:owner,window:window,anchor:point)
+            target.inspect { [weak self] first in
+                guard let self,self.heldTargetToken==id,self.allowsEditorHistory else{return}
+                self.heldScroll.confirmEditor(id) { [weak self] delta, completedAt in
+                    guard let self,self.allowsEditorHistory,
+                          let direction=WandNavigationDirection(horizontalDelta:delta) else{return}
+                    let boundary=self.heldTargetToken, editorBoundary=self.heldScroll.editorBoundary
+                    target.inspect { [weak self] last in
+                        guard let self, self.heldTargetToken==boundary, !self.heldScroll.active,
+                              self.heldScroll.editorBoundary==editorBoundary, self.allowsEditorHistory,
+                              WandEditorHistory.sameEditor(first,last) else{return}
+                        self.controls.editorHistory(id:id,back:direction == .back,pid:owner,window:window,
+                            viewportWidth:last.layout.viewportWidth,lineHeight:last.layout.lineHeight,completedAt:completedAt)
+                    }
+                }
+            }
+        }
+    }
+
     let commands: [String]
     let runtimeVersion = (try? String(contentsOf: Bundle.main.url(forResource: "wand-runtime-version", withExtension: "txt")!, encoding: .utf8)) ?? ""
     override init() {
@@ -417,9 +449,11 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         commands = (try? JSONDecoder().decode([String].self, from: Data(contentsOf: Bundle.main.url(forResource: "wand-commands", withExtension: "json")!))) ?? []
         super.init()
         startPointerObservation()
+        configureEditorHistory()
         nativeScroll.onCompletedHorizontal = { [weak self] delta, point in
+            self?.heldScroll.editorStrokeEnded(delta:delta,point:point)
             // Ethan wants the app's native swipe feedback alone. A completed
-            // horizontal gesture can also be a scroll, so keep this log-only.
+            // horizontal gesture alone is only diagnostic, never proof of navigation.
             // Snapshot the foreground app at send time; it is not proof of
             // the app under the fixed anchor, or of accepted page navigation.
             let frontmost=NSWorkspace.shared.frontmostApplication?.bundleIdentifier ?? "unknown"
@@ -536,6 +570,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
             WandInputLane.shared.async { [weak self] in
                 guard let self, self.lastActivePID != pid else { return }
                 self.lastActivePID = pid
+                self.heldScroll.cancelEditorHistory()
                 // "Back two apps" was counted from the app he was in.
                 self.cancelHUDAppTaps()
                 if self.trailAllowed { (WandPointerEffects.sink as? WandPointerTrail)?.switchedApp() }
@@ -699,7 +734,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         let oldActivity=debugControlFlags[.activityPulses]
         let oldCircle=debugControlFlags[.circleScreenshot]
         for setting:WandSetting in [.swapBottomKeys,.verticalInversion,.touchRecenter,.touchLight,.layeredRecording,.hudRightClick,
-            .screenshotTripleClick,.nativeScrollCurve,.scrollDirectionLock,.pageRamp,.smoothPageScroll,.finePageScroll,.circleScreenshot,.movableHUD, .writingScreenshots, .smoothHUDSelection, .nearestHUDSelection, .wandAnimations, .pauseHUDOnTouch, .pauseReviewOnTouch, .hudTransitions, .hudBackgrounds, .calmHUDScenes, .debugShortcut, .appGestures, .heldShortcuts, .landingAim, .outerLevels, .cinematicSpells, .bedtimeTrail, .recordingPreview, .agentFlowCircling, .calibrationNotice, .spellStats, .natureTrail, .trailTransitions, .writingDoubleClickExit, .writingHistory, .localInkReader, .recordingLevel, .speechUnavailable, .freeAimCorrections, .slowAimRecovery, .customHUDAim, .keepFollowUpsOpen, .activityPulses, .updateRoom, .betterDoubleTap, .relativeScrollBrake, .clickAtPress, .pointerTrail, .hudColours,.parkedHUDTouch,.pointerDuringHUD,.sustainedScroll,.fractionalPointer,.longGapProtection,.buttonJoltGuard,.dropJoltGuard,.resumeHUDSelection] {
+            .screenshotTripleClick,.nativeScrollCurve,.scrollDirectionLock,.pageRamp,.smoothPageScroll,.finePageScroll,.circleScreenshot,.movableHUD, .writingScreenshots, .smoothHUDSelection, .nearestHUDSelection, .wandAnimations, .pauseHUDOnTouch, .pauseReviewOnTouch, .editorHistory, .hudTransitions, .hudBackgrounds, .calmHUDScenes, .debugShortcut, .appGestures, .heldShortcuts, .landingAim, .outerLevels, .cinematicSpells, .bedtimeTrail, .recordingPreview, .agentFlowCircling, .calibrationNotice, .spellStats, .natureTrail, .trailTransitions, .writingDoubleClickExit, .writingHistory, .localInkReader, .recordingLevel, .speechUnavailable, .freeAimCorrections, .slowAimRecovery, .customHUDAim, .keepFollowUpsOpen, .activityPulses, .updateRoom, .betterDoubleTap, .relativeScrollBrake, .clickAtPress, .pointerTrail, .hudColours,.parkedHUDTouch,.pointerDuringHUD,.sustainedScroll,.fractionalPointer,.longGapProtection,.buttonJoltGuard,.dropJoltGuard,.resumeHUDSelection] {
             debugControlFlags[setting]=settings.sessionFlag(setting,otherwise:saved[setting.rawValue] as? Bool ?? setting.defaultFlag)
         }
         if oldMotion != debugControlFlags[.wandAnimations] {
@@ -729,9 +764,13 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         hasBetterDoubleTap=debugControlFlags[.betterDoubleTap] == true
         let taps = settings.sessionNumber(.touchTapVersion,otherwise:0)
         touchRecenter.ignoreMovingTouches = hasBetterDoubleTap && taps != 1
-        touchRecenter.allowTapRebound = hasBetterDoubleTap && (taps == 0 || taps == 3 || taps == 4)
-        touchRecenter.recognizesTapPair = hasBetterDoubleTap && (taps == 0 || taps == 4)
-        touchRecenter.acceptsLargerKnocks = hasBetterDoubleTap && taps == 0
+        // Ethan wants the original timing back. Latest (V7) only exempts two
+        // deliberate sweeps the same way. Keep V6's pointer changes in V6.
+        touchRecenter.allowTapRebound = hasBetterDoubleTap && (3...6).contains(taps)
+        touchRecenter.recognizesTapPair = hasBetterDoubleTap && (4...6).contains(taps)
+        touchRecenter.acceptsLargerKnocks = hasBetterDoubleTap && (5...6).contains(taps)
+        touchRecenter.judgesDirection = hasBetterDoubleTap && taps == 6
+        touchRecenter.requiresMatchingSweeps = hasBetterDoubleTap && taps == 0
         if WandTrailTiming.detailed {
             touchRecenter.rejectedTap = { reason in log("TOUCH_RECENTER_REJECT",reason) }
         }
@@ -821,6 +860,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         heldScroll.hasSmoothPageScroll=senseRoleRouter.hasReplacementKeys && debugControlFlags[.smoothPageScroll] == true
         // Ethan wants smaller steps in Codex without switching to Smooth
         // scrolling, which would also disable his brake. — GPT-6.3 Astra
+        heldScroll.editorHistoryEnabled=senseRoleRouter.hasReplacementKeys && debugControlFlags[.editorHistory] == true
         heldScroll.hasPageRamp=senseRoleRouter.hasReplacementKeys && debugControlFlags[.pageRamp] == true
         heldScroll.hasFinePageScroll=senseRoleRouter.hasReplacementKeys && debugControlFlags[.finePageScroll] == true
         if screenshot.isTracing && debugControlFlags[.circleScreenshot] != true {
@@ -1214,6 +1254,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
             "hasContextualMouseHold":hasContextualMouseHold,
             "inputExecution":["dedicated":WandInputLane.shared.isActive]]
         value["supportsAppGestures"] = controls.supportsAppGestures
+        value["supportsEditorHistory"] = controls.supportsEditorHistory
         value["supportsHUDTaps"] = controls.supportsHUDTaps
         value["supportsHUDBackgrounds"] = controls.supportsHUDBackgrounds
         value["supportsCalmHUDScenes"] = controls.supportsCalmHUDScenes
@@ -1585,7 +1626,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
                     guard actionPause.admit(.mouseButton,down:value=="1") else {continue}
                     // A real switch click can begin and end entirely between
                     // touch edges. Ethan only recentres with two light taps.
-                    if value=="1" && isSense && touchRecenter.recognizesTapPair {touchRecenter.cancel()}
+                    if value=="1" && isSense && (touchRecenter.recognizesTapPair || touchRecenter.requiresMatchingSweeps) {touchRecenter.cancel()}
                     if value=="0" && isSense && senseRoleRouter.mouseClaimed {
                         // The click became Ethan's modifier. Its release must
                         // never click, drag, recenter or count as another tap.
@@ -2075,8 +2116,9 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         return true
     }
 
-    func openWandHUD(now:Double,currentApp:Bool=false) {
+    func openWandHUD(now:Double,currentApp:Bool=false,appShortcut:Bool=false) {
         pointerInputPolicy.parkedHUD=false
+        pointerInputPolicy.steeringCurrentApp=currentApp && appShortcut
         acceptHUDContext=true;navStream.reset()
         hudSession=true;hudOpenedAt=now;navigationOpenedHUD=true;navX=0;navY=0
         controls.persistent(currentApp ? "appSpecific":"open")
@@ -2122,7 +2164,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
                 hudButtonTap?.invalidate();hudButtonTap=nil;hudButtonHold?.invalidate();hudButtonHold=nil
                 hudButtonHeld=true;hudButtonQualified=false;hudEntryPress=false
                 hudButtonMouseX=0;hudButtonMouseSampleAt = -100
-                openWandHUD(now:now,currentApp:true)
+                openWandHUD(now:now,currentApp:true,appShortcut:true)
                 return
             }
             // A run needs its timer still waiting. A lost release leaves none,
@@ -2167,7 +2209,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
             hudButtonMouseX=0;hudButtonMouseSampleAt = -100
             if !hudSession {
                 // Holding the HUD button shows the HUD and steers it from Switch App.
-                openWandHUD(now:now,currentApp:currentApp)
+                openWandHUD(now:now,currentApp:currentApp,appShortcut:appShortcut)
                 return
             }
             // The HUD stayed open for more: steer its page, or adjust the card
@@ -2338,7 +2380,15 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         if hudButtonHeld && !hudButtonQualified && qualifies {
             hudButtonQualified=true;controls.persistent("qualify")
         }
-        guard touched else{hudLastUpdate=Date();return}
+        guard touched else {
+            hudLastUpdate=Date()
+            if hudButtonHeld && hudButtonQualified && hudActive && !pointerInHUD &&
+                pointerInputPolicy.pausesHUD(held:true,requireTouch:hasTouchGatedHUDAim) &&
+                pointerInputPolicy.renewPausedHold(at:ProcessInfo.processInfo.systemUptime) {
+                controls.persistent("qualify")
+            }
+            return
+        }
         // Ethan's mouse-button lane stays independent from the dotted Switch
         // App hover. Park before a drag/scroll, then start a fresh origin so
         // that movement cannot jump the outline when the mouse button is released.
@@ -2659,6 +2709,16 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
                     (self.holdOptions.header && self.heldScroll.wheelTicks == 0 && !self.heldScroll.hasEarlyScroll)
                 let applied=current && headerSafe && self.heldScroll.setTarget(scrollable:!drags,now:ProcessInfo.processInfo.systemUptime,
                     confirmedPage:probe.target == .scroll,bundleIdentifier:probe.bundleIdentifier,pageOwner:probe.recipient)
+                // A deeply nested Code editor can run past the generic role
+                // walk. A second, direct focus + hit check is mandatory even
+                // when that first walk already found a scrollable web area.
+                if applied, contextual, !drags, !self.recenterGesture.isSecondPress,
+                   probe.bundleIdentifier == "com.microsoft.VSCode",
+                   probe.target == .scroll || (probe.target == .unknown && probe.stop=="depth"),
+                   let owner=probe.recipient, let hit=windows.first(where:{$0.frame.contains(point)}),
+                   hit.owner==owner, let window=hit.number {
+                    self.heldScroll.considerEditor(token,point:point,owner:owner,window:window)
+                }
                 // Post down while the third press is still held, even if the Wand
                 // stays still. Waiting for motion could miss the viewer's click window.
                 if applied && drags && probe.viewerDrag && self.ready && !self.restoring &&
@@ -3478,10 +3538,24 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         guard !recordingPointerPaused || screenshot.ownsPointer else{return point}
         // Older non-touch devices retain their existing HUD ownership.
         guard pointerInputPolicy.permitsPointer(hudOpen:hudSession, operating:hudButtonHeld || hudEntryPress || pointerInHUD, allowHeldPointer:hasPointerDuringHUD) else{return point}
-        if pointerInputPolicy.jolts.armed && (!hudSession || pointerInputPolicy.nativeMouseOwnsButton(hudOpen:hudSession,operating:hudButtonHeld || hudEntryPress || pointerInHUD)) && !screenshot.ownsPointer &&
-            !pointerInputPolicy.jolts.allows(x:dx,y:dy,at:ProcessInfo.processInfo.systemUptime) {
-            WandInputTiming.shared.droppedJolt()
-            return point
+        // Judge a tap by what the hand did, before the landing guard, the
+        // second-tap softening or a display edge changes what is shown.
+        let readsTouch=touchRecenter.judgesDirection
+        if readsTouch {touchRecenter.acceptedTravel(dx:dx,dy:dy,at:rawLastSample>0 ? rawLastSample:nil)}
+        if pointerInputPolicy.jolts.armed && (!hudSession || pointerInputPolicy.nativeMouseOwnsButton(hudOpen:hudSession,operating:hudButtonHeld || hudEntryPress || pointerInHUD)) && !screenshot.ownsPointer {
+            // Only a pad landing follows the Wand's clock. Switch edges and
+            // earlier versions keep arrival time.
+            let time=touchRecenter.landingTime(sample:rawLastSample,arrival:ProcessInfo.processInfo.systemUptime)
+            if !pointerInputPolicy.jolts.allows(x:dx,y:dy,at:time) {
+                touchRecenter.withheld(dx:dx,dy:dy)
+                WandInputTiming.shared.droppedJolt()
+                return point
+            }
+        }
+        if readsTouch,buttons==0,!hudSession,!screenshot.ownsPointer,pointerInputPolicy.jolts.enabled,
+           pointerInputPolicy.touched==true {
+            (dx,dy)=touchRecenter.tapStep(dx:dx,dy:dy,age:0)
+            if dx==0 && dy==0 {return point}
         }
         // Decide after aim filtering and before coalescing. Post the down
         // at the press point before the drag, including all held travel.
@@ -3507,9 +3581,11 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
     }
     func deliverPointerStep(dx:Int,dy:Int,from point:CGPoint)->CGPoint {
         // After ordinary aim and jolt checks, before coalescing or clipping.
-        touchRecenter.acceptedTravel(dx:dx,dy:dy,at:rawLastSample)
+        // V6 already read this step in `postPointerMove`. Never count it twice.
+        let readsAfterGuard = !touchRecenter.judgesDirection
+        if readsAfterGuard {touchRecenter.acceptedTravel(dx:dx,dy:dy,at:rawLastSample)}
         var dx=dx,dy=dy
-        if touchRecenter.acceptsLargerKnocks && touchRecenter.isSecondPress,
+        if readsAfterGuard, touchRecenter.acceptsLargerKnocks && touchRecenter.isSecondPress,
            buttons==0,!hudSession,!screenshot.ownsPointer,pointerInputPolicy.jolts.enabled,
            pointerInputPolicy.touched==true,let start=pointerInputPolicy.touchedAt {
             (dx,dy)=touchRecenter.tapStep(dx:dx,dy:dy,age:rawLastSample-start)
@@ -3734,6 +3810,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         }
         let completedBanner=heldScroll.bannerSwipe && heldScroll.dragging && !physicalTap
         finishNativeScroll(cancelled:!released || (!completedScroll && !completedBanner))
+        heldScroll.finishEditorPress(accepted:released && completedScroll && !scrollActive,now:now)
         if heldScrollDiagnostics && heldScroll.sustaining && completedScroll {
             let reason=heldScroll.wheelTicks>0 ? (heldScroll.sustained.usedSmallPage ? "small-page":"sent") :
                 heldScroll.sustained.summary.strokes==0 ? "no-stroke":"no-tick"

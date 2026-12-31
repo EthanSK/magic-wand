@@ -15,7 +15,11 @@ struct WandPointerInputPolicy {
     // off must give back BOTH normal clicks and desktop movement. Never
     // infer ownership just because the menu is still visible.
     var resumesSelection = false
-    var parkedHUD = false { didSet { resumesSelection=false } }
+    var parkedHUD = false { didSet {
+        resumesSelection=false
+        steeringCurrentApp=false
+        lastHoldProof=nil
+    } }
     var touchAfterRelease = false
     var usesStayOpenControls: Bool { parkedHUD && touchAfterRelease }
     // Keep held shortcuts separate. The same decision also guards queued
@@ -27,10 +31,22 @@ struct WandPointerInputPolicy {
     }
     // Ethan rests a thumb on the pad to move his wrist without moving his
     // selection. Touch-to-aim and the older parked controls keep their ownership.
+    // Ethan's middle + left shortcut owns aim until its virtual button
+    // comes up. Lifting or resting the thumb is part of that same grip.
+    var steeringCurrentApp=false
+    private var lastHoldProof:Double?
+    // Agentic Mouse expires a held selection after one second without input.
+    // Only real NAV samples renew a paused hold. Never replay a position.
+    mutating func renewPausedHold(at now:Double) -> Bool {
+        guard let lastHoldProof else {self.lastHoldProof=now;return false}
+        guard now-lastHoldProof>=0.25 else{return false}
+        self.lastHoldProof=now
+        return true
+    }
     var pauseHUDOnTouch = false
     var pauseReviewOnTouch = false
     func pausesHUD(held:Bool, requireTouch:Bool) -> Bool {
-        requiresTouch && pauseHUDOnTouch && !requireTouch && (held || !usesStayOpenControls)
+        requiresTouch && pauseHUDOnTouch && !requireTouch && !(held && steeringCurrentApp) && (held || !usesStayOpenControls)
     }
     func pausesCircles(usingAxes:Bool) -> Bool {
         requiresTouch && pauseReviewOnTouch && !usingAxes

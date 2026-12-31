@@ -1,3 +1,4 @@
+// Local Receiver commands to Agentic Mouse and the dictation controller.
 import AppKit
 import Foundation
 import Darwin
@@ -198,6 +199,22 @@ final class WandControlTransport {
     // Mouse understands that split. Never enable ivy to approximate it.
     private var hudBackgrounds = false
     var physicalGestureRun: (() -> Int?)?
+    // A completed VS Code swipe is ephemeral. No HUD state, outbox, retry,
+    // app launch or key fallback if a recipient is absent or too old.
+    var supportsEditorHistory: Bool { hudApplicationBuild >= 565 }
+    @discardableResult
+    func editorHistory(id: UUID, back: Bool, pid: Int32, window: Int, viewportWidth: Int, lineHeight: Int, completedAt: TimeInterval) -> Bool {
+        let age = monotonicNow() - completedAt
+        guard allowed(), supportsEditorHistory, pid > 0, window > 0, UInt32(exactly: window) != nil,
+              (1...65_535).contains(viewportWidth), (6...160).contains(lineHeight),
+              (0...0.25).contains(age) else { return false }
+        return send(["command":"agentic_mouse_wand_history", "version":1,
+                     "direction":back ? "back":"forward", "id":id.uuidString,
+                     "pid":Int(pid), "windowNumber":window,
+                     "viewportWidth":viewportWidth, "lineHeight":lineHeight,
+                     "sentAt":Int64((Date().timeIntervalSince1970 - age) * 1000)],
+                    path:agenticPath, limit:256)
+    }
     var supportsAppGestures: Bool { hudApplicationBuild >= 559 }
     var supportsHUDBackgrounds: Bool { hudApplicationBuild >= 557 }
     var hudPicturesEnabled: Bool { supportsHUDBackgrounds ? hudBackgrounds : natureTrail && supportsCalmHUDScenes }
