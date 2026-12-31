@@ -437,6 +437,7 @@ const ageUnits=[[365.25*86400,'year'],[365.25*7200,'month'],[604800,'week'],[864
 // Record the most recent change a person can feel or use. A build,
 // reordered pin or copy edit alone is not a new version of a feature.
 const updatedAt=new Map([
+  [1798745083,'early-scroll','A steady tilt could start with a jump. The first wheel step now matches the speed of your tilt.'],
   [1798744264,'better-taps','Tap twice to centre the pointer. Only two deliberate sideways sweeps in the same direction keep it moving.'],
   [1798742100,'editor-history','Go back or forward in a VS Code editor with a sideways swipe. Text that extends off the side keeps scrolling.'],
   [1798741620,'better-taps','A big knock can still be a tap. A deliberate sweep on either touch keeps the pointer moving.'],
@@ -961,6 +962,7 @@ const decisionHistory=Object.freeze({
     "23 Dec 2026 · Started on so holding over the sky aims the beam without scrolling the page."
   ],
   "early-scroll": [
+    "31 Dec 2026 · Sometimes a page started fast and immediately slowed down. The first wheel step included the time spent recognising the hold. Latest starts at the same time with one normal step. V3 keeps the bigger first step.",
     "31 Dec 2026 · A steady tilt could still feel late. When the speed builds clearly on a page, scrolling can start sooner. V2 keeps the previous timing.",
     "13 Dec 2026 · Asked to recognise a clear direction, even when moving slowly. The 220 ms safeguard for clicks already existed.",
     "23 Dec 2026 · Kept on because steady movement in one direction could start a scroll sooner.",
@@ -1457,6 +1459,12 @@ export function receiverFeatures(actions,ageMs=0){
     if(row.id==='early-scroll'&&menu.labels.length>=3&&!value) {
       row.processingPath+=' On a known page with direction lock on, tilt steadily and build speed. A small tilt can start sooner than 180 ms. Direct and smooth scrolling keep their own timing.';
     }
+    if(row.id==='early-scroll'&&menu.labels.length>=4) {
+      if(!value){
+        row.processingPath+=' With the standard wheel, the first step matches your tilt. A small tilt still moves the page straight away.';
+        row.experiment='Hold the mouse button and tilt at a steady speed. Compare the first step with V3.';
+      }
+    }
     if(!value)continue;
     // State, history and the version menu refer to the same receiver.
     // Do not pass off Latest's prediction or delay as a legacy result.
@@ -1465,6 +1473,10 @@ export function receiverFeatures(actions,ageMs=0){
     if(row.id==='early-scroll'){
       if(value===1)row.processingPath='A strong flick can start the scroll early. Smaller movements wait for the usual hold.';
       else if(value===2)row.processingPath='A steady, smaller movement can start a scroll after 180 ms. A strong flick can start earlier.';
+      else if(value===3){
+        row.processingPath='A tilt that builds speed can start scrolling sooner than 180 ms. V3 can add up to 50 ms of movement to the first wheel step, which can make the page jump.';
+        row.experiment='Keep your tilt steady. Compare the first step with Latest.';
+      }
     }
     if(row.id==='pulse-speed'){
       row.experiment=value===4?'Move between HUD items. V4 keeps the earlier blue level and only pulses green when you start aiming or choose an item.':

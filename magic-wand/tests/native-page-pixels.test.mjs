@@ -424,8 +424,9 @@ for rate in [-1.0,1.0,80.0] {
 }
 // Compare real events from an identical motion profile with the main flag on
 // and off. The 50 ms press guard precedes the first accepted motion report.
-func trial(_ rate:Double,_ smooth:Bool=true,x:Double=0,confirmed:Bool=true,release:Int=1001,step:Int=5,app:String?=nil,fineVersion:Int=0)->(Int,Harness) {
+func trial(_ rate:Double,_ smooth:Bool=true,x:Double=0,confirmed:Bool=true,release:Int=1001,step:Int=5,app:String?=nil,fineVersion:Int=0,startVersion:Int=0)->(Int,Harness) {
  let h=Harness(),c=h.heldScroll
+ c.earlyScrollVersion=startVersion
  c.hasFinePageScroll=true;c.finePageVersion=fineVersion;c.hasSmoothPageScroll=smooth;c.sustained.hasSmoothing=false
  c.begin(now:0,sustain:true,resolving:true,hasContextualMouseHold:true)
  precondition(c.setTarget(scrollable:true,now:0.02,confirmedPage:confirmed,bundleIdentifier:app))
@@ -452,10 +453,64 @@ func chromium(_ e:CGEvent)->Double {
  let n=NSEvent(cgEvent:e)!
  return n.hasPreciseScrollingDeltas ? Double(dy(e)):Double(n.deltaY)*40
 }
+// Compare the real first delivered events with V3. Exactly one normal tick
+// at a held speed, regardless of how long it took to confirm the target.
+do {
+ func start(_ app:String,_ lines:Double,_ version:Int,_ late:Bool=false,_ enabled:Bool=true,_ tilt:Double=0)->(Int,[Double],Double) {
+  let h=Harness(),c=h.heldScroll
+  c.hasPageRamp=true;c.hasEarlyRecognition=enabled;c.earlyScrollVersion=version
+  c.hasScrollBrake=true;c.hasRelativeBrake=true;c.hasScrollDirectionLock=true
+  c.sustained.hasSmoothing=false
+  c.begin(now:0,sustain:true,resolving:true,hasContextualMouseHold:true)
+  let known=app != "unknown"
+  precondition(c.setTarget(scrollable:true,now:0.01,confirmedPage:known,bundleIdentifier:known ? app:nil))
+  var low=0.0,high=400.0
+  for _ in 1...48 {
+   let mid=(low+high)/2
+   if c.sustained.linesPerSecond(peak:mid)<abs(lines) {low=mid} else {high=mid}
+  }
+  var first=0,steps=[Double]()
+  for i in 10...140 {
+   let now=Double(i)/200,rate=copysign(high,lines)
+   c.confirmHeld(now:now)
+   _=c.sample(x:tilt*rate,y:rate,dt:0.005,now:now)
+   if i%4 != 0 || (late && i<60) {continue}
+   h.posted.removeAll();h.tick(now)
+   if first==0 && h.posted.isEmpty {continue}
+   if first==0 {first=i*5}
+   steps.append(h.posted.map(chromium).reduce(0,+))
+  }
+  let count=h.posted.count;_=c.end(now:0.701);h.tick(0.72)
+  expect(h.posted.count==count,"no tail on release")
+  return(first,steps,steps.dropFirst().reduce(0,+))
+ }
+ for sign in [-1.0,1] {
+  for app in ["com.openai.codex","com.google.Chrome","com.apple.TextEdit","unknown"] {
+   for late in [false,true] {
+    for tilt in [0.0,0.67] {
+     let (first,steps,later)=start(app,sign*60,0,late,true,tilt)
+     let (old,previous,prior)=start(app,sign*60,3,late,true,tilt)
+     expect(first>0 && old==first && steps.count==previous.count,"same first response and clock")
+     expect(steps.first==sign*40 && previous.first==sign*160,"one normal first wheel line instead of four")
+     expect(abs(later-prior)<=40,"same held speed after first tick to within one line")
+    }
+   }
+   for choice in [1,2,3] {
+    expect(start(app,sign*60,choice).1.first==sign*160,"keep earlier first steps")
+   }
+   expect(start(app,sign*60,0,false,false).1.first==sign*160,"off keeps ordinary wheel")
+   expect(start(app,sign*150,0).1.first==sign*120,"fast start can still send three lines")
+  }
+  for app in ["com.openai.codex","com.google.Chrome"] {
+   expect(start(app,sign*49.9,0).1.first==sign*39 && start(app,sign*50.1,0).1.first==sign*40,"one pixel difference at handover")
+   expect(start(app,sign*4,0).1==start(app,sign*4,3).1,"crawl unchanged")
+  }
+ }
+}
 for app in ["com.openai.codex","com.google.Chrome"] {
  let (_,slow)=trial(2,app:app)
  expect(slow.posted.map(dy)==trial(2).1.posted.map(dy),"same small steps for slow input")
- let (_,old)=trial(60,false,app:app)
+ let (_,old)=trial(60,false,app:app,startVersion:3)
  expect(trial(60,app:app).1.posted.map(chromium)==old.posted.map(chromium),"same fast wheel in Chromium")
  var previous=0.0
  for rate in stride(from:26.0,through:30.0,by:0.25) {
@@ -601,7 +656,7 @@ for sign in [-1.0,1.0] {
  // the same velocity. Compare what AppKit sees, from onset through the hold.
  for rate in [30.0,60,75,90,100,120,150,180,240] {
   let (first,h)=trial(sign*rate)
-  let (old,legacy)=trial(sign*rate,false)
+  let (old,legacy)=trial(sign*rate,false,startVersion:3)
   expect(first<=old && old-first<=10,"fast onset never waits for a later tick")
   let a=h.posted.map{NSEvent(cgEvent:$0)!.scrollingDeltaY}
   let b=legacy.posted.map{NSEvent(cgEvent:$0)!.scrollingDeltaY}

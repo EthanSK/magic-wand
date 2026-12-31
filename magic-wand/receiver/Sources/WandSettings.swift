@@ -169,7 +169,7 @@ enum WandSetting: String, CaseIterable {
         .filteringVersion: (.pointerFiltering, ["Original pointer filter", "Reduce sideways shake"]),
         .upwardAimVersion: (.upwardAim, ["Track shaft twist", "Keep screen right in 3D", "Aim past straight up", "Use the earlier aim after pickup"]),
         .releaseVersion: (.dropJoltGuard, ["Straight lift, 8 pt limit", "Angled lift, 8 pt limit", "Angled lift, no distance limit"]),
-        .earlyScrollVersion: (.earlyScroll, ["Strong flick only", "Slow strokes and short repeats", "Start sooner on a clear rising stroke"]),
+        .earlyScrollVersion: (.earlyScroll, ["Strong flick only", "Slow strokes and short repeats", "Start sooner on a clear rising stroke", "Start at the speed of your tilt"]),
         .nativeCurveVersion: (.nativeScrollCurve, ["Ease boosts only", "Ease boosts and slow down"]),
         .padClickVersion: (.onPadDoubleClick, ["Drag from the first point", "Allow a small jolt on the second press", "Let a sudden jump settle for up to 20 ms"]),
         .hudTapVersion: (.hudRightClick, ["Switch apps instead of right-click", "Right-click at the pointer"]),

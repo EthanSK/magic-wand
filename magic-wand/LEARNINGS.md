@@ -1,5 +1,9 @@
 # Verified lessons
 
+## 2026-12-31 — Compare the first delivered scroll step
+
+A steady 60 lines/s in a held-page replay paid for the first line and up to 50 ms of qualification together. That emitted four wheel lines followed by one. The same tilt below the 50 lines/s handover already used one ordinary 20 ms step in Codex and Chrome. Check the actual events on both sides, late first ticks and diagonals. Measure first dispatch and retained speed independently. Keep the old step available in Start scrolling sooner V3.
+
 ## 2026-12-31 — Check which Receiver owns the pause
 
 A press between the last two handover checks can cancel an update while the original process is still alive. A recovery check that required a changed process ID left the original owner paused. Exercise both the same-process and replacement paths, including immediate resume on a late physical press.

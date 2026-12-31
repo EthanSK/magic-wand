@@ -213,6 +213,7 @@ Tiny starting nudges and reversals need to cross the angular tolerance; Ethan co
 ## Status
 
 <!-- wand:status -->
+- Receiver 1.3.148 (359) · Start scrolling at the speed you chose. A quick tilt can still move the page fast without an extra jump at the start.
 - Receiver 1.3.147 (358) · Tap twice to centre the pointer. Two sideways sweeps in the same direction keep it moving. In a VS Code editor with short lines, hold the mouse button and swipe sideways. Release to go back or forward. Wider files keep sideways scrolling. Requires Agentic Mouse 565 and the updated VS Code extension.
 - Receiver 1.3.146 (357) · A big knock can still count when you tap twice to centre the pointer. Lift between sweeps to keep moving.
 - Receiver 1.3.145 (356) · Touch the pad to pause HUD aim or review circles. Double-click from closed to right-click. With Agentic Mouse 564 or later, the selector still moves smoothly with Power Mode off. Pointing upwards uses V2 aiming again.
@@ -474,7 +475,7 @@ Tiny starting nudges and reversals need to cross the angular tolerance; Ethan co
 - HIGH dwell, held rough circles and VS Code review pass automated checks; physical acceptance is pending.
 - End-to-end latency, accuracy and battery life haven’t been measured.
 
-Receiver 1.3.147 (358) · device code `wand-7e734a872bfe` · bridge `f35a27bd` · updated 31 December 2026.
+Receiver 1.3.148 (359) · device code `wand-7e734a872bfe` · bridge `f35a27bd` · updated 31 December 2026.
 <!-- /wand:status -->
 
 Check [GitHub Releases](https://github.com/EthanSK/magic-wand/releases) for signed Apple silicon builds. See [Receiver updates](RECEIVER_UPDATES.md) for the first install and update settings. [BUILDING.md](BUILDING.md) explains building the receiver and loading the device code.

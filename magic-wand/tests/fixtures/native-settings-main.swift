@@ -411,6 +411,7 @@ precondition(WandSetting.previews[.upwardAimVersion]?.labels.count==4)
 precondition(WandSetting.previews[.hudTapVersion]?.owner == .hudRightClick && WandSetting.previews[.hudTapVersion]?.labels == ["Switch apps instead of right-click","Right-click at the pointer"])
 precondition(WandSetting.hudTransitions.defaultFlag && WandSetting.pauseHUDOnTouch.defaultFlag && WandSetting.pauseReviewOnTouch.defaultFlag && WandSetting.editorHistory.defaultFlag)
 precondition(WandSetting.previews[.touchTapVersion]?.labels.count==7)
+precondition(WandSetting.previews[.earlyScrollVersion]?.owner == .earlyScroll && WandSetting.previews[.earlyScrollVersion]?.labels.count==4)
 for (key,menu) in WandSetting.previews {
     let fixture=FakeOwner(current),trial=WandSettingsController(owner:fixture)
     let normal=trial.state.value(menu.owner)

@@ -4501,7 +4501,7 @@ final class WandSustainedScroll {
         guard now.isFinite,now>=lastTick else{return}
         lastTick=now;fractionX=0;fractionY=0;initialX=0;initialY=0;rampDebt=0;rampScale=nil
     }
-    func tick(now:Double,pageUnitsPerLine:Double=1,fineStart:Bool=false)->(x:Int32,y:Int32){
+    func tick(now:Double,pageUnitsPerLine:Double=1,fineStart:Bool=false,paceFirstLine:Bool=false)->(x:Int32,y:Int32){
         guard now.isFinite,now>=lastTick,pageUnitsPerLine.isFinite,pageUnitsPerLine>=1,pageUnitsPerLine<=1024 else{return (0,0)}
         // A crawl can take a second between pixels. Keep the evidence
         // fresh during a held crawl at an end without inventing wheel steps.
@@ -4573,6 +4573,18 @@ final class WandSustainedScroll {
             initialY=velocityY*scale*Self.smoothInterval
             let largest=max(abs(initialX),abs(initialY))
             if largest>0 && largest<1 {initialX/=largest;initialY/=largest}
+        }
+        // Ethan: "it like goes fast then goes slow ... when we start scrolling".
+        // Waiting for a page or a hold could charge up to 50 ms of wheel
+        // movement on top of the first line. Pay for one normal step instead,
+        // both axes together. Keep fractional travel, never the time spent
+        // deciding. A short stroke still moves at least one unit immediately.
+        // Found and fixed by GPT-6.3 Astra.
+        if paceFirstLine && initialY != 0 && vy != 0 && scale == 1 {
+            let step=max(1,dominant*Self.wheelInterval)
+            dt=0
+            initialX=(vx/dominant)*step
+            initialY=(vy/dominant)*step
         }
         if ramp != nil && initialY != 0 {
             // Start or turn with one ordinary step at this speed, at least a
@@ -5177,8 +5189,11 @@ final class WandHeldScroll {
         // `tick` applies the ramp's own scale. Here it only marks the step as
         // pixels, so the event is never posted as that many wheel lines.
         let fine=sustained.pageRampScale != nil || fineVerticalStep
+        let paceFirst = !moved && hasEarlyRecognition && activeEarlyScrollVersion==0 &&
+            hasContextualMouseHold && !sustained.hasSmoothPageScroll &&
+            !(hasFinePageScroll && finePageVersion==1 && abs(sustained.velocityY)<=WandSustainedScroll.fineRate)
         let result=sustained.tick(now:now,pageUnitsPerLine:fine ? Self.fineUnitsPerLine:pageUnitsPerLine,
-                                  fineStart:fine && startsFine)
+                                  fineStart:fine && startsFine,paceFirstLine:paceFirst)
         lastStepWasFine=fine || sustained.sentPixels
         // A release before the first wheel tick must still be a click.
         if beforeHold && !earlyIntent.horizontal && result.y != 0 {earlyVertical=true}
