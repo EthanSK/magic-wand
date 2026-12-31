@@ -173,7 +173,12 @@
   {
     "id": "sense-keeper-edge-stop",
     "status": "active",
-    "text": "Stop the sliding XIAO keeper against the bare lower end edge of the board with two downward arms. Keep the slide and both locking pegs compatible. Leave the solder, components and wiring clear of the stops on insertion, in use and on removal. Keep the USB path, battery wiring and existing strap clearances."
+    "text": "Support the XIAO across the bare lower PCB edge between the two downward arms so USB insertion and removal do not concentrate force at the corners. Keep the good side fit. Allow the USB end to go in first, the board to drop into place and the top wires to pass over the support. Keep the slide and both locking pegs compatible. Leave the solder, components and wiring clear of the stops on insertion, in use and on removal. Keep the USB path, battery wiring and existing strap clearances."
+  },
+  {
+    "id": "sense-edge-corner-load",
+    "status": "evidence",
+    "text": "The fitted XIAO holds well at the sides but the user feels the corners take the load when plugging in and unplugging. The lower edge lacks support across the middle. The actual print revision, contact forces and wire positions are unverified."
   },
   {
     "id": "sense-stop-solder-report",

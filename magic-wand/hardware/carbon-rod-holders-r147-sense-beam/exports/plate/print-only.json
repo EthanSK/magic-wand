@@ -1,0 +1,21 @@
+{
+  "source": "Complete.gcode.3mf",
+  "source_sha256": "674b4faf09d16d6f06886563a25e7c8f9dbdd693793a72ddaed38bf5945fd312",
+  "file": "R147-XIAO-Lower-Edge-A1-mini-PETG-print-only.3mf",
+  "sha256": "38df1e3115cf8318b6d0380139af6642caa5e11ac8297ed4223f58562fdbdbd4",
+  "gcode_sha256": "8fed095a7b1ec52ac4e56f544abbb1fabf7411ce58ab9e618c191e6748bd3610",
+  "gcode_bytes_unchanged": true,
+  "parts": [
+    "XIAO_Keeper_Lock_Peg",
+    "XIAO_Keeper_Lock_Peg_Spare",
+    "XIAO_Near_Keeper",
+    "XIAO_Rod_Holder",
+    "XIAO_Second_Lock_Peg",
+    "XIAO_Second_Lock_Peg_Spare"
+  ],
+  "reviewed_reports_sha256": {
+    "checks.json": "42f2bdb78064c4e08b5d3f93f9dc1ea2099438415ebf42ee3112f13eaaa26de4",
+    "layout.frame.json": "45d4c5c793cbc620d3f306c3c0a993bf145a97acd61e117a7c4302329e58d567",
+    "fit.json": "f99d13f591067f16aecb0e3dbf69d282f41bcaa2734b771840606d890477a819"
+  }
+}

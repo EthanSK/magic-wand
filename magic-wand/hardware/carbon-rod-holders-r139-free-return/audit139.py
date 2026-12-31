@@ -46,7 +46,7 @@ def running_gap(v,roles,ids,parts):
     return result
 
 
-def xiao_fit(v,roles,ids,parts,*,spares=None):
+def xiao_fit(v,roles,ids,parts,*,spares=None,keeper_check=ends):
     """Check each locking plug, including any spare, in both sides of the fitted holder."""
     def rows(name):
         return v[v[:,6]==ids[name]]
@@ -70,7 +70,7 @@ def xiao_fit(v,roles,ids,parts,*,spares=None):
             layers=np.unique(np.round(points[region,7],3))
             assert len(layers)>=minimum and max(np.diff(layers),default=0)<.27
             ribs[label+str(side)]=len(layers)
-    arms=ends(rows(KEEPER).astype(float),roles,parts[KEEPER],step_z=1.74)
+    arms=keeper_check(rows(KEEPER).astype(float),roles,parts[KEEPER],step_z=1.74)
     return dict(slots=slots,locks=seat,windows=openings,ribs=ribs,keeper=arms)
 
 

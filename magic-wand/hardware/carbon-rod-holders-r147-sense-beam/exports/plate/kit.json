@@ -1,0 +1,35 @@
+{
+  "guide": "48197ba0c14a63c6bac45a0b72018e25f3cdaa9f2f002e9c5621976b71b73af5",
+  "scope": "xiao",
+  "requested": [
+    "XIAO_Rod_Holder",
+    "XIAO_Near_Keeper",
+    "XIAO_Keeper_Lock_Peg",
+    "XIAO_Second_Lock_Peg",
+    "XIAO_Keeper_Lock_Peg_Spare",
+    "XIAO_Second_Lock_Peg_Spare"
+  ],
+  "plates": [
+    {
+      "file": "R147-XIAO-Lower-Edge-A1-mini-PETG-print-only.3mf",
+      "sha256": "38df1e3115cf8318b6d0380139af6642caa5e11ac8297ed4223f58562fdbdbd4",
+      "gcode": "8fed095a7b1ec52ac4e56f544abbb1fabf7411ce58ab9e618c191e6748bd3610",
+      "objects": {
+        "1224": "XIAO_Rod_Holder",
+        "5": "XIAO_Near_Keeper",
+        "1226": "XIAO_Keeper_Lock_Peg",
+        "1228": "XIAO_Second_Lock_Peg",
+        "8605": "XIAO_Keeper_Lock_Peg_Spare",
+        "8607": "XIAO_Second_Lock_Peg_Spare"
+      },
+      "wall_layers": {
+        "1224": 176,
+        "5": 18,
+        "1226": 12,
+        "1228": 12,
+        "8605": 12,
+        "8607": 12
+      }
+    }
+  ]
+}
