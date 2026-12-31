@@ -35,7 +35,7 @@ test('separate rapid batches continue from the wand\'s own last move, never a st
  // 2026-10-31 capture: macOS reported the wand's own positions up to 0.37 s
  // late. Physical mouse input, not age, ends the wand's ownership. The monitors
  // only observe: they never consume, delay or rewrite an event.
- const init=source.slice(source.indexOf('    override init() {'),source.indexOf('    override init() {')+600);
+ const init=source.match(/^    override init\(\) \{[\s\S]*?^    \}/m)?.[0]??'';
  assert(init.includes('startPointerObservation()'),'other mouse input is observed from launch');
  const observe=method('startPointerObservation');
  assert(observe.includes('NSEvent.addGlobalMonitorForEvents')&&observe.includes('NSEvent.addLocalMonitorForEvents'),'global and local passive monitors');
@@ -77,6 +77,7 @@ final class Harness {
  var pointerEventsPosted=0
  static func mouseMovementEvent(buttons:Int,from:CGPoint,to:CGPoint)->Posted? {Posted(to:to)}
  ${method('currentPointerOrigin')}
+ let touchRecenter=WandRecenterGesture()
  var nativeClicks=WandNativeClicks()
  func commitPadPress(releasing:Bool,at:CGPoint)->Bool {fatalError("unexpected repeat")}
  ${method('postPointerMove')}

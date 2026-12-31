@@ -220,7 +220,7 @@ for swapped in [true,false] {
     for (pin,app) in [("D9",true),("D7",false)] {
         for enabled in [true,false] {
             for delay in [0.0,0.079,0.080,0.081,0.23,0.30,0.50,2.75] {
-                for version in [0,1,2] {
+                for version in [0,1,2,3,4] {
                     for committed in [false,true] {
                         for mouseUp in [true,false] {
                             var r=fresh()
@@ -424,7 +424,8 @@ for swapped in [false,true] {
                 precondition(r.switchedToAppWhileHeld==app && r.mouseClaimed && r.circleDown != app)
                 if let token {precondition(r.commitSpeech(token)==nil)}
                 if mouseFirstUp {precondition(r.frame(0)==(app ? 2:0))}
-                precondition(r.keySteps("in \(pin)=1:2",at:2+duration).map(\.mask)==[0])
+                precondition(r.keySteps("in \(pin)=1:2",at:2+duration).map(\.mask)==[!mouseFirstUp && app ? 2:0])
+                precondition(r.circleDown == (!mouseFirstUp && !app))
                 precondition(r.frame(0)==0 && !r.hasHeldControls)
                 precondition(r.frame(1,at:3+duration,allowShortcut:true,heldShortcuts:true)==1)
                 precondition(!r.mouseClaimed && r.frame(0)==0)
@@ -474,7 +475,7 @@ do {
             _=key(&again,"1:2",1.15)
             for (edge,time) in [("0:3",1.20),("1:4",1.25)] {
                 let step=key(&again,edge,time)
-                precondition(step.count==1 && step[0].mask==0 && !step[0].cancelMouse && !step[0].app && !step[0].circle)
+                precondition(step.count==1 && step[0].mask==(app ? 2:0) && !step[0].cancelMouse && !step[0].app && step[0].circle != app)
             }
             precondition(again.frame(0,at:1.3)==0 && !again.hasHeldControls)
             // The next real mouse press gets a fresh window.
@@ -502,7 +503,8 @@ do {
             var tap=pressed()
             _=tap.keySteps(idle,at:1.1)
             let both=key(&tap,"1:2",1.2)
-            precondition(both.map(\.cancelMouse)==[true,false] && both.map(\.circle)==[!app,false] && both.last?.mask==0)
+            precondition(both.map(\.cancelMouse)==[true,false] && both.map(\.circle)==[!app,!app])
+            precondition(both.last?.mask==(app ? 2:0) && tap.frame(0)==0 && !tap.circleDown)
 
             // Pausing, or a press which began while something else owned it,
             // can't become a shortcut later.
@@ -674,3 +676,83 @@ do {
         }
     }
 }
+
+// The mode starts only once and stays usable through either handoff. Replay
+// both physical orders, both endings and contact again on either button.
+for code in ["2735--","273568","70a412"] {
+    let layout=WandSenseKeyLayout(firmware:31,code:code)!
+    let idle="in "+layout.checkInputs().map{"\($0.pin)=\($0.rest):0"}.joined(separator:" ")
+    for swapped in [false,true] {
+        for app in [false,true] {
+            let pin=layout.positions[app ? "bottom-left":"bottom-right"]!
+            let other=layout.positions[app ? "bottom-right":"bottom-left"]!
+            let active=app ? 2:0
+            for middleFirst in [true,false] {
+                for middleLast in [true,false] {
+                    for prior in [false,true] {
+                        var r=WandSenseRoleRouter(firmware:31,swapped:swapped,layout:layout)
+                        let version=prior ? 3:0
+                        _=r.keySteps(idle,at:0)
+                        func mouse(_ down:Bool,_ now:Double)->Int {
+                            r.frame(down ? 1:0,at:now,allowShortcut:true,parkedHUD:app,
+                                heldShortcuts:true,shortcutVersion:version,reviewing:!app)
+                        }
+                        func edge(_ key:String,_ n:Int,_ now:Double)->WandSenseRoleRouter.KeyStep {
+                            let steps=r.keySteps("in \(key)=\(n%2==1 ? 0:1):\(n)",at:now,allowReverse:true,
+                                heldMouse:true,shortcutVersion:version,reviewing:!app,debugShortcut:true)
+                            precondition(steps.count==1)
+                            return steps[0]
+                        }
+                        if middleFirst {
+                            _=mouse(true,1)
+                            let start=edge(pin,1,1.05)
+                            precondition(start.cancelMouse && start.app==app && start.mask==active)
+                        } else {
+                            _=edge(pin,1,1)
+                            precondition(mouse(true,1.05)==active)
+                        }
+                        precondition(r.mouseClaimed && r.lastHUDWasApp==app && r.circleDown != app && r.pendingSpeech==nil)
+                        let original = r.gestureRun
+                        precondition((original != nil) == app)
+                        if prior {
+                            let up=edge(pin,2,1.1)
+                            precondition(up.mask==0 && !up.circle && mouse(false,1.12)==0)
+                            continue
+                        }
+                        precondition(mouse(false,1.2)==active && r.circleDown != app)
+                        precondition(r.gestureRun == nil)
+                        precondition(mouse(true,1.3)==active && r.circleDown != app)
+                        precondition(app ? (r.gestureRun != nil && r.gestureRun != original) : r.gestureRun == nil)
+                        for i in 2...3 {
+                            let changed=edge(pin,i,1.3+Double(i)*0.1)
+                            precondition(changed.mask==active && changed.circle != app && !changed.cancelMouse && !changed.app)
+                            precondition((r.gestureRun != nil) == (app && i == 3))
+                        }
+                        // A third key must neither take over nor extend this mode.
+                        let third=edge(other,1,1.61)
+                        precondition(third.mask==active && third.circle != app && !r.holdingDebug && !r.speechDown)
+                        if middleLast {
+                            let first=edge(pin,4,1.7)
+                            precondition(first.mask==active && first.circle != app && mouse(false,1.75)==0)
+                        } else {
+                            precondition(mouse(false,1.7)==active && r.circleDown != app)
+                            let last=edge(pin,4,1.75)
+                            precondition(last.mask==0 && !last.circle)
+                        }
+                        precondition(!r.circleDown && !r.speechDown && r.pendingSpeech==nil && mouse(false,1.8)==0)
+                        precondition(edge(other,2,1.9).mask==0 && !r.hasHeldControls)
+                        precondition(r.frame(1,at:2)==1 && r.frame(0,at:2.1)==0)
+                    }
+                }
+            }
+            // A counted release of both can precede the final mouse frame.
+            var r=WandSenseRoleRouter(firmware:31,swapped:swapped,layout:layout)
+            _=r.keySteps(idle,at:0)
+            _=r.frame(1,at:1,allowShortcut:true,heldShortcuts:true)
+            _=r.keySteps("in \(pin)=0:1",at:1.05,heldMouse:true)
+            let up=r.keySteps("in \(pin)=1:2 \(layout.mouse)=0:2",at:1.10,heldMouse:true)
+            precondition(up.count==1 && up[0].mask==0 && !up[0].circle && r.frame(0)==0 && !r.hasHeldControls)
+        }
+    }
+}
+print("PASS: both shortcut release orders, regrips, extra keys, review, parked HUD and previous release rule")

@@ -48,12 +48,13 @@ struct WandOrbitEffects {
         let ink: WandSpellCanvas
         let mode: WandTrailElement
         let center: CGPoint
+        var shape = CGAffineTransform.identity
         let time, phase, size, power, intensity, spin, weight: CGFloat
         let seed: Int
         var simple: Bool { ink.simple }
         func random(_ i: Int) -> CGFloat { unitNoise(i,seed) }
         func point(_ x: CGFloat, _ y: CGFloat) -> CGPoint {
-            CGPoint(x:center.x+x,y:center.y+y)
+            CGPoint(x:center.x+shape.a*x+shape.c*y,y:center.y+shape.b*x+shape.d*y)
         }
 
         private func paint(_ band: Int) -> CGMutablePath {
@@ -128,7 +129,7 @@ struct WandOrbitEffects {
     // resets. Successive passes through a motif also change its source, twist,
     // speed and orientation. There's no fixed-duration movie or reset frame.
     @discardableResult
-    mutating func draw(_ ink: WandSpellCanvas, mode: WandTrailElement, desktop: CGRect, expanded: Bool) -> Badge {
+    mutating func draw(_ ink: WandSpellCanvas, mode: WandTrailElement, desktop: CGRect, fitted: Bool = false, expanded: Bool) -> Badge {
         let c = CGPoint(x:ink.fit.tx,y:ink.fit.ty)
         guard ink.time.isFinite, ink.time >= 0, c.x.isFinite, c.y.isFinite,
               ink.pointer.x.isFinite, ink.pointer.y.isFinite, ink.minor.isFinite,
@@ -149,7 +150,12 @@ struct WandOrbitEffects {
         let long = 1 - exp(-t/10)
         let intensity = Self.unit(ink.intensity)
         let force = (0.12 + 0.48*long + 0.4*intensity)
-        let size = min(184,max(63,52+ink.minor*0.43+34*long))
+        // Match the source of the spell to the actual gesture. Warp only
+        // local offsets, keeping pen widths and particles in flight intact.
+        let radius = max(1,ink.fit.a+ink.fit.d-ink.minor)
+        let size = fitted ? min(510,max(10,radius)) : min(184,max(63,52+ink.minor*0.43+34*long))
+        let shape = fitted ? CGAffineTransform(a:ink.fit.a/radius,b:ink.fit.b/radius,
+            c:ink.fit.c/radius,d:ink.fit.d/radius,tx:0,ty:0) : .identity
         let spin: CGFloat = ink.direction < 0 ? -1:1
         let clock = min(t,1e9)
         let page = Int(clock/8)
@@ -183,7 +189,7 @@ struct WandOrbitEffects {
             return Scene(rawValue:(offset+2*cycle+slot) % count) ?? .braid
         }
         func brush(_ index: Int, _ at: CGFloat, _ weight: CGFloat) -> Brush {
-            Brush(ink:ink,mode:mode,center:c,time:at,phase:Self.unit(at/9.2),size:size,
+            Brush(ink:ink,mode:mode,center:c,shape:shape,time:at,phase:Self.unit(at/9.2),size:size,
                   power:force,intensity:intensity,spin:spin,weight:weight,
                   seed:ink.seed &+ (index &* 104729))
         }

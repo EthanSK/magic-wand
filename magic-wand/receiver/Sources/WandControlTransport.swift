@@ -168,7 +168,13 @@ final class WandControlTransport {
     // the rest of the appearance packet. Never add it to input. — GPT-6.3 Astra
     private var hudAnimations = true
     private var calmHUDScenes = false
-    var hudPicturesEnabled: Bool { natureTrail }
+    // Ethan wants the Home pictures even when the ivy is off. Only the new
+    // Mouse understands that split. Never enable ivy to approximate it.
+    private var hudBackgrounds = false
+    var physicalGestureRun: (() -> Int?)?
+    var supportsAppGestures: Bool { hudApplicationBuild >= 559 }
+    var supportsHUDBackgrounds: Bool { hudApplicationBuild >= 557 }
+    var hudPicturesEnabled: Bool { supportsHUDBackgrounds ? hudBackgrounds : natureTrail && supportsCalmHUDScenes }
     var supportsCalmHUDScenes: Bool { hudApplicationBuild >= 548 }
     private var hudApplicationBuild = 0
     func hudApplicationChanged(build: Int?) {
@@ -179,13 +185,16 @@ final class WandControlTransport {
     }
     private var hudPowder = 0
     func hudPreferences(aim: Int, followUps: Bool, colours: Bool, powder: Int = 0, movable: Bool = false,
-                        smooth: Bool = false, nearestOnReach: Bool = true, animations: Bool = true, calmScenes: Bool = false, natureTrail: Bool = false) {
+                        smooth: Bool = false, nearestOnReach: Bool = true, animations: Bool = true, backgrounds: Bool = false,
+                        calmScenes: Bool = false, natureTrail: Bool = false) {
         let changed = aim != hudAimPercent || followUps != keepFollowUpsOpen || hudPowder != powder ||
             movableHUD != movable || smoothHUDSelection != smooth || (hudApplicationBuild >= 524 && self.natureTrail != natureTrail)
             || (hudApplicationBuild >= 526 && nearestHUDSelection != nearestOnReach)
+            || (supportsHUDBackgrounds && hudBackgrounds != backgrounds)
             || (supportsCalmHUDScenes && calmHUDScenes != calmScenes)
             || hudAnimations != animations
         hudAnimations = animations
+        hudBackgrounds = backgrounds
         calmHUDScenes = calmScenes
         nearestHUDSelection = nearestOnReach
         self.natureTrail = natureTrail
@@ -222,6 +231,7 @@ final class WandControlTransport {
             if hudApplicationBuild >= 519 { packet["trailIntensity"] = 0 }
             if hudApplicationBuild >= 523 { packet["smoothHUDSelection"] = false }
         }
+        if supportsHUDBackgrounds { packet["hudBackgrounds"] = hudBackgrounds }
         if supportsCalmHUDScenes { packet["calmHUDScenes"] = calmHUDScenes }
         if hudApplicationBuild >= 524 { packet["natureTrail"] = natureTrail && (hudAnimations || hudApplicationBuild >= 549) }
         _ = send(packet, path:agenticPath, limit:512)
@@ -250,6 +260,12 @@ final class WandControlTransport {
         persistentSequence += 1
         var packet:[String:Any] = ["command":"agentic_mouse_wand_control","version":1,"phase":phase,"id":persistentID,
                 "seq":persistentSequence,"x":x,"y":y]
+        // Legacy Mouse rejects unknown keys. Preserve its exact wire format.
+        if supportsAppGestures, phase == "motion" || phase == "navigate",
+           let run = physicalGestureRun?() {
+            packet["gestureRun"] = run
+            packet["gestureSent"] = monotonicNow()
+        }
         if phase=="hover",let resumeID {
             packet["resumeAdjustment"]=resumeID
             self.resumeID=nil

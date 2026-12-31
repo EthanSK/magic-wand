@@ -299,7 +299,7 @@ class Rig {
         }
         if paired {text += " D2=1:21"}
         let allow=writingChord(text,at:now)
-        let steps=senseRoleRouter.keySteps(text,at:now,allowShortcut:allow,allowReverse:false,writingPair:allow,writingSpeechFirst:heldShortcuts && writingMayShoot && !writingButtons.drawing && !allow)
+        let steps=senseRoleRouter.keySteps(text,at:now,allowShortcut:allow,allowReverse:false,writingPair:allow,writingSpeechFirst:heldShortcuts && writingMayShoot && !writingButtons.drawing && !allow,heldMouse:heldShortcuts)
         return steps.map {writingMask($0.mask,synthetic:false,at:now,top:$0.circle)}
     }
 ${methods}
@@ -395,7 +395,10 @@ if #available(macOS 27, *) {
         precondition(rig.started.count==1 && !rig.writingButtons.drawing)
         if mouseFirstUp {rig.mouse(false,6.5)}
         _=rig.keys([],7)
-        if !mouseFirstUp {rig.mouse(false,7.5)}
+        if !mouseFirstUp {
+            precondition(rig.captured==0 && rig.senseRoleRouter.circleDown)
+            rig.mouse(false,7.5)
+        }
         precondition(rig.handwriting === pen && pen.actions==[.open,.lift] && rig.captured==1 && rig.cancelled==0)
     }
     do { // Speech alone must never wait for a second key.

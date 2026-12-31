@@ -75,6 +75,7 @@ ${source.includes('var restFollow=WandRestFollowMemory()')?' var restFollow=Wand
  var buttonCheck=WandButtonCheck(),restoredButtonChecks=0
  func restoreAfterButtonCheck(){restoredButtonChecks+=1}
  var ready=true,restoring=false,scrollActive=false,acceptHUDContext=true
+ let touchRecenter=WandRecenterGesture()
  var nativeClicks=WandNativeClicks()
  func commitPadPress(releasing:Bool,at:CGPoint)->Bool {fatalError("ordinary HUD movement cannot commit a deferred press")}
  var buttons=0,movementCount=0,pointerDisplays=[CGRect(x:0,y:0,width:1000,height:1000)]
@@ -710,6 +711,58 @@ motion(true)
 precondition(packets.last?["smoothHUDSelection"] as? Bool == true && packets.last?["trailIntensity"] as? Int == 3)
 transport.hudApplicationChanged(build:549)
 precondition(packets.last?["hudAnimations"] as? Bool == true && packets.last?["natureTrail"] as? Bool == true)
+func home(_ pictures:Bool,_ ivy:Bool,animations:Bool=true) {
+    transport.hudPreferences(aim:125,followUps:true,colours:false,powder:3,movable:true,smooth:true,
+        animations:animations,backgrounds:pictures,calmScenes:true,natureTrail:ivy)
+}
+transport.hudApplicationChanged(build:556)
+home(true,false)
+precondition(!transport.supportsHUDBackgrounds && !transport.hudPicturesEnabled)
+precondition(packets.last?["hudBackgrounds"] == nil && packets.last?["natureTrail"] as? Bool == false)
+transport.hudApplicationChanged(build:557)
+precondition(transport.supportsHUDBackgrounds && transport.hudPicturesEnabled)
+precondition(packets.last?["hudBackgrounds"] as? Bool == true)
+for motion in [true,false,true] {
+    for ivy in [false,true] {
+        for pictures in [true,false,true] {
+            home(pictures,ivy,animations:motion)
+            precondition(transport.hudPicturesEnabled == pictures)
+            let item=packets.last!
+            precondition(item["natureTrail"] as? Bool == ivy && item["hudBackgrounds"] as? Bool == pictures)
+            precondition(item["hudAnimations"] as? Bool == motion && item["calmHUDScenes"] as? Bool == true)
+            precondition(item["aimPercent"] as? Int == 125 && item["trailIntensity"] as? Int == 3)
+            precondition(try! JSONSerialization.data(withJSONObject:item).count <= 512)
+            let count=packets.count
+            home(pictures,ivy,animations:motion)
+            precondition(packets.count == count)
+        }
+    }
+}
+home(true,false)
+transport.hudApplicationChanged(build:556)
+precondition(packets.last?["hudBackgrounds"] == nil && packets.last?["natureTrail"] as? Bool == false)
+transport.hudApplicationChanged(build:557)
+precondition(packets.last?["hudBackgrounds"] as? Bool == true && packets.last?["natureTrail"] as? Bool == false)
+// Consent applies to the physical overlap only, and only to new Mouse builds.
+var overlap:Int?=41
+transport.physicalGestureRun={overlap}
+transport.monotonicNow={820.25}
+for build in [558,559,560,558] {
+    transport.hudApplicationChanged(build:build)
+    for phase in ["appSpecific","navigate","motion","park","activate"] {
+        overlap=41
+        transport.persistent(phase,x:7.5,y:-0.5)
+        let message=packets.last!
+        let accepts=build>=559 && ["motion","navigate"].contains(phase)
+        precondition(message["phase"] as? String == phase)
+        precondition(message["gestureRun"] as? Int == (accepts ? 41 : nil))
+        precondition(message["gestureSent"] as? Double == (accepts ? 820.25 : nil))
+        overlap=nil
+        transport.persistent("motion",x:15,y:-1.5)
+        precondition(packets.last!["gestureRun"] == nil && packets.last!["gestureSent"] == nil)
+    }
+}
+
 `;
  const dir=mkdtempSync(join(tmpdir(),'wand-ivy-'));
  try {

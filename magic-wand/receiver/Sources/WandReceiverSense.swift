@@ -508,7 +508,7 @@ extension WandReceiver {
                 let parked = hudSession && pointerInputPolicy.usesStayOpenControls && !hudButtonHeld &&
                     !actionPause.paused && !buttonCheck.active && !screenshot.ownsPointer &&
                     handwriting == nil && !writingButtons.draining && selectedReviewMode == nil
-                let mapped = senseRoleRouter.frame(rawStep.mask,at:arrival,allowShortcut:allowReverse,parkedHUD:parked,heldShortcuts:heldShortcuts,
+                let mapped = senseRoleRouter.frame(rawStep.mask,at:arrival,allowShortcut:allowReverse,parkedHUD:parked,heldShortcuts:heldShortcuts,shortcutVersion:shortcutVersion,
                     reviewing:selectedReviewMode != nil)
                 if senseRoleRouter.holdingDebug {
                     let eligible=debugAllowed && !rawStep.synthetic && !hudSession &&

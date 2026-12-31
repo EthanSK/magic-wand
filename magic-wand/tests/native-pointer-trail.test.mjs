@@ -2178,11 +2178,135 @@ for hz in [30, 60, 120, 240] {
     }
 }
 
+// Lift stops real input. Only fresh turns can pick up an interrupted blue or red cast.
+extension WandPaintedLight {
+    static func checkGrip(_ hz: Int, recording: Bool, size: CGFloat) {
+        let brush = currentTrail(recording ? .fire : .electricity)
+        brush.mix.configureRoamingTrail(version:0)
+        brush.mix.openSky = true; brush.mix.elementScroll = true; brush.mix.cinematicSpells = true
+        brush.mix.touchFlame = true
+        let dt = 1 / CGFloat(hz)
+        var step = 0
+        func shake(_ n: Int, start: Bool = false) {
+            for i in 0..<n {
+                let t=CGFloat(step)*dt
+                let p=CGPoint(x:300+size*(56*cos(6*t)+11*sin(15*t)),y:370+size*(39*sin(9.7*t)+8*cos(17*t)))
+                brush.eightStep(p,dt,start:start && i == 0)
+                step += 1
+            }
+        }
+        func lift(_ duration: CGFloat) {
+            let p=brush.stroke.last!.p, charge=brush.stroke.active
+            let progress=brush.journey?.progress
+            brush.status(recording:recording,touching:false,at:p,desktop:recording)
+            if recording { brush.move(p,strength:0,broke:true,dragging:false) }
+            for _ in 0..<Int(duration/dt) {
+                replayTime += Double(dt); brush.advance(dt)
+                precondition(!brush.scatterActive && brush.scatter.duration == 0)
+                precondition(brush.stroke.active <= charge)
+                if let progress, let sky=brush.journey { precondition(sky.progress == progress && !sky.running) }
+            }
+            brush.status(recording:recording,touching:true,at:p)
+        }
+        shake(hz, start:true)
+        let charge=brush.stroke.active
+        precondition(charge>0.45 && brush.journey == nil)
+        lift(0.30)
+        precondition(brush.stroke.active == charge && brush.stroke.grip != nil)
+        shake(hz*3, start:true)
+        guard let seed=brush.journey?.seed else {fatalError("cast lost during first grip")}
+        for duration:CGFloat in [0.03,0.12,0.31] {
+            lift(duration)
+            shake(1, start:true)
+            precondition(!brush.scatterActive && brush.stroke.marks.last?.start == true)
+            shake(hz-1)
+            precondition(brush.journey?.seed == seed && brush.journey?.running == true && brush.frame().sky != nil,
+                         "lost chapter on quick regrip \\(hz) \\(size) \\(duration)")
+        }
+        lift(0.08)
+        // A stationary touch earns nothing. A stopped hand has to start over.
+        for _ in 0..<hz { replayTime += Double(dt); brush.advance(dt) }
+        precondition(!brush.scatterActive && brush.stroke.active == 0 && brush.stroke.grip == nil)
+        shake(hz*3,start:true)
+        precondition(brush.journey != nil && brush.journey?.seed != seed)
+        lift(0.42)
+        precondition(brush.stroke.active == 0 && brush.stroke.grip == nil)
+        shake(hz,start:true); lift(0.08)
+        brush.click(.zero,count:1)
+        precondition(brush.stroke.grip == nil && !brush.scatterActive)
+        shake(hz,start:true); lift(0.08)
+        brush.status(recording:!recording,touching:true,at:.zero)
+        precondition(brush.stroke.grip == nil && !brush.scatterActive)
+        brush.status(recording:recording,touching:true,at:.zero)
+        shake(hz,start:true); lift(0.08)
+        brush.status(recording:recording,touching:false,at:.zero,desktop:recording)
+        brush.move(CGPoint(x:55,y:48),strength:0.8,broke:true,dragging:false)
+        precondition(brush.stroke.grip == nil && !brush.scatterActive)
+        brush.status(recording:recording,touching:true,at:.zero)
+        shake(hz,start:true); lift(0.08)
+        brush.move(.zero,strength:1,broke:true,dragging:true)
+        precondition(brush.stroke.grip == nil && brush.journey == nil)
+    }
+}
+for hz in [30,60,120] {
+    for red in [false,true] {
+        for size:CGFloat in [0.5,1,3] { WandPaintedLight.checkGrip(hz,recording:red,size:size) }
+    }
+}
+
+// The same input reaches the real brush before and after the HUD opens.
+// A clear recording oval must not even trigger a background outburst.
+extension WandPaintedLight {
+    static func checkCasting(_ hz:Int,_ mode:WandTrailElement,loops:Bool,ivy:Bool,recording:Bool) {
+        let brush=currentTrail(mode), green=mode == .nature
+        brush.mix.configureRoamingTrail(version:0)
+        brush.mix.openSky=true;brush.mix.elementScroll=true;brush.mix.cinematicSpells=true
+        brush.mix.natureTrail=ivy
+        // The overlay resolves recording + HUD to green before calling the brush.
+        let lives=true,stories=true,hud=green,mix=brush.mix
+        ${file.match(/^        let burning = lives && recording .*$/m)[0].trim()}
+        brush.status(recording:burning,touching:true,at:.zero,hud:green)
+        let dt=CGFloat(1)/CGFloat(hz)
+        var first: CGFloat?
+        let shouldCast=green == loops
+        for i in 0...hz*6 {
+            let t=CGFloat(i)*dt,a=t*2.6*CGFloat.pi
+            let u=loops ? (102+4*cos(3*a))*cos(a) : 56*cos(6*t)+11*sin(15*t)
+            let v=loops ? 48*sin(a) : 39*sin(9.7*t)+8*cos(17*t)
+            let p=CGPoint(x:230+u*0.8-v*0.6,y:360+u*0.6+v*0.8)
+            brush.eightStep(p,dt,start:i==0)
+            if !shouldCast {
+                precondition(brush.journey==nil && brush.scatter.duration==0)
+            } else if brush.journey != nil && first==nil {first=t}
+        }
+        if shouldCast {
+            guard let first,first>1.1,let sky=brush.frame().sky else{fatalError("missing cast \\(mode) \\(hz) \\(first ?? -1) \\(brush.circuitLap?.count ?? 0) \\(brush.stroke.lit)")}
+            precondition(sky.mode==mode && (sky.effect == nil)==green)
+            guard let shape=brush.stroke.fit else{fatalError("missing fit")}
+            if green {
+                precondition(abs(shape.center.x-230)<12 && abs(shape.center.y-360)<12)
+                precondition(abs(shape.major-102)<14 && abs(shape.minor-48)<10)
+                precondition(abs(shape.axis.dy)>0.4 && abs(shape.axis.dy)<0.8)
+            }
+        }
+        for _ in 0..<hz {replayTime+=Double(dt);brush.advance(dt)}
+        precondition(!brush.scatterActive && brush.scatter.duration==0)
+    }
+}
+for hz in [30,60,120] {
+    for loops in [true,false] {
+        for (mode,ivy,recording) in [(WandTrailElement.electricity,false,false),(.fire,false,true),
+            (.nature,false,true),(.nature,true,false)] {
+            WandPaintedLight.checkCasting(hz,mode,loops:loops,ivy:ivy,recording:recording)
+        }
+    }
+}
+
 // V19. Repeated circles can highlight a subject, then carry a world
 // that was already lit by an irregular stroke, even when its size changes.
 extension WandPaintedLight {
     func testRoaming(_ hz:Int, mode:WandTrailElement, scale:CGFloat) {
-        mix.configureRoamingTrail(version:0); mix.cinematicSpells = true; mix.openSky = true
+        mix.configureRoamingTrail(version:21); mix.cinematicSpells = true; mix.openSky = true
         let dt = 1/CGFloat(hz)
         for i in 0...hz*6 {
             let t=CGFloat(i)*dt, a=t*CGFloat.pi*4
@@ -2244,6 +2368,7 @@ do {
         precondition(mix.roaming == (version != 18))
         precondition(mix.dragCue == (version == 0 || version == 20))
         precondition(mix.expandedOrbit == (version == 0))
+        precondition(mix.modeCasting == (version == 0))
         guard version == 19 || version == 20 else { continue }
         var orbit = WandOrbitEffects()
         for (page, slot) in order.enumerated() {

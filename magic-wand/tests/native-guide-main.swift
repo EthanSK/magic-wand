@@ -134,8 +134,8 @@ for swap in [false,true] {
     precondition(guide.sections.contains{$0.heading=="Top right · Current app"})
     precondition(!legacy.sections.contains{$0.heading.contains("Top right")} && !puck.sections.contains{$0.heading.contains("Top right")})
     precondition(guide.sections.contains{$0.heading=="Top left · Draw to screenshot"})
-    precondition(guide.sections.first{$0.heading=="Top right · Current app"}!.rows.joined().joined().contains("press bottom left"))
-    precondition(guide.sections.first{$0.heading=="Top left · Draw to screenshot"}!.rows.joined().joined().contains("Release bottom right to capture"))
+    precondition(guide.sections.first{$0.heading=="Top right · Current app"}!.rows.joined().joined().contains("press the mouse button and bottom left in either order. Keep either button down to aim. Release both to choose."))
+    precondition(guide.sections.first{$0.heading=="Top left · Draw to screenshot"}!.rows.joined().joined().contains("press the mouse button and bottom right in either order. Keep either button down to draw. Release both to capture."))
     for original in [sense,puck,WandGuideContent.parse(data,sense:true,hasReplacementKeys:false,circle:true)!] {
         precondition(!original.sections.contains{$0.heading.contains("Draw to screenshot")})
     }

@@ -8,12 +8,12 @@
   ],
   "circleRow": [
     "Hold and draw any shape",
-    "Release to save the rectangle around the entire stroke. After key setup you can also hold the mouse button, then hold bottom right to draw. Release bottom right to capture. If the lower key goes down first, press the mouse button within 80 ms."
+    "Release to save the rectangle around the entire stroke. After key setup, press the mouse button and bottom right in either order. Keep either button down to draw. Release both to capture."
   ],
   "appKey": "Top right",
   "appRow": [
     "Current app",
-    "Hold and aim for one action, or release in the centre first to keep this HUD open. After key setup you can also hold the mouse button and press bottom left. The lower key can go down up to 80 ms first. Once the HUD stays open, touch the pad to move the selection."
+    "Hold and aim for one action, or release in the centre first to keep this HUD open. After key setup, press the mouse button and bottom left in either order. Keep either button down to aim. Release both to choose. Once the HUD stays open, touch the pad to move the selection."
   ],
   "sections": [
     {
@@ -146,7 +146,7 @@
     ],
     "double": [
       "Double-click on the pad",
-      "Click twice in the same place. Let go of the second press in under 220 ms to double-click. Move while holding it to drag instead."
+      "Click twice in the same place. Let go of the second press in under 220 ms to double-click. Move more than 3 points to drag from where you pressed."
     ],
     "doubleLifted": [
       "Double-click off the pad",

@@ -101,10 +101,24 @@ struct WandSettingsView: View {
         ScrollView {
             VStack(spacing: 14) {
                 // Keep Ethan’s switch in sight even with every section closed.
-                toggle(.wandAnimations, "Power Mode",
-                       "Show Magic Trail, spells, click and scroll effects, recording flames and HUD animations. Turn this off for a still HUD. Your controls and individual effects stay set. To keep the trail without the ivy, turn off Realivy mode in Debug.")
-                    .padding(14)
-                    .background(.white.opacity(0.07), in: RoundedRectangle(cornerRadius: 12))
+                VStack(alignment: .leading, spacing: 10) {
+                    toggle(.wandAnimations, "Power Mode",
+                       "Show Magic Trail, spells, click and scroll effects, recording flames and HUD animations. Turn this off for a still HUD. Your controls and individual effects stay set.")
+                    if facts.isSense || facts.recordingFire {
+                        Divider()
+                        toggle(.pointerTrail, "Magic Trail", trailStatus)
+                    }
+                    if facts.isSense {
+                        Divider()
+                        toggle(.hudBackgrounds, "HUD backgrounds",
+                            "Show pictures behind the Home buttons, even with the ivy or trail off. Choose close-ups or full scenes in Debug. Separate backgrounds need Agentic Mouse 557 or later.")
+                        Divider()
+                        toggle(.natureTrail, "Realivy mode",
+                            "Grow ivy around the HUD and along the green trail. Use Magic Trail V10 or later with the HUD trail intensity above Off. Home pictures have their own switch.")
+                    }
+                }
+                .padding(14)
+                .background(.white.opacity(0.07), in: RoundedRectangle(cornerRadius: 12))
                 connection
                 pointer
                 // Agent Flow can show the recording fire on a Mac with no Wand.
@@ -219,6 +233,18 @@ struct WandSettingsView: View {
         }
     }
 
+    private var trailStatus: String {
+        if !model.state.flag(.pointerTrail) {
+            return "The trail is off. Turn it on here to see it when Power Mode is on."
+        }
+        if !model.state.flag(.wandAnimations) {
+            return "The trail is ready. Turn on Power Mode to see it."
+        }
+        return facts.recordingFire
+            ? "Move the Wand to leave a trail of light. While Agent Flow records, the fire follows your pointer, even without a Wand."
+            : "Move the Wand to leave a trail of light. Use the Magic Trail section to adjust each effect."
+    }
+
     private var trail: some View {
         let on = model.state.flag(.pointerTrail)
         let animated = model.state.flag(.wandAnimations)
@@ -228,9 +254,6 @@ struct WandSettingsView: View {
             if !animated {
                 WandSettingNotes(reason: "Power Mode is off. You can still change your trail for later.", error: nil)
             }
-            toggle(.pointerTrail, "Show trail", facts.recordingFire
-                   ? "Move the Wand to leave a trail of light. While Agent Flow records, the fire follows your pointer, even without a Wand."
-                   : "Move the Wand to leave a trail of light. While recording, lift your thumb for flames and touch the pad to aim. Your mouse or trackpad clears the trail.")
             toggle(.bedtimeTrail, "It’s your bedtime",
                    "Magic Trail starts to dim two hours before the bedtime you set in Agent Flow. It reaches 30% at bedtime and returns to your usual brightness at wake-up. Without a saved bedtime, or with this off, the trail stays as you set it. Your pointer moves just the same.")
             WandTrailRack(model: model, on: on)
@@ -352,12 +375,12 @@ struct WandSettingsView: View {
     /// Ethan keeps saved choices and trials apart, so say which this page is.
     private var footer: some View {
         HStack(spacing: 12) {
-            WandSettingDetail(text: "Changes here are saved straight away. Switches in Debug are for trying things out, and go back when the Receiver restarts.")
+            WandSettingDetail(text: "Changes here are saved straight away. Debug saves Power Mode and HUD backgrounds too. Other Debug switches last until the Receiver restarts.")
             Spacer(minLength: 0)
             Button("Open Debug") {
                 NSApp.sendAction(#selector(WandReceiverApplication.showDiagnosticsPane), to: nil, from: nil)
             }
-            .help("Try features for now, without changing your saved settings.")
+            .help("Try features for this session. Power Mode and HUD backgrounds also save here.")
         }
         .padding(.horizontal, 4)
         .padding(.top, 4)

@@ -7,12 +7,12 @@
     "headline": "The age of AI doesn’t need a keyboard.",
     "detail": "The wand is my step toward that. It’s not a mouse replacement: lounge back with the wand and ask Computer Use for most things, ideally by talking through Hello Chat, then reach for your mouse and Agentic Mouse when you need precision. Keep the keyboard for text that has to be typed exactly, which I find is rare."
   },
-  "updated": "2026-12-30",
+  "updated": "2026-12-31",
   "site": "https://ethansk.github.io/magic-wand/",
   "repository": "https://github.com/EthanSK/magic-wand",
   "versions": {
-    "receiver": "1.3.138",
-    "receiverBuild": "349",
+    "receiver": "1.3.139",
+    "receiverBuild": "350",
     "deviceRuntime": "wand-7e734a872bfe",
     "bridgeRevision": "f35a27bd2b68593901e08b7ff8f17237bd81a35236db802baaed97b8415419ff",
     "agenticMouse": "1.4.22",
@@ -21,6 +21,7 @@
     "senseFirmware": 31
   },
   "status": [
+    "Receiver 1.3.139 (350) · Power Mode starts on with a switch at first setup. Hold either button to keep drawing a screenshot or stay in Current app. In Codex, hold the mouse and left buttons, then move sideways and back to cycle speed with Agentic Mouse 559 or later. A small jolt on the second press can still count as a double-click. Two quick sweeps with a lift in between no longer centre the pointer. Try a trail in the app or browser. Show the Home pictures with or without ivy. Circle twice in the HUD to explore space. With the HUD closed, keep changing direction to cast. A brief thumb lift keeps your place if you keep shaking.",
     "Receiver 1.3.138 (349) · Press the left and right buttons together and hold for half a second to open Debug. Leave the mouse button up.",
     "Receiver 1.3.137 (348) · Double-click on the pad to open an item. Move while holding the second press to drag. Turn off Double-click on the pad in Debug to send the second press straight away. When scrolling, slow the page first. A lighter second flick can then reverse it. In Review changes and Stage files, hold the mouse button and bottom right together to take a screenshot. Small review circles work again after a long straight movement.",
     "Receiver 1.3.136 (347) · When you record with the HUD open, the glow stays on the ivy as you turn. It no longer jumps across gaps in the trail.",
@@ -863,7 +864,7 @@
     ],
     "double": [
       "Double-click on the pad",
-      "Click twice in the same place. Let go of the second press in under 220 ms to double-click. Move while holding it to drag instead."
+      "Click twice in the same place. Let go of the second press in under 220 ms to double-click. Move more than 3 points to drag from where you pressed."
     ],
     "doubleLifted": [
       "Double-click off the pad",
@@ -960,7 +961,7 @@
   },
   "appHUDHint": [
     "Current app",
-    "Hold and aim for one action, or release in the centre first to keep this HUD open. After key setup you can also hold the mouse button and press bottom left. The lower key can go down up to 80 ms first. Once the HUD stays open, touch the pad to move the selection."
+    "Hold and aim for one action, or release in the centre first to keep this HUD open. After key setup, press the mouse button and bottom left in either order. Keep either button down to aim. Release both to choose. Once the HUD stays open, touch the pad to move the selection."
   ],
   "writingHint": [
     "Press both left buttons",
@@ -968,7 +969,7 @@
   ],
   "circleScreenshotHint": [
     "Hold and draw any shape",
-    "Release to save the rectangle around the entire stroke. After key setup you can also hold the mouse button, then hold bottom right to draw. Release bottom right to capture. If the lower key goes down first, press the mouse button within 80 ms."
+    "Release to save the rectangle around the entire stroke. After key setup, press the mouse button and bottom right in either order. Keep either button down to draw. Release both to capture."
   ],
   "senseControlRoles": {
     "flexibleFirmware": 31,

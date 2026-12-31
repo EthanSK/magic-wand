@@ -1,9 +1,10 @@
 // Render raw wand telemetry and controls; display precision never filters pointer input.
 // The native receiver owns feature state and session changes; this page explains it. — GPT-6.1 Sol
-import {delayBreakdown,movePin,pinnedOrder,restorePins,savePins,thumbState,posterTurn,featureHint,impactHint,switchHint,linkedState,liveContacts,debugRefresh, sensorRateView, gyroOffsetArrow, receiverFeatures, firmwareUpdateView} from './model.mjs';
+import {delayBreakdown,movePin,pinnedOrder,restorePins,savePins,thumbState,posterTurn,featureHint,impactHint,switchHint,linkedState,liveContacts,debugRefresh, sensorRateView, gyroOffsetArrow, trailStatus,receiverFeatures, firmwareUpdateView} from './model.mjs';
 import {resetHint,featureAge,debugVersion,mouseContactSummary,inputColour,directWiring,physicalWiring,flexibleWiring,positionsForFirmware,sensePinRole,technicalVersionLabels,versionLabels, activityPresentation, reportedPins, connectionLabels, BUTTONS, WandState, LineFramer, motionPlotLimit, MOTION_WINDOW_MS, hasSensorAxis, firmwareNumber, buttonPin, labelFirmware, inputsForFirmware, contactsForFirmware, observedRestContact, rawGPIO, activityEvents, validateKeyPositions, PinReports, PIN_REPORT_STALE_MS, TIMELINE_MS, clickState, traceSegments, batteryLive, batteryHeader, batteryCard, packLine} from './model.mjs';
 import {batteryPanel} from './battery-history.mjs';
 import {libraryKeys} from './library.mjs';
+import {installTrailPreview} from './trail-preview.mjs';
 import {openSerial, openBluetooth, UART_SERVICE} from './transports.mjs';
 const $=id=>document.getElementById(id), state=new WandState(), pins=new PinReports();
 function setBlocked(button,blocked){
@@ -475,13 +476,18 @@ let actions=null,actionsReceived=-Infinity,actionsBusy=false,actionsProblem='',a
 let featureBusy=false,featureUnknown=false;
 // Only the named Power Mode route saves this visual preference. Ordinary
 // Debug trials and reset remain session-only. Wait for the native receipt.
+function savedControl(setting){
+  if(setting==='wandAnimations')return '/api/power-mode';
+  if(setting==='hudBackgrounds')return '/api/hud-backgrounds';
+  return null;
+}
 async function toggleFeature(flag){
   if(featureBusy||featureUnknown||!flag.canToggle)return;
   featureBusy=true;++actionsEpoch;renderedFeatures=null;renderActions();renderFeatures(performance.now());
   $('feature-result').textContent=`Changing ${flag.label.toLowerCase()}…`;
   try{
-    const savePower=flag.setting==='wandAnimations';
-    const response=await fetch(savePower?'/api/power-mode':'/api/features',{method:'POST',signal:AbortSignal.timeout(6000),headers:{'Content-Type':'application/json'},body:JSON.stringify(savePower?{enabled:!flag.selected}:flag.reset?{resetSession:true}:flag.parameterSetting?{setting:flag.parameterSetting,value:flag.parameterValue}:{setting:flag.setting,enabled:flag.inverted?flag.selected===true:flag.selected!==true})});
+    const saved=savedControl(flag.setting);
+    const response=await fetch(saved??'/api/features',{method:'POST',signal:AbortSignal.timeout(6000),headers:{'Content-Type':'application/json'},body:JSON.stringify(saved?{enabled:!flag.selected}:flag.reset?{resetSession:true}:flag.parameterSetting?{setting:flag.parameterSetting,value:flag.parameterValue}:{setting:flag.setting,enabled:flag.inverted?flag.selected===true:flag.selected!==true})});
     const result=await response.json();
     if(result.confirmed!==true){
       featureUnknown=result.outcome==='unknown';
@@ -489,7 +495,7 @@ async function toggleFeature(flag){
       throw Error((result.reason??'The receiver could not confirm this change.')+id);
     }
     ++actionsEpoch;actions=result.state;actionsReceived=performance.now();
-    $('feature-result').textContent=result.error??(savePower?'Power Mode saved in Settings.':flag.reset?'Session overrides cleared. Saved settings restored.':flag.parameterSetting==='sensorRate'?`${flag.label} selected for this session. Check the sensor rate for confirmation.`:flag.parameterSetting?`${flag.label} set for this receiver session.`:`${flag.label} ${flag.selected===true?'off':'on'} for this receiver session.`);
+    $('feature-result').textContent=result.error??(saved?flag.name+' saved in Settings.':flag.reset?'Session overrides cleared. Saved settings restored.':flag.parameterSetting==='sensorRate'?`${flag.label} selected for this session. Check the sensor rate for confirmation.`:flag.parameterSetting?`${flag.label} set for this receiver session.`:`${flag.label} ${flag.selected===true?'off':'on'} for this receiver session.`);
   }catch(error){$('feature-result').textContent=error.message??'Could not confirm the change.';}
   finally{featureBusy=false;renderedFeatures=null;renderActions();renderFeatures(performance.now());}
 }
@@ -729,22 +735,28 @@ function controlHint(element,detail,info=false){
   bindFeatureHint(element,()=>[typeof detail==='function'?detail():detail],info);
 }
 const power=$('wand-power');
+const backgrounds=$('wand-backgrounds');
+controlHint(backgrounds,'Show the Home pictures with or without ivy. Saved in Settings.');
+backgrounds.addEventListener('click',()=>{
+  if(blocked(backgrounds))return;
+  const pictures=receiverFeatures(actions,performance.now()-actionsReceived).flags.find(item=>item.setting==='hudBackgrounds');
+  if(pictures?.canToggle)toggleFeature(pictures);
+});
+const trailSwitch=$('wand-trail');
+controlHint(trailSwitch,'Try Magic Trail for this session. To keep your choice after restarting, change Magic Trail in Settings.');
+trailSwitch.addEventListener('click',()=>{
+  if(blocked(trailSwitch))return;
+  const trail=receiverFeatures(actions,performance.now()-actionsReceived).flags.find(item=>item.setting==='pointerTrail');
+  if(trail?.canToggle)toggleFeature(trail);
+});
 controlHint(power,()=>$('power-hint').textContent);
 power.addEventListener('click',()=>{
   if(blocked(power))return;
   const mode=receiverFeatures(actions,performance.now()-actionsReceived).flags.find(item=>item.setting==='wandAnimations');
   if(mode?.canToggle)toggleFeature(mode);
 });
-const tester=$('try-trail'), nativeTester=window.webkit?.messageHandlers?.tryTrail;
-controlHint(tester,()=>still()?'Turn on Power Mode at the top of Settings to try a trail.':nativeTester?'Move the pointer to try a trail or pick one at random. Your live trail stays the same.':'See where to try the Core Animation trails in Wand Receiver.');
-tester.addEventListener('click',()=>{
-  if(still())return;
-  if(nativeTester)nativeTester.postMessage('open');
-  else {
-    const note=$('trail-location');
-    note.hidden=!note.hidden;
-    tester.setAttribute('aria-expanded',String(!note.hidden));
-  }
+const updateTrailPreview=installTrailPreview({
+  page:document,localMode,native:window.webkit?.messageHandlers?.tryTrail,controlHint,setBlocked
 });
 const beamControl=$('wand-debug-observatory-beam');
 // Ethan: Pinned and More fold separately. Preserve the actual nodes, including
@@ -1180,7 +1192,7 @@ function refreshDialogControl(){
   if(selected===null)button.removeAttribute('aria-pressed');
   else button.setAttribute('aria-pressed',selected);
   button.textContent=featureBusy?'Updating…':selected==='true'?'On':selected==='false'?'Off':'Unavailable';
-  button.setAttribute('aria-description',node.flag.reason||(node.flag.setting==='wandAnimations'?'Saved in Settings.':'Changes this Receiver session.'));
+  button.setAttribute('aria-description',node.flag.reason||(savedControl(node.flag.setting)?'Saved in Settings.':'Changes this Receiver session.'));
   setBlocked(button,blocked(node.button));
 }
 
@@ -1610,9 +1622,26 @@ function renderDelay(view){
 function renderFeatures(now){
   $('feature-panel').hidden=!localMode;if(!localMode)return;
   applyMotion(actions?.features?.settings?.values);
-  setBlocked(tester,still());
   const view=receiverFeatures(actions,now-actionsReceived),key=JSON.stringify([actions?.features?.settings,view.flags,view.calibration,view.summary,featureBusy,featureUnknown,actions?.testNotification,actionsBusy]);
+  updateTrailPreview(view);
   const mode=view.flags.find(item=>item.setting==='wandAnimations');
+  const trail=view.flags.find(item=>item.setting==='pointerTrail');
+  const status=trailStatus(view,actions?.features?.settings);
+  const pictures=view.flags.find(item=>item.setting==='hudBackgrounds');
+  backgrounds.hidden=false;
+  setBlocked(backgrounds,!pictures?.canToggle||featureBusy||featureUnknown);
+  const known=typeof pictures?.selected==='boolean';
+  setLabel('wand-backgrounds','HUD backgrounds'+(known?(pictures.selected?' · On':' · Off'):''));
+  if(known)backgrounds.setAttribute('aria-pressed',String(pictures.selected));
+  else backgrounds.removeAttribute('aria-pressed');
+  trailSwitch.hidden=false;
+  setBlocked(trailSwitch,status.chosen===undefined||!trail?.canToggle||featureBusy||featureUnknown);
+  setLabel('wand-trail',status.state?'Magic Trail · '+status.state:'Magic Trail');
+  if(status.chosen===undefined)trailSwitch.removeAttribute('aria-pressed');
+  else trailSwitch.setAttribute('aria-pressed',String(status.chosen));
+  trailSwitch.dataset.active=String(status.state==='On');
+  setLabel('trail-state',status.message);
+  $('trail-state').hidden=false;
   power.hidden=false;
   setBlocked(power,!mode?.canToggle||featureBusy||featureUnknown);
   const selected=view.available?mode?.selected:undefined;
@@ -1662,7 +1691,7 @@ function renderFeatures(now){
     baseline.textContent=typeof flag.defaultValue==='boolean'?(flag.defaultValue?'Default on':'Default off'):'';
     if(note.textContent!==flag.note)note.textContent=flag.note;
     node.info.setAttribute('aria-label','About '+label.textContent);
-    button.setAttribute('aria-label',flag.setting==='wandAnimations'?label.textContent+' · Saved in Settings':`${label.textContent} for this session`);
+    button.setAttribute('aria-label',savedControl(flag.setting)?label.textContent+' · Saved in Settings':`${label.textContent} for this session`);
     if(hasSelection)button.setAttribute('aria-pressed',String(selected));
     else button.removeAttribute('aria-pressed');
     // Preserve keyboard focus through a pending receipt. The shared request

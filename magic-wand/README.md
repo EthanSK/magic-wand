@@ -211,6 +211,7 @@ Tiny starting nudges and reversals need to cross the angular tolerance; Ethan co
 ## Status
 
 <!-- wand:status -->
+- Receiver 1.3.139 (350) · Power Mode starts on with a switch at first setup. Hold either button to keep drawing a screenshot or stay in Current app. In Codex, hold the mouse and left buttons, then move sideways and back to cycle speed with Agentic Mouse 559 or later. A small jolt on the second press can still count as a double-click. Two quick sweeps with a lift in between no longer centre the pointer. Try a trail in the app or browser. Show the Home pictures with or without ivy. Circle twice in the HUD to explore space. With the HUD closed, keep changing direction to cast. A brief thumb lift keeps your place if you keep shaking.
 - Receiver 1.3.138 (349) · Press the left and right buttons together and hold for half a second to open Debug. Leave the mouse button up.
 - Receiver 1.3.137 (348) · Double-click on the pad to open an item. Move while holding the second press to drag. Turn off Double-click on the pad in Debug to send the second press straight away. When scrolling, slow the page first. A lighter second flick can then reverse it. In Review changes and Stage files, hold the mouse button and bottom right together to take a screenshot. Small review circles work again after a long straight movement.
 - Receiver 1.3.136 (347) · When you record with the HUD open, the glow stays on the ivy as you turn. It no longer jumps across gaps in the trail.
@@ -463,7 +464,7 @@ Tiny starting nudges and reversals need to cross the angular tolerance; Ethan co
 - HIGH dwell, held rough circles and VS Code review pass automated checks; physical acceptance is pending.
 - End-to-end latency, accuracy and battery life haven’t been measured.
 
-Receiver 1.3.138 (349) · device code `wand-7e734a872bfe` · bridge `f35a27bd` · updated 30 December 2026.
+Receiver 1.3.139 (350) · device code `wand-7e734a872bfe` · bridge `f35a27bd` · updated 31 December 2026.
 <!-- /wand:status -->
 
 Check [GitHub Releases](https://github.com/EthanSK/magic-wand/releases) for signed Apple silicon builds. See [Receiver updates](RECEIVER_UPDATES.md) for the first install and update settings. [BUILDING.md](BUILDING.md) explains building the receiver and loading the device code.

@@ -253,7 +253,51 @@ struct WandSenseRoleRouter {
     // double-click dismisses on its second down, before the real release.
     // A change of page must never turn that release into a mouse click.
     private(set) var mouseSteersHUD=false
+    // A virtual HUD bit can stay high across several physical regrips.
+    // Start a new stroke on each real overlap, even if no motion packet
+    // was sent between a release and the next press.
+    private(set) var gestureRun: Int?
+    private var gestureSerial = 0
+    private mutating func trackGesturePair(mouseDown: Bool) {
+        guard mouseDown, mouseClaimed, shortcutKey == "hud", held == ["hud"] else {
+            gestureRun = nil
+            return
+        }
+        if gestureRun == nil {
+            gestureSerial = gestureSerial >= Int(Int32.max) ? 1 : gestureSerial + 1
+            gestureRun = gestureSerial
+        }
+    }
+
     private var shortcutKey: String?
+    // Capture the release rule when the pair wins. A settings change or
+    // a third button must never take the action away from this pair.
+    private var holdEither=false
+
+    private mutating func claimShortcut(_ key:String?,enabled:Bool,version:Int) {
+        mouseClaimed=true
+        shortcutKey=key
+        holdEither=enabled && (version==0 || version>=4)
+        mouseStart=nil
+        reverseStart=nil
+        pendingSpeech=nil
+        mouseSteersHUD=false
+    }
+
+    // Ethan wants the screenshot or Current app to stay usable with either
+    // button held. The last release can come from either report channel.
+    // After that, drain any unrelated buttons without invoking them.
+    private mutating func releaseShortcut(mouseDown:Bool) {
+        guard mouseClaimed else{return}
+        if let key=shortcutKey,!held.contains(key),!(holdEither && mouseDown) {
+            shortcutKey=nil
+            appDown=false
+        }
+        if !mouseDown && sourceMask == 0 && held.isEmpty {
+            mouseClaimed=false
+            holdEither=false
+        }
+    }
     private var lightOrder = [String]()
     private var needsWiring:Bool {firmware>=WandSenseControlRoles.flexibleFirmware && layout==nil}
     var hudPin: String? {needsWiring ? nil : layout?.pin(hasSwappedControls ? "speech":"hud") ?? WandSenseControlRoles.pin("hud",firmware:firmware,swapped:hasSwappedControls)}
@@ -301,7 +345,7 @@ struct WandSenseRoleRouter {
         reverseStart=nil;mouseStart=nil
         if pendingSpeech != nil {suppressSpeech=true;pendingSpeech=nil}
     }
-    mutating func frame(_ legacyMask: Int, at now:Double?=nil, allowShortcut:Bool=false, parkedHUD:Bool=false, heldShortcuts:Bool=false, reviewing:Bool=false) -> Int {
+    mutating func frame(_ legacyMask: Int, at now:Double?=nil, allowShortcut:Bool=false, parkedHUD:Bool=false, heldShortcuts:Bool=false, shortcutVersion:Int=0, reviewing:Bool=false) -> Int {
         // Calibrated corners have one edge source. Never deliver the old two
         // framed corner aliases as well. The click keeps its frame timing. — GPT-6.3 Astra
         guard !needsWiring else{return 0}
@@ -313,13 +357,13 @@ struct WandSenseRoleRouter {
             if sourceMask != 0 || held.isEmpty {drainDebug()}
             return 0
         }
-        if rising {mouseStart=allowShortcut ? now:nil}
+        if rising {mouseStart=allowShortcut && !mouseClaimed ? now:nil}
         if legacyMask & WandSenseButtons.mouseButton == 0 {mouseStart=nil}
         if rising, let start=reverseStart {
             reverseStart=nil
             if let now, allowShortcut, now>=start, (heldShortcuts || now-start<=Self.shortcutOverlap),
                held.count==1, let key=held.first, !mouseClaimed, !reviewing || key=="speech" {
-                mouseClaimed=true;shortcutKey=key;pendingSpeech=nil
+                claimShortcut(key,enabled:heldShortcuts,version:shortcutVersion)
                 appDown=key=="hud";lastHUDWasApp=appDown
                 switchedToAppWhileHeld=appDown && heldShortcuts
             }
@@ -328,7 +372,8 @@ struct WandSenseRoleRouter {
         if sourceMask & WandSenseButtons.mouseButton == 0 {mouseSteersHUD=false}
         else if rising && parkedHUD && hasReplacementKeys && old==0 && held.isEmpty && !mouseClaimed &&
                     sourceMask == WandSenseButtons.mouseButton {mouseSteersHUD=true}
-        if sourceMask == 0 && held.isEmpty {mouseClaimed=false}
+        releaseShortcut(mouseDown:sourceMask & WandSenseButtons.mouseButton != 0)
+        trackGesturePair(mouseDown:sourceMask & WandSenseButtons.mouseButton != 0)
         noteHUD(from:old)
         return mask
     }
@@ -439,16 +484,31 @@ struct WandSenseRoleRouter {
                     $0.hasPrefix(layout.mouse + "=0:")
                 }
             } ?? false
-            if shortcutVersion == 0 && heldMouse {mouseStart=nil}
-            if wasEmpty && mouseDown && (paired || writingPair) &&
+            if (shortcutVersion == 0 || shortcutVersion >= 3) && heldMouse {mouseStart=nil}
+            if !mouseClaimed && wasEmpty && mouseDown && (paired || writingPair) &&
                 (held.contains("hud") || held.contains("speech")) && mayPair {
-                mouseClaimed=true
+                claimShortcut(held.count == 1 ? held.first : nil,enabled:heldMouse,version:shortcutVersion)
                 switchedToAppWhileHeld=false
-                shortcutKey=held.count == 1 ? held.first : nil
-                mouseSteersHUD=false
+                // A parked mouse can already be holding the virtual HUD
+                // button, so this change need not produce a new HUD edge.
+                lastHUDWasApp=shortcutKey=="hud"
             }
-            if let key=shortcutKey, !held.contains(key) {shortcutKey=nil}
-            if !mouseDown && held.isEmpty {mouseClaimed=false}
+            // A combined release or a handoff to the mouse may arrive
+            // before the matching motion frame. Only trust a complete,
+            // unambiguous counted level on this report.
+            var stillDown=mouseDown
+            if holdEither,let key=shortcutKey,!held.contains(key),
+               firmware >= WandSenseControlRoles.directFirmware {
+                let fields=text.split(separator:" ").filter{$0.hasPrefix(layout.mouse+"=")}
+                if fields.count==1,let field=fields.first {
+                    let parts=field.dropFirst(layout.mouse.count+1).split(separator:":",omittingEmptySubsequences:false)
+                    if parts.count==2,UInt32(parts[1]) != nil,parts[0]=="0" || parts[0]=="1" {
+                        stillDown=parts[0]=="1"
+                    }
+                }
+            }
+            releaseShortcut(mouseDown:stillDown)
+            trackGesturePair(mouseDown:stillDown)
             let app:Bool
             if mouseClaimed {
                 app=shortcutKey == "hud" && !appDown

@@ -48,9 +48,10 @@ mkdir -p "$APP/Contents/Resources/docs/lib/three-0.185.1"
 cp "$ROOT"/../docs/lib/three-0.185.1/{LICENSE.txt,three.core.min.js,three.module.min.js} "$APP/Contents/Resources/docs/lib/three-0.185.1/"
 dashboard="$ROOT/hardware/xiao-wand-dashboard"
 scene=("${(@f)$(cat "$dashboard/observatory-assets.txt")}")
-for asset in bridge.py observatory-assets.txt "${scene[@]}" backdrop.mjs library.mjs library.png orientation.png mark.png observatory.jpg index.html styles.css app.mjs battery-history.mjs model.mjs control-roles.mjs films.mjs film-hand.mjs film-effects.mjs film-stories.mjs live-instruments.mjs pointer-instruments.mjs feature-visuals.mjs transports.mjs replacement-keys.json; do
+for asset in bridge.py observatory-assets.txt "${scene[@]}" backdrop.mjs library.mjs library.png orientation.png mark.png observatory.jpg index.html styles.css app.mjs battery-history.mjs model.mjs control-roles.mjs films.mjs film-hand.mjs film-effects.mjs film-stories.mjs live-instruments.mjs pointer-instruments.mjs feature-visuals.mjs trail-preview.mjs transports.mjs replacement-keys.json; do
   cp "$dashboard/$asset" "$APP/Contents/Resources/magic-wand/hardware/xiao-wand-dashboard/$asset"
 done
+python3 "$ROOT/scripts/trail_samples.py" --output "$APP/Contents/Resources/magic-wand/hardware/xiao-wand-dashboard/trail-samples.noindex"
 cp "$ROOT/prototypes/sense-r58.json" "$APP/Contents/Resources/magic-wand/prototypes/sense-r58.json"
 if (( ${#release_flags} )); then
   mkdir -p "$APP/Contents/Frameworks" "$APP/Contents/Resources/LICENSES"

@@ -83,6 +83,30 @@ precondition(!wrap.pointerInputPolicy.allowsPointer(at:2))
 wrap.pointerInputPolicy.resetTouch()
 wrap.handleSenseTouchEvent("in D4=1:0 t4=0",at:4)
 precondition(wrap.pointerInputPolicy.allowsPointer(at:4) && !wrap.pointerInputPolicy.allowsPointer(at:17))
+// Real light-touch edges. A moving contact invalidates the pair even if
+// the next heartbeat is still down. Tiny wobble on both taps remains fine.
+for moving in [0,1,2,3] {
+ for current in [false,true] {
+  let pad=Rig()
+  pad.pointerInputPolicy.requiresTouch=true
+  pad.touchRecenter.ignoreMovingTouches=current
+  pad.touch(false,0)
+  for i in 0...1 {
+   let start=1+0.2*Double(i)
+   pad.touch(true,start)
+   pad.touchRecenter.acceptedTravel(dx:1,dy:-1)
+   if moving & (1<<i) != 0 {
+    pad.touchRecenter.acceptedTravel(dx:-6,dy:0)
+    pad.touchRecenter.acceptedTravel(dx:6,dy:0)
+   }
+   pad.touch(true,start+0.05)
+   pad.touch(false,start+0.1)
+  }
+  precondition(pad.centers == (current && moving != 0 ? 0 : 1))
+  pad.touch(true,3);pad.touch(false,3.1);pad.touch(true,3.2);pad.touch(false,3.3)
+  precondition(pad.centers == (current && moving != 0 ? 1 : 2))
+ }
+}
 let r=Rig();r.pointerInputPolicy.requiresTouch=true
 r.touch(false,0);r.touch(true,1);r.touch(true,1.05);r.touch(false,1.1);r.touch(true,1.2);r.touch(false,1.3)
 precondition(r.centers==1 && !r.dwell.following,"double tap is discrete and ends with touch released")

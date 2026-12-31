@@ -610,7 +610,7 @@ class ActionControl:
                 stamp=calibration.get('savedAt')
                 if calibration['saved'] and type(stamp) in (int,float) and 0<stamp<=time.time()+5:details['savedAt']=stamp
             result['deskCalibration']=details
-        for key in ('supportsCalmHUDScenes','hudPicturesEnabled','steadyReading','directPointerSmoothing','pointerCatchup','pointerOutputInterpolation','directPointerStillnessRejection','touchToAimHUD','nativeMouseDrag','hasDoubleClickHoldScroll','hasContextualMouseHold','guideVisible'):
+        for key in ('supportsAppGestures','supportsHUDBackgrounds','supportsCalmHUDScenes','hudPicturesEnabled','steadyReading','directPointerSmoothing','pointerCatchup','pointerOutputInterpolation','directPointerStillnessRejection','touchToAimHUD','nativeMouseDrag','hasDoubleClickHoldScroll','hasContextualMouseHold','guideVisible'):
             value=status.get(key)
             if type(value) is bool:result[key]=value
         for group,keys in [('options',('flickScroll','quietMouseHold','reviewAxisGestures','orientationCompensation')),('touchFollow',('required','hasVerticalInversion'))]:
@@ -746,11 +746,14 @@ class ActionControl:
         return self._settings_request('batteryHistory',enabled,3.0,False,history=True)
 
     def set_power_mode(self,enabled: bool) -> tuple:
-        # Ethan wants this one preference shared by Debug and Settings.
+        # Ethan wants Power Mode and the Home pictures shared by Debug and Settings.
         # Neither the key nor the persistence scope comes from the browser.
-        return self._settings_request('wandAnimations',enabled,3.0,False,power=True)
+        return self._settings_request('wandAnimations',enabled,3.0,False,saved_visual=True)
 
-    def _settings_request(self,setting,enabled,timeout,reset,*,history=False,power=False):
+    def set_hud_backgrounds(self,enabled: bool) -> tuple:
+        return self._settings_request('hudBackgrounds',enabled,3.0,False,saved_visual=True)
+
+    def _settings_request(self,setting,enabled,timeout,reset,*,history=False,saved_visual=False):
         with self.lock:
             before=read_receiver_status(self.support);state=self.state(before)
             controls=(state.get('features') or {}).get('settings') or {}
@@ -758,11 +761,11 @@ class ActionControl:
                 return 503,{'confirmed':False,'reason':'Waiting for the receiver.'}
             # These native session flags do not restart either app or control
             # speech capture. They remain usable while dictating. — GPT-6.1 Sol
-            if power:
-                if (history or reset or setting!='wandAnimations' or type(enabled) is not bool or
+            if saved_visual:
+                if (history or reset or setting not in ('wandAnimations','hudBackgrounds') or type(enabled) is not bool or
                         setting not in controls.get('sessionSelectable',[]) or
                         type(controls.get('values',{}).get(setting)) is not bool):
-                    return 409,{'confirmed':False,'reason':'Power Mode unavailable.'}
+                    return 409,{'confirmed':False,'reason':'This visual setting is unavailable.'}
             elif history:
                 # Battery history has its own dedicated route too.
                 # Session flags and Reset can never enter this branch.
@@ -782,7 +785,7 @@ class ActionControl:
             try:fd=os.open(lock,os.O_WRONLY|os.O_CREAT|os.O_EXCL|getattr(os,'O_NOFOLLOW',0),0o600)
             except OSError:return 409,{'confirmed':False,'reason':'Another settings request is pending.'}
             key='resetSession' if reset else setting
-            payload={'version':1,'id':request,'scope':'saved' if history or power else 'session',**({'resetSession':True} if reset else {'settings':{setting:enabled}})}
+            payload={'version':1,'id':request,'scope':'saved' if history or saved_visual else 'session',**({'resetSession':True} if reset else {'settings':{setting:enabled}})}
             data=json.dumps(payload,separators=(',',':')).encode()
             try:
                 os.write(fd,json.dumps({'id':request,'pid':os.getpid()}).encode())
@@ -1026,6 +1029,23 @@ def dashboard_snapshot(assets,files):
         digest.update(name.encode()+b'\0'+hashlib.sha256(body).digest())
     return digest.hexdigest()[:24],snapshot
 
+# The browser plays frames rendered when the app was built. Only the
+# packaged trail names get routes. No user input reaches the renderer. — GPT-6.3 Astra
+TRAIL_MANIFEST='trail-samples.noindex/manifest.json'
+
+def trail_sample_routes(snapshot):
+    try:manifest=json.loads(snapshot.get(TRAIL_MANIFEST,b'{}'))
+    except (UnicodeDecodeError,ValueError):return {}
+    choices=manifest.get('choices') if isinstance(manifest,dict) else None
+    if not isinstance(choices,list) or not 1<=len(choices)<=32:return {}
+    files={}
+    for choice in choices:
+        key=choice.get('id') if isinstance(choice,dict) else None
+        if not isinstance(key,str) or not re.fullmatch(r'[a-z][a-z0-9-]{0,31}',key):return {}
+        name=f'trail-samples.noindex/{key}.jpg'
+        files['/'+name]=(name,'image/jpeg')
+    return files if len(files)==len(choices) else {}
+
 class DashboardServer(ThreadingHTTPServer):
     # A browser and the embedded window can open together. The default
     # five pending connections dropped module imports on the Mac, leaving
@@ -1034,7 +1054,8 @@ class DashboardServer(ThreadingHTTPServer):
 
 def make_handler(store,assets,port,actions=None,build=None):
     files={'/':('index.html','text/html; charset=utf-8'),'/index.html':('index.html','text/html; charset=utf-8'),'/styles.css':('styles.css','text/css'),'/app.mjs':('app.mjs','text/javascript'),'/model.mjs':('model.mjs','text/javascript'),'/control-roles.mjs':('control-roles.mjs','text/javascript'),'/transports.mjs':('transports.mjs','text/javascript'),'/replacement-keys.json':('replacement-keys.json','application/json')}
-    for module in ['battery-history.mjs', 'films.mjs', 'film-hand.mjs', 'film-effects.mjs', 'film-stories.mjs', 'live-instruments.mjs', 'pointer-instruments.mjs', 'feature-visuals.mjs']:files['/'+module]=(module,'text/javascript')
+    for module in ['battery-history.mjs', 'films.mjs', 'film-hand.mjs', 'film-effects.mjs', 'film-stories.mjs', 'live-instruments.mjs', 'pointer-instruments.mjs', 'feature-visuals.mjs', 'trail-preview.mjs']:files['/'+module]=(module,'text/javascript')
+    files['/'+TRAIL_MANIFEST]=(TRAIL_MANIFEST,'application/json')
     files.update({'/mark.png':('mark.png','image/png'),'/observatory.jpg':('observatory.jpg','image/jpeg')})
     # The renderer, native bundle and HTTP allowlist share one manifest.
     # Only its literal basenames can be addressed via the local service.
@@ -1053,6 +1074,7 @@ def make_handler(store,assets,port,actions=None,build=None):
         name='docs/lib/three-0.185.1/'+module
         files['/'+name]=('../../../'+name,'text/javascript')
     revision,snapshot=dashboard_snapshot(assets,files)
+    files.update(trail_sample_routes(snapshot))
     # The visible Debug build must also advance on a Receiver-only update.
     # Relaunches and calibration changes have the same fingerprint.
     if build:revision=hashlib.sha256(f'{revision}:{build}'.encode()).hexdigest()[:24]
@@ -1110,17 +1132,19 @@ def make_handler(store,assets,port,actions=None,build=None):
             except (BrokenPipeError,ConnectionResetError):pass
         def do_POST(self):
             path=urlparse(self.path).path
-            if path not in ('/api/actions','/api/features','/api/battery-history','/api/power-mode'):self.send_error(405);return
+            if path not in ('/api/actions','/api/features','/api/battery-history','/api/power-mode','/api/hud-backgrounds'):self.send_error(405);return
             if actions is None:self.send_error(409);return
             try:length=int(self.headers.get('Content-Length',''))
             except ValueError:self.send_error(411);return
             body=self.rfile.read(length) if 0<=length<=(64 if path=='/api/actions' else 160) else None
-            if path in ('/api/battery-history','/api/power-mode'):
+            if path in ('/api/battery-history','/api/power-mode','/api/hud-backgrounds'):
                 code,value=parse_local_post(self.headers,body,port,32)
                 if code!=200:self.send_error(code);return
                 if not isinstance(value,dict) or set(value)!={'enabled'} or type(value['enabled']) is not bool:
                     self.send_error(400);return
-                setter=actions.set_power_mode if path=='/api/power-mode' else actions.set_history
+                if path=='/api/power-mode':setter=actions.set_power_mode
+                elif path=='/api/hud-backgrounds':setter=actions.set_hud_backgrounds
+                else:setter=actions.set_history
                 self.reply(*setter(value['enabled']));return
             code,value=(parse_action_post if path=='/api/actions' else parse_feature_post)(self.headers,body,port)
             if code!=200:self.send_error(code);return

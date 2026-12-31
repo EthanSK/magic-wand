@@ -172,6 +172,7 @@ export const graphGuides={
   'slow-aim':['A slow start','Try a small, steady movement toward the edge of a button.'],
   'live-voice':['Recording light','Listen for changes in your voice and watch the light. The meter stays private.'],
   'voice-notice':['Speech button','Check for the recording light or a brief notice.'],
+  'app-gestures':['Back and forth','Watch the left and mouse buttons stay down as you turn the Wand.'],
   'debug-shortcut':['Hold both buttons','Watch both lower buttons together. The mouse button stays up.'],
   'held-shortcuts':['Open Current app','Hold the left button until Home opens. Keep holding it and click the mouse button.'],
   'ink-exit':['Close the page','Double-click the HUD button while moving the pen. Check that Draw to Text closes without sending anything.'],
@@ -180,6 +181,7 @@ export const graphGuides={
   'ink-history':['Keep a few attempts','Try a short word. Debug shows button presses and keeps the handwriting itself private.'],
   'move-hud':['Moving the menu','Drag a card with the Wand or mouse. Double-click to reset the HUD on this screen.'],
   'wand-animations':['Power Mode','Compare the trail and the HUD while you move. Your pointer follows the same path.'],
+  'hud-backgrounds':['HUD backgrounds','Turn the Home pictures on or off. Your ivy, trail and close-up choices stay the same.'],
   'calm-hud':['HUD close-ups','Open Home and compare how much of the landscape you see behind each label.'],
   'nearest-hud':['First HUD selection','Aim up and lean slightly right as you reach the ring. Compare the first choice with the same movement.'],
   'smooth-hud':['HUD highlight','Aim at a HUD item and lean slightly towards the next one. Watch the outline stretch as you move.'],
@@ -369,12 +371,14 @@ function observe(id,rows,r){
     case 'swap':return [r.swap==null?'Layout unknown':r.swap?'HUD right · Agent Flow left':'HUD left · Agent Flow right',
       'Bottom left '+val('bl')+' · Bottom right '+val('br')];
     case 'live-voice':case 'voice-notice':return ['Speech key '+val('speechKey'),'Look for red when recording starts.'];
+    case 'app-gestures':return ['Left '+val('bl')+' · Mouse button '+val('press'),'Keep both down and move sideways, then back.'];
     case 'debug-shortcut':return ['Left '+val('bl')+' · Right '+val('br'),'Mouse button '+val('press')+' · Hold both for half a second.'];
     case 'held-shortcuts':return [taps('hudKey','HUD press','HUD presses'),'Click while you’re still holding the left button.'];
     case 'ink-exit':return [taps('hudKey','HUD press','HUD presses'),'Check that Draw to Text closes after the second release.'];
     case 'ink-screenshot':return [button,'Screenshot key '+val('screenshotKey')+' · Check that the draft stays open.'];
     case 'ink-reader':case 'ink-history':return [button+' · '+touch,'Check the preview in Draw to Text.'];
     case 'wand-animations':return [hud+' · HUD key '+val('hudKey'),'Your controls work with or without animations.'];
+    case 'hud-backgrounds':return [hud+' · HUD key '+val('hudKey'),'Open Home to see the pictures behind the labels.'];
     case 'calm-hud':return [hud+' · HUD key '+val('hudKey'),'Look at the Home cards. The ivy stays in place.'];
     case 'nearest-hud':return [hud+' · HUD key '+val('hudKey'),'Only the first choice near the edge of an item changes. The same wrist movement reaches the ring.'];
     case 'smooth-hud':return [hud+' · HUD key '+val('hudKey'),'Compare the highlight with this on and off. The selection stays the same.'];

@@ -41,6 +41,7 @@ export function handPose(id,i,t){
     case 'nod':p.pitch+=16*Math.sin(u*6.28);break;
     default:if(corners.includes(action))p.key=action;
   }
+  if(id==='app-gestures')return {...p,touch:1,press:i===3?0:1,key:'bottom-left',yaw:i===1?16*u:i===2?16*(1-u):0};
   if(id==='debug-shortcut')return {...p,touch:0,press:0,key:['rest','release'].includes(action)?undefined:'bottom-pair'};
   // The example follows a free pointer. A mouse press would cancel circling.
   if(id==='pointer-trail'&&action==='touch')return {...p,touch:segment(t,.1,.17)};
@@ -49,7 +50,7 @@ export function handPose(id,i,t){
     const {end,k}=circlingPose(action,t);
     return {...p,press:0,yaw:17*k*Math.cos(2*Math.PI*end),pitch:action==='reverse'?10:10-9*k*Math.sin(2*Math.PI*end)};
   }
-  if(id==='calm-hud'){p.key='bottom-left';p.pitch=20;p.yaw=0;}
+  if(id==='hud-backgrounds'||id==='calm-hud'){p.key='bottom-left';p.pitch=20;p.yaw=0;}
   if(id==='nearest-hud'){
     p.key='bottom-left';p.pitch=i%2?19+8*u:10+9*u;p.yaw=i%2?6*u:0;
   }

@@ -17,9 +17,9 @@ test('feature flags separate output smoothing, filtering, effective options and 
  const tuned=receiverFeatures({...actions,pointerPath:'tuned'});assert.equal(tuned.flags.find(f=>f.id==='smoothing').state,'inactive');assert.equal(tuned.flags.find(f=>f.id==='filtering').state,'on');
  const zero=receiverFeatures({...actions,features:{...actions.features,rates:{sensorHz:416,reportsPerSecond:0,pointerEventsPerSecond:0}}});assert.match(zero.rates,/Motion reports: 0 \/s/,'resting is not labelled 416 motion reports per second');
  const pins=view.flags.filter(f=>f.large);
- assert.deepEqual(pins.slice(0,16).map(f=>f.id),['debug-shortcut','relative-brake','on-pad-double','pulse-speed','calibration-notice','pointer-trail','wand-animations','calm-hud','flow-circling','header-drag','move-hud','nature-trail','cinematic-spells','recording-preview','notification-drag','spell-stats']);
+ assert.deepEqual(pins.slice(0,20).map(f=>f.id),['app-gestures','hud-backgrounds','on-pad-double','held-shortcuts','better-taps','pointer-trail','debug-shortcut','relative-brake','pulse-speed','calibration-notice','wand-animations','calm-hud','flow-circling','header-drag','move-hud','nature-trail','cinematic-spells','recording-preview','notification-drag','spell-stats']);
  for(const id of ['outer-levels','cinematic-spells','nature-trail','trail-transitions','landing-aim'])
-   assert(pins.slice(0,24).some(f=>f.id===id&&f.experiment),id);
+   assert(pins.slice(0,28).some(f=>f.id===id&&f.experiment),id);
  for(const id of ['drop-guard','direct-scroll','stillness'])assert(view.flags.find(f=>f.id===id)?.large,id);
  assert(view.flags.every(f=>!f.delay||f.large||movedToMore.includes(f.id)));
  for(const id of ['smoothing','output-interpolation']){
@@ -121,7 +121,7 @@ test('debug pause control starts hidden and shows only the receiver-reported sta
  assert.match(html,/Readings and any current recording continue/);
  assert.match(app,/Resume wand actions/);
  const posts=[...app.matchAll(/fetch\(([^,]+),\{method:'POST'/g)].map(m=>m[1]);
- assert.deepEqual(posts,["savePower?'/api/power-mode':'/api/features'","'/api/actions'","'/api/battery-history'","'/api/actions'","'/api/actions'"],'only Power Mode, trials, the battery log, a test banner, button checks and pause requests can write')
+ assert.deepEqual(posts,["saved??'/api/features'","'/api/actions'","'/api/battery-history'","'/api/actions'","'/api/actions'"],'only Power Mode, trials, the battery log, a test banner, button checks and pause requests can write')
  assert.match(app,/body:JSON\.stringify\(\{testNotification:true\}\)/);
  assert.match(app,/body:JSON\.stringify\(\{paused:actions\.paused!==true\}\)/);
  assert(!/sendBeacon|beforeunload|pagehide[^\n]*actions/.test(app),'closing a tab never resumes actions');
@@ -703,7 +703,7 @@ test('New pins keep their slots above the earlier default-on order, independent 
  const actions={available:true,ready:true,connected:true,features:{device:'sense',controlVersion:3,settings}};
  const rows=()=>receiverFeatures(actions).flags;
  const flags=rows();
- const recent=['debug-shortcut','relative-brake','on-pad-double','pulse-speed','calibration-notice','pointer-trail','wand-animations','calm-hud','flow-circling','header-drag','move-hud','nature-trail','cinematic-spells','recording-preview','notification-drag','spell-stats','bedtime-trail','free-aim','ink-reader','ink-exit','nearest-hud','outer-levels','trail-transitions','landing-aim','held-shortcuts','live-voice','voice-notice','ink-screenshot','ink-history'];
+ const recent=['app-gestures','hud-backgrounds','on-pad-double','held-shortcuts','better-taps','pointer-trail','debug-shortcut','relative-brake','pulse-speed','calibration-notice','wand-animations','calm-hud','flow-circling','header-drag','move-hud','nature-trail','cinematic-spells','recording-preview','notification-drag','spell-stats','bedtime-trail','free-aim','ink-reader','ink-exit','nearest-hud','outer-levels','trail-transitions','landing-aim','live-voice','voice-notice','ink-screenshot','ink-history'];
  const pins=flags.filter(f=>f.large).map(f=>f.id);
  assert.deepEqual(pins.slice(0,recent.length),recent);
  const saved=pins.slice(recent.length).reverse();
@@ -1309,6 +1309,28 @@ test('Smooth HUD selection only animates the outline and leaves the chosen sensi
  }
 });
 
+test('The saved Home pictures and close-ups are independent of ivy, movement and trail length',async()=>{
+ const {featureHint,switchHint}=await import('../hardware/xiao-wand-dashboard/model.mjs');
+ const values={hudBackgrounds:true,calmHUDScenes:true,natureTrail:false,pointerTrail:false,wandAnimations:false};
+ const settings={values,defaults:{...values},sessionSupported:Object.keys(values),sessionSelectable:Object.keys(values)};
+ const features={device:'sense',controlVersion:3,settings,supportsHUDBackgrounds:true,supportsCalmHUDScenes:true};
+ const cards=()=>receiverFeatures({available:true,ready:true,connected:true,features}).flags.filter(f=>f.large);
+ const row=()=>cards().find(f=>f.id==='hud-backgrounds');
+ assert.equal(cards()[1].id,'hud-backgrounds');
+ assert.ok(row().experiment && row().canToggle && row().defaultValue);
+ assert.match(featureHint(row()).join(' '),/Realivy mode/);
+ assert.match(switchHint(row()).join(' '),/Settings.*31 Dec/);
+ for(const wandAnimations of [false,true])for(const natureTrail of [false,true])for(const pointerTrail of [false,true])for(const hudBackgrounds of [false,true]){
+   Object.assign(values,{wandAnimations,natureTrail,pointerTrail,hudBackgrounds});
+   assert.equal(row().state,hudBackgrounds?'on':'off');
+   assert.equal(cards().find(f=>f.id==='calm-hud').state,hudBackgrounds?'on':'inactive');
+   assert.equal(row().sessionOnly,false);
+ }
+ features.supportsHUDBackgrounds=false;
+ assert.equal(row().state,'inactive');
+ assert.match(row().reason,/557/);
+ assert.equal(values.hudBackgrounds,true);
+});
 test('Home close-ups are a separate visual trial and never change the saved ivy choice',async()=>{
  const {featureHint,switchHint}=await import('../hardware/xiao-wand-dashboard/model.mjs');
  const values={calmHUDScenes:true,natureTrail:true,pointerTrail:true,pointerTrailVersion:0};
@@ -1317,13 +1339,13 @@ test('Home close-ups are a separate visual trial and never change the saved ivy 
  const actions={available:true,ready:true,connected:true,features};
  const cards=()=>receiverFeatures(actions).flags.filter(f=>f.large);
  const card=()=>cards().find(f=>f.id==='calm-hud');
- assert.equal(cards()[7].id,'calm-hud');
+ assert.equal(cards()[11].id,'calm-hud');
  assert.equal(card().state,'on');
  assert.ok(card().experiment && card().canToggle && card().defaultValue);
- assert.match(featureHint(card()).join(' '),/Realivy mode.*full scene/);
+ assert.match(featureHint(card()).join(' '),/HUD backgrounds.*full scene/);
  assert.match(switchHint(card()).join(' '),/29 Dec.*full pictures/);
- const pins=cards().map(c=>c.id),saved=pins.slice(8).reverse();
- assert.deepEqual(pinnedOrder(pins,saved),['debug-shortcut','relative-brake','on-pad-double','pulse-speed','calibration-notice','pointer-trail','wand-animations','calm-hud',...saved]);
+ const pins=cards().map(c=>c.id),saved=pins.slice(12).reverse();
+ assert.deepEqual(pinnedOrder(pins,saved),['app-gestures','hud-backgrounds','on-pad-double','held-shortcuts','better-taps','pointer-trail','debug-shortcut','relative-brake','pulse-speed','calibration-notice','wand-animations','calm-hud',...saved]);
  const manual=movePin(pins,pins.indexOf('pulse-speed'),pins.length-1);
  assert.deepEqual(pinnedOrder(pins,restorePins(manual)),pins);
  assert.deepEqual(pinnedOrder(pins,restorePins({order:manual})),pins);
@@ -1331,7 +1353,7 @@ test('Home close-ups are a separate visual trial and never change the saved ivy 
  assert.deepEqual(pinnedOrder(pins,restorePins({order:custom})),pins);
  const oldSave=savePins(custom);
  delete oldSave.brake;
- assert.deepEqual(pinnedOrder(pins,restorePins(oldSave)),['debug-shortcut','relative-brake',...custom.filter(id=>id!=='relative-brake'&&id!=='debug-shortcut')]);
+ assert.deepEqual(pinnedOrder(pins,restorePins(oldSave)),custom.filter(id=>id!=='relative-brake').toSpliced(pins.indexOf('relative-brake'),0,'relative-brake'));
  assert.deepEqual(pinnedOrder(pins,restorePins(JSON.parse(JSON.stringify(savePins(custom))))),custom);
  const light=cards().find(f=>f.id==='pulse-speed');
  assert.equal(light.id,'pulse-speed');
@@ -1358,6 +1380,30 @@ test('Home close-ups are a separate visual trial and never change the saved ivy 
  assert.equal(card().state,'inactive');
  actions.connected=true;
  assert.equal(card().state,'off');assert.equal(card().selected,false);
+});
+
+test('The trail switch shows the saved choice and whether the master pauses this trial',async()=>{
+ const {trailStatus}=await import('../hardware/xiao-wand-dashboard/model.mjs');
+ const values={wandAnimations:true,pointerTrail:false,touchRecenter:true,betterDoubleTap:true,touchTapVersion:0};
+ const settings={values,defaults:{...values},sessionOnly:['pointerTrail'],resetValues:{pointerTrail:true},
+   sessionSupported:Object.keys(values),sessionSelectable:Object.keys(values),previews:{betterDoubleTap:{key:'touchTapVersion',labels:['Tap timing only','Ignore moving touches']}}};
+ const actions={available:true,ready:true,connected:true,features:{device:'sense',controlVersion:3,settings,touchFollow:{required:true}}};
+ const status=()=>trailStatus(receiverFeatures(actions),settings);
+ const taps=()=>receiverFeatures(actions).flags.find(f=>f.id==='better-taps');
+ assert.equal(status().state,'Off');
+ assert.match(status().message,/Saved choice is On/);
+ assert.ok(taps().large&&taps().experiment&&taps().canToggle);
+ assert.equal(taps().version.current,'Ignore moving touches');
+ values.touchTapVersion=1;
+ assert.match(taps().processingPath,/even if you move/);
+ values.pointerTrail=true;settings.resetValues.pointerTrail=false;
+ assert.match(status().message,/Saved choice is Off/);
+ values.wandAnimations=false;
+ assert.equal(status().state,'Paused');
+ assert.equal(status().chosen,true);
+ values.wandAnimations=true;
+ assert.equal(status().state,'On');
+ assert.equal(trailStatus(receiverFeatures(actions,60000),settings).chosen,undefined);
 });
 
 test('Power Mode pauses the effects, independently of input, capture and the saved mix',async()=>{
@@ -1392,7 +1438,7 @@ test('Power Mode pauses the effects, independently of input, capture and the sav
  assert.equal(card('pointer-trail').state,'off');
 });
 test('every flag states what changes in Pinned and More, including mixed changes',()=>{
- const visual=new Set(['calibration-notice','wand-animations','calm-hud','recording-preview','bedtime-trail','spell-stats','outer-levels','cinematic-spells','nature-trail','trail-transitions','pointer-trail','smooth-hud','update-room','pulse-speed','live-voice','voice-notice','hud-colours','op1-aim','shot-preview','guide','touch-light','rainbow-shot']);
+ const visual=new Set(['hud-backgrounds','calibration-notice','wand-animations','calm-hud','recording-preview','bedtime-trail','spell-stats','outer-levels','cinematic-spells','nature-trail','trail-transitions','pointer-trail','smooth-hud','update-room','pulse-speed','live-voice','voice-notice','hud-colours','op1-aim','shot-preview','guide','touch-light','rainbow-shot']);
  const both=new Set(['hud-follow-up','move-hud','shot-cursor']);
  for(const f of receiverFeatures(null).flags){
    assert.deepEqual(f.impact,both.has(f.id)?['Visual','Behaviour']:visual.has(f.id)?['Visual']:['Behaviour'],f.id);
@@ -1436,7 +1482,7 @@ test('new controls start Experimental, independent of their default, rating and 
  assert.equal(flags.filter(f=>!f.large&&!f.experiment&&f.id!=='hud-aim').length,45);
  assert.match(experimentHelp('future-control','Future control','Try it.'),/Future control/);
  for(const f of flags.filter(f=>f.large)) {
-   if(['scroll','smoothing','pointer-trail','press-point'].includes(f.id))assert.equal(f.experiment,null);
+   if(['scroll','smoothing','press-point'].includes(f.id))assert.equal(f.experiment,null);
    else assert(f.experiment?.length>50,f.id);
  }
  assert.equal(flags.find(f=>f.id==='sensor-step-limit').large,false);
@@ -1560,17 +1606,17 @@ test('spell stats stay separate from the optional Metal, ivy and transition choi
  const settings={values:{pointerTrail:true,spellStats:true,natureTrail:true,trailTransitions:true,cinematicSpells:true},defaults:{spellStats:false}};
  settings.sessionSupported=settings.sessionSelectable=Object.keys(settings.values);
  const actions={available:true,ready:true,connected:true,features:{device:'sense',controlVersion:3,settings}};
- for(const v of [0,1,8,9,10,11,12,13,14,15,16,17,18,19,20,0]){
+ for(const v of [0,1,8,9,10,11,12,13,14,15,16,17,18,19,20,21,0]){
    settings.values.pointerTrailVersion=v;
    const flags=receiverFeatures(actions).flags;
    const card=flags.find(f=>f.id==='spell-stats');
    if(v===17)assert.match(flags.find(f=>f.id==='cinematic-spells').note,/uses circles/);
    if(v>=14&&v<17)assert.match(flags.find(f=>f.id==='cinematic-spells').note,/changes of direction/);
-   assert.equal(card.state,[0,9,10,11,12,13,14,15,16,17,18,19,20].includes(v)?'on':'inactive');
+   assert.equal(card.state,[0,9,10,11,12,13,14,15,16,17,18,19,20,21].includes(v)?'on':'inactive');
    assert.equal(card.defaultValue,false);
    assert.ok(card.diagnostic&&card.experiment&&card.large);
    for(const id of ['cinematic-spells','nature-trail','trail-transitions'])
-     assert.equal(flags.find(f=>f.id===id).state,[0,10,11,12,13,14,15,16,17,18,19,20].includes(v)?'on':'inactive');
+     assert.equal(flags.find(f=>f.id===id).state,[0,10,11,12,13,14,15,16,17,18,19,20,21].includes(v)?'on':'inactive');
  }
  settings.values.pointerTrail=false;
  assert.equal(receiverFeatures(actions).flags.find(f=>f.id==='spell-stats').state,'inactive');
@@ -1587,15 +1633,15 @@ test('circling once and casting with changes of direction are independent, inclu
  const rows=()=>receiverFeatures(actions).flags;
  const flag=id=>rows().find(f=>f.id===id);
  const pins=rows().filter(f=>f.large).map(f=>f.id);
- const revised=['debug-shortcut','relative-brake','on-pad-double','pulse-speed','calibration-notice','pointer-trail','wand-animations','calm-hud','flow-circling','header-drag','move-hud','nature-trail'];
- const oldOrder=pins.filter(id=>id!=='debug-shortcut'&&id!=='on-pad-double'&&id!=='calibration-notice'&&id!=='move-hud'&&id!=='calm-hud'&&id!=='wand-animations').reverse();
+ const revised=['app-gestures','hud-backgrounds','on-pad-double','held-shortcuts','better-taps','pointer-trail','debug-shortcut','relative-brake','pulse-speed','calibration-notice','wand-animations','calm-hud','flow-circling','header-drag','move-hud','nature-trail'];
+ const oldOrder=pins.filter(id=>id!=='app-gestures'&&id!=='hud-backgrounds'&&id!=='debug-shortcut'&&id!=='on-pad-double'&&id!=='calibration-notice'&&id!=='move-hud'&&id!=='calm-hud'&&id!=='wand-animations').reverse();
  assert.deepEqual(pinnedOrder(pins,oldOrder),[...revised,...oldOrder.filter(id=>!revised.includes(id))]);
  const changed=movePin(pins,0,7);
  assert.deepEqual(pinnedOrder(pins,changed),changed);
  assert.match(featureHint(flag('move-hud')).join(' '),/straight away.*Each screen.*Double-click/);
  assert.match(featureHint(flag('nature-trail')).join(' '),/sway.*Reduce Motion/);
  const trail=flag('pointer-trail');
- assert.match(featureHint(trail).join(' '),/changing direction.*Circling alone.*V18.*lightning/);
+ assert.match(featureHint(trail).join(' '),/changing direction.*[Cc]ircles stay clear.*HUD.*V18.*lightning/);
  assert.match(trail.contradiction.join(' '),/Previous contradiction.*Three circles.*wandering stroke.*Quick changes.*third.*V16/);
  assert.ok(trail.contradiction.slice(1).every(line=>switchHint(trail).includes(line)));
  assert.match(stories['flow-circling'][1][0],/once/);
@@ -1618,9 +1664,9 @@ test('circling once and casting with changes of direction are independent, inclu
  assert.equal(flag('flow-circling').version.current,'Whole subject');
 });
 
-test('Magic Trail keeps its on/off choice through twenty previews and back to the eight-scene spell',async()=>{
+test('Magic Trail keeps its on/off choice through earlier previews and back to separate HUD loops',async()=>{
  const {featureAge}=await import('../hardware/xiao-wand-dashboard/model.mjs');
- const menu={key:'pointerTrailVersion',labels:['Single streak','Streams and bursts of light','Anchored trails and recording embers','Circles, lava and scroll limits','Expanding circle trails','Lift for flames','Elemental trails','Highlight selections','Circle spells','Double and triple clicks','Figure eights and longer spells','Fire bends with movement','Forked lightning and a smaller flame','Clear circles and wild spells','A spark on touch','Solar flares on turns','Loop spells and forked lightning','A glint on touch','Spells across screens','Drag start and calmer blue waves','Echo Bells and Snapline Sling']};
+ const menu={key:'pointerTrailVersion',labels:['Single streak','Streams and bursts of light','Anchored trails and recording embers','Circles, lava and scroll limits','Expanding circle trails','Lift for flames','Elemental trails','Highlight selections','Circle spells','Double and triple clicks','Figure eights and longer spells','Fire bends with movement','Forked lightning and a smaller flame','Clear circles and wild spells','A spark on touch','Solar flares on turns','Loop spells and forked lightning','A glint on touch','Spells across screens','Drag start and calmer blue waves','Echo Bells and Snapline Sling','Circle in the HUD and change direction elsewhere']};
  const settings={defaults:{pointerTrail:true,pointerTrailVersion:0},values:{pointerTrail:true,pointerTrailVersion:0},
    previews:{pointerTrail:menu},sessionSupported:['pointerTrail',menu.key],sessionSelectable:['pointerTrail',menu.key]};
  const actions={available:true,ready:true,connected:true,features:{device:'sense',controlVersion:3,settings}};
@@ -1628,8 +1674,8 @@ test('Magic Trail keeps its on/off choice through twenty previews and back to th
  assert.equal(card().version.choice,'Latest');
  assert(card().large && card().version.allowed);
  assert.match(card().processingPath,/storm.*solar system.*forest/);
- assert.match(featureAge('pointer-trail',Date.now(),true).note,/Echo Bells.*Snapline Sling.*rough circle.*V20/);
- for(const on of [false,true])for(const v of [1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,0]){
+ assert.match(featureAge('pointer-trail',Date.now(),true).note,/Circle twice.*HUD.*direction.*V21/);
+ for(const on of [false,true])for(const v of [1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,0]){
    Object.assign(settings.values,{pointerTrail:on,pointerTrailVersion:v});
    assert.equal(card().state,on?'on':'off');
    assert.equal(card().version.current,menu.labels[v?v-1:menu.labels.length-1]);
@@ -1835,17 +1881,72 @@ test('the lower pair is a separate Debug shortcut at the top of Main',()=>{
   const actions={available:true,ready:true,connected:true,features:{device:'sense',controlVersion:3,settings}};
   const cards=()=>receiverFeatures(actions).flags.filter(f=>f.large);
   const card=()=>cards().find(f=>f.id==='debug-shortcut');
-  assert.equal(cards()[0].id,'debug-shortcut');
+  assert.equal(cards()[6].id,'debug-shortcut');
   assert.ok(card().experiment && !card().diagnostic && card().canToggle && card().defaultValue);
   assert.deepEqual(card().impact,['Behaviour']);
   assert.equal(card().state,'on');
   assert.match(card().processingPath,/80 ms.*half second/);
   assert.match(card().note,/middle.*Settings/);
   const pins=cards().map(f=>f.id);
-  assert.deepEqual(pinnedOrder(pins,pins.slice(1).reverse()),['debug-shortcut',...pins.slice(1).reverse()]);
+  assert.deepEqual(pinnedOrder(pins,pins.filter(id=>id!=='debug-shortcut').reverse())[6],'debug-shortcut');
   settings.values.debugShortcut=false;
   assert.equal(card().state,'off');
   assert.equal(cards().find(f=>f.id==='held-shortcuts').state,'on');
   delete settings.values.debugShortcut;
   assert.equal(card().state,'unknown');
+});
+
+test('held pair and second-press versions describe the actual release and pickup rules',()=>{
+ const values={onPadDoubleClick:true,padClickVersion:0,heldShortcuts:true,shortcutVersion:0,
+   nativeDragging:true,heldScrolling:true,screenshotTripleClick:false};
+ const previews={onPadDoubleClick:{key:'padClickVersion',labels:['First movement','Allow a jolt']},
+   heldShortcuts:{key:'shortcutVersion',labels:['Overlap','Short','Side up','Both up']}};
+ const settings={values,defaults:{...values},previews,sessionSelectable:Object.keys(values),sessionSupported:Object.keys(values)};
+ const features={device:'sense',controlVersion:3,nativeMouseDrag:true,hasContextualMouseHold:true,settings};
+ const rows=()=>receiverFeatures({available:true,ready:true,connected:true,features}).flags.filter(f=>f.large);
+ const pins=rows().map(f=>f.id);
+ assert.deepEqual(pins.slice(2,4),['on-pad-double','held-shortcuts']);
+ const custom=pins.slice().reverse(),saved=savePins(custom);
+ assert.deepEqual(pinnedOrder(pins,restorePins(saved)),custom);
+ delete saved.pad;delete saved.pair;
+ assert.deepEqual(pinnedOrder(pins,restorePins(saved)),[...custom.slice(0,2),...pins.slice(2,4),...custom.slice(2,-4),...custom.slice(-2)]);
+ const [click,pair]=rows().slice(2);
+ assert.match(click.processingPath,/3 points/);
+ assert.match(click.delay.marginal,/30 ms/);
+ assert.match(pair.processingPath,/Release both/);
+ values.padClickVersion=1;values.shortcutVersion=3;
+ const [old,previous]=rows().slice(2);
+ assert.match(old.processingPath,/first movement/);
+ assert.doesNotMatch(old.delay.detail+old.delay.marginal,/3 points/);
+ assert.match(previous.processingPath,/Release the side button/);
+});
+
+
+test('Current app gestures have a separate Main switch and a live button example',async()=>{
+ const {featureHint,switchHint}=await import('../hardware/xiao-wand-dashboard/model.mjs');
+ const values={appGestures:true,heldShortcuts:true};
+ const settings={values,defaults:{...values},sessionSupported:Object.keys(values),sessionSelectable:Object.keys(values)};
+ const features={device:'sense',controlVersion:3,settings,supportsAppGestures:true};
+ const rows=()=>receiverFeatures({available:true,ready:true,connected:true,features}).flags.filter(f=>f.large);
+ const first=()=>rows()[0];
+ assert.equal(first().id,'app-gestures');
+ assert.ok(first().experiment && first().defaultValue && first().canToggle);
+ assert.equal(first().state,'on');
+ assert.match(featureHint(first()).join(' '),/Each stroke.*one forward cycle.*either button/);
+ assert.match(switchHint(first()).join(' '),/31 Dec/);
+ const ids=rows().map(row=>row.id), prior=ids.slice(1).reverse();
+ assert.deepEqual(pinnedOrder(ids,prior),['app-gestures',...prior]);
+ values.appGestures=false;
+ assert.equal(first().state,'off');
+ assert.equal(rows().find(row=>row.id==='held-shortcuts').state,'on');
+ values.appGestures=true;features.supportsAppGestures=false;
+ assert.equal(first().state,'inactive');
+ assert.match(first().reason,/559/);
+ const {handPose}=await import('../hardware/xiao-wand-dashboard/films.mjs');
+ for(const step of [0,1,2]){
+  const pose=handPose('app-gestures',step,.55);
+  assert.equal(pose.key,'bottom-left');
+  assert.equal(pose.press,1);
+ }
+ assert.equal(handPose('app-gestures',3,.55).press,0);
 });

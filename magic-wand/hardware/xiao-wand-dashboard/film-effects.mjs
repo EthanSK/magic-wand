@@ -474,14 +474,16 @@ function controls(c,effect,t,id,action){
     dot(c,x,y,10,white);
     return;
   }
-  if(id==='calm-hud'){
+  if(id==='hud-backgrounds'||id==='calm-hud'){
     // The viewfinder crops the landscape only. The labels never move.
-    const zoom=1+1.35*(action==='slow'?u:action==='rest'?1:0);
+    const transition=action==='slow'?u:action==='rest'?1:0;
+    const zoom=id==='calm-hud'?1+1.35*transition:1;
     for(let i=-1;i<=1;i++){
       const x=240+133*i,y=242+36*Math.abs(i);
       c.save();
       panel(c,x-61,y-76,122,152,18,['#427e89','#316481','#62547c'][i+1],null);
       c.clip();
+      if(id==='hud-backgrounds')c.globalAlpha*=transition;
       const sun=x+19*zoom;
       dot(c,sun,y-37*zoom,13*zoom,'#ffe4a9');
       for(let n=-3;n<=3;n++){

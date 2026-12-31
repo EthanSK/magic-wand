@@ -165,13 +165,14 @@ class BridgeTests(unittest.TestCase):
    self.assertTrue({'films.mjs','film-hand.mjs','film-effects.mjs','film-stories.mjs','live-instruments.mjs','pointer-instruments.mjs','feature-visuals.mjs'} <= seen)
    self.assertIn('control-roles.mjs',seen)
    self.assertIn('battery-history.mjs',seen)
+   self.assertIn('trail-preview.mjs',seen)
    self.assertIn('assembly.mjs',seen)
    for module in ['arrivals.mjs','flights.mjs','phenomena.mjs','visitors.mjs','lens.mjs','beam.mjs','orbit.mjs','cosmos.mjs','library.mjs','worlds.mjs','wreckage.mjs','flares.mjs','galaxy.mjs','finishes.mjs','vault.mjs','furnishings.mjs']:
     self.assertIn(module,seen)
    self.assertEqual(html.count('id="wand-debug-observatory-beam"'),1)
    scene=(assets/'observatory-assets.txt').read_text().splitlines()
    self.assertEqual(len(set(scene)),len(scene))
-   self.assertEqual({n for n in scene if n.endswith('.mjs')},seen-{'battery-history.mjs','films.mjs','film-hand.mjs','film-effects.mjs','film-stories.mjs','live-instruments.mjs','pointer-instruments.mjs','feature-visuals.mjs','app.mjs','library.mjs','backdrop.mjs','control-roles.mjs','model.mjs','transports.mjs'})
+   self.assertEqual({n for n in scene if n.endswith('.mjs')},seen-{'trail-preview.mjs','battery-history.mjs','films.mjs','film-hand.mjs','film-effects.mjs','film-stories.mjs','live-instruments.mjs','pointer-instruments.mjs','feature-visuals.mjs','app.mjs','library.mjs','backdrop.mjs','control-roles.mjs','model.mjs','transports.mjs'})
    # Browser and app loading together must not strand the page on its still.
    with ThreadPoolExecutor(max_workers=12) as pool:
     for mime,source in pool.map(read,sorted(seen)*2):
@@ -428,7 +429,7 @@ class BridgeTests(unittest.TestCase):
    (root/'status.json').write_text(json.dumps(status))
   root,a=self.actions(status,receiver=receiver)
   self.assertEqual(a.set_power_mode(1)[0],409)
-  self.assertEqual(a._settings_request('pointerSmoothing',True,1,False,power=True)[0],409)
+  self.assertEqual(a._settings_request('pointerSmoothing',True,1,False,saved_visual=True)[0],409)
   code,value=a.set_power_mode(False)
   self.assertEqual(code,200)
   self.assertTrue(value['confirmed'])
@@ -437,6 +438,66 @@ class BridgeTests(unittest.TestCase):
   self.assertEqual(control['sessionOnly'],['pointerSmoothing'])
   _,old=self.actions(self.trial_status())
   self.assertEqual(old.set_power_mode(True)[0],409)
+ def test_current_app_gesture_status_and_trial_come_from_receiver(self):
+  status=self.trial_status()
+  keys=['appGestures','heldShortcuts']
+  status['settings'].update(sessionSupported=keys,sessionSelectable=keys,
+      values=dict(appGestures=True,heldShortcuts=True))
+  def receiver(root):
+   request=root/'settings.request'
+   if not request.exists():return
+   value=json.loads(request.read_text());request.unlink()
+   self.assertEqual(value['scope'],'session')
+   self.assertEqual(value['settings'],{'appGestures':False})
+   status['settings']['values']['appGestures']=False
+   status['settings']['sessionOnly']=['appGestures']
+   status['settingsRequest']={'id':value['id'],'applied':['appGestures'],'errors':{}}
+   (root/'status.json').write_text(json.dumps(status))
+  _,a=self.actions(status,receiver=receiver)
+  self.assertNotIn('supportsAppGestures',a.state(status)['features'])
+  for support in (False,True):
+   status['supportsAppGestures']=support
+   self.assertIs(a.state(status)['features']['supportsAppGestures'],support)
+  code,value=a.trial('appGestures',False)
+  self.assertEqual(code,200)
+  self.assertTrue(value['confirmed'])
+  features=value['state']['features']
+  self.assertTrue(features['supportsAppGestures'])
+  self.assertEqual(features['settings']['values'],{'appGestures':False,'heldShortcuts':True})
+  self.assertEqual(features['settings']['sessionOnly'],['appGestures'])
+ def test_backgrounds_share_settings_and_cannot_write_ivy_or_clear_trials(self):
+  status=self.trial_status()
+  status['supportsHUDBackgrounds']=True
+  choices={'hudBackgrounds':True,'natureTrail':False,'pointerTrail':True,'wandAnimations':True,'calmHUDScenes':True}
+  status['settings'].update(sessionSupported=list(choices),sessionSelectable=list(choices),
+      sessionOnly=['natureTrail','pointerTrail'],values=choices)
+  writes=[]
+  def receiver(root):
+   request=root/'settings.request'
+   if not request.exists():return
+   value=json.loads(request.read_text())
+   self.assertEqual(value['scope'],'saved')
+   self.assertEqual(set(value['settings']),{'hudBackgrounds'})
+   request.unlink()
+   writes.append(value['settings']['hudBackgrounds'])
+   choices.update(value['settings'])
+   status['settingsRequest']={'id':value['id'],'applied':['hudBackgrounds'],'errors':{}}
+   (root/'status.json').write_text(json.dumps(status))
+  _,a=self.actions(status,receiver=receiver)
+  self.assertEqual(a.set_hud_backgrounds(1)[0],409)
+  self.assertEqual(a._settings_request('natureTrail',True,1,False,saved_visual=True)[0],409)
+  for enabled in (False,True):
+   code,result=a.set_hud_backgrounds(enabled)
+   self.assertEqual(code,200)
+   self.assertTrue(result['confirmed'])
+   features=result['state']['features']
+   self.assertTrue(features['supportsHUDBackgrounds'])
+   self.assertIs(features['settings']['values']['hudBackgrounds'],enabled)
+   self.assertIs(features['settings']['values']['natureTrail'],False)
+   self.assertEqual(features['settings']['sessionOnly'],['natureTrail','pointerTrail'])
+  self.assertEqual(writes,[False,True])
+  _,old=self.actions(self.trial_status())
+  self.assertEqual(old.set_hud_backgrounds(True)[0],409)
  def test_session_trial_uses_native_receipt_and_never_saved_configuration(self):
   status=self.trial_status()
   def receiver(root):

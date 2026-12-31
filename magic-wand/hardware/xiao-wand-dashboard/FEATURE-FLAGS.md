@@ -36,8 +36,39 @@ signed rates in board axes. The arrow points along the offset subtracted from
 the raw gyro readings. Its length is normalised. Zero view resets only the
 illustration. The chart and the calibration stay unchanged.
 
-**Magic Trail V21** adds Echo Bells and Snapline Sling. Leave Magic Trail
-and Cinematic spells on Latest and keep changing direction to cast.
+**Power Mode** starts on. The first time you finish setting up a Wand, a
+small card shows the effects switch. You can also find it at the top of
+Settings and Debug. Check **Magic Trail** beside it if your trail is missing.
+Turning Power Mode off pauses the effects and keeps your individual choices.
+
+**HUD backgrounds** saves the same choice in Settings, the Debug window and
+the browser. With Agentic Mouse 557 or later, the pictures on Home work
+with Realivy mode and Magic Trail off. Use **HUD close-ups** to change the
+crop. On older builds, Realivy still controls the pictures and the ivy together.
+
+**Double-click on the pad V2** allows up to 3 points of movement on the
+second press. Release in under 220 ms for a double-click. Move farther to
+drag from where you pressed. A tiny, quick drag can count as a double-click.
+V1 starts a drag on the first point. Off sends the second press straight away.
+
+**Hold a button, then click V4** keeps Current app and screenshot selection
+open as long as you hold either button in the pair. Release both to finish.
+V3 ends the shortcut when the side button comes up.
+
+**Better double tap detection V2** ignores two quick sweeps separated by
+a lift. Keep the pointer still during both touches to centre it. V1 uses
+the earlier timing check.
+
+**Magic Trail V22** follows the size and tilt of your movements. With
+Cinematic spells on Latest, circle twice in the HUD for the illustrated
+journey through space. You can leave Realivy off. With the HUD closed,
+keep changing direction to cast a particle spell. Circling a subject
+while recording leaves it clear. If your thumb slips while shaking, touch the
+pad again within 0.36 seconds and keep shaking to pick up where you left
+off. The pointer stops as soon as you lift. Time off the pad earns nothing.
+
+**Magic Trail V21** adds Echo Bells and Snapline Sling. Choose V21 to
+cast by changing direction in all three modes.
 A sharp turn followed by a rough circle is less likely to start a spell
 while you point something out. Once the spell starts, keep moving to see
 all eight scenes. The order changes on each pass. The extra scenes work
@@ -99,12 +130,14 @@ the same choice again for Auto. Only the appearance changes.
 V13 keeps the earlier
 circle trigger. V14 hides the steady flame on contact. Latest lets you aim
 with the small flame and sparks once as you touch the pad. With **Cinematic
-spells** and Magic Trail on Latest, keep circling to move through different worlds.
+spells** and Magic Trail on Latest, circle in the HUD to move through different worlds.
 V2 keeps the earlier skies. **Spell stats** includes lines and the buildup.
 
 **Try a trail** at the top of Debug View uses the native renderer in the
 Mac app. The preview can’t cast, change your settings or take a screenshot.
-In a browser the same button explains where to find the Mac preview.
+In the browser, choose a trail or Random. Play or scrub through a sample
+drawn by the same Mac renderer. Open Debug in the app to draw freehand.
+Both previews need Power Mode, even if Magic Trail is off.
 
 **Drag notifications** uses a single press and a short sideways drag.
 V5 keeps the earlier swipe that left the pointer in place.

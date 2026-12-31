@@ -403,14 +403,20 @@ final class WandDiagnosticsView: NSView, WKNavigationDelegate, WKDownloadDelegat
     var animationsEnabled = true {
         didSet { if !animationsEnabled { sampler?.closePreview() } }
     }
-    private final class SamplerButton: NSObject, WKScriptMessageHandler {
+    private final class SamplerButton: NSObject, WKScriptMessageHandlerWithReply {
         weak var owner: WandDiagnosticsView?
-        func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
+        func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage,
+                                   replyHandler: @escaping (Any?, String?) -> Void) {
             guard let page = owner, message.webView === page.browser, message.frameInfo.isMainFrame,
-                  message.body as? String == "open", page.animationsEnabled, page.canProbe,
-                  let window = page.window, window.isKeyWindow, window.contentView === page,
-                  let url = page.browser.url,
-                  WandHoldTargetProbe.isDebugBeamPage(url,dashboard:WandReceiverDashboard.url) else { return }
+                  message.body as? String == "open", let url = page.browser.url,
+                  WandHoldTargetProbe.isDebugBeamPage(url,dashboard:WandReceiverDashboard.url),
+                  let source = message.frameInfo.request.url,
+                  WandHoldTargetProbe.isDebugBeamPage(source,dashboard:WandReceiverDashboard.url)
+            else { return replyHandler(nil,"Open the local Debug View to try a trail.") }
+            guard page.animationsEnabled else { return replyHandler(nil,"Turn on Power Mode to try a trail.") }
+            guard page.canProbe, let window = page.window, window.isKeyWindow, window.isVisible,
+                  !window.isMiniaturized, window.attachedSheet == nil, window.contentView === page
+            else { return replyHandler(nil,"Return to the Debug window and try again when it’s ready.") }
             let preview = WandTrailTester(frame:page.bounds)
             preview.boundsChanged = page.previewChanged
             page.sampler = preview
@@ -420,6 +426,7 @@ final class WandDiagnosticsView: NSView, WKNavigationDelegate, WKDownloadDelegat
             }
             page.addSubview(preview)
             window.makeFirstResponder(preview)
+            replyHandler("opened",nil)
         }
     }
     override func viewWillMove(toWindow newWindow: NSWindow?) {
@@ -445,7 +452,7 @@ final class WandDiagnosticsView: NSView, WKNavigationDelegate, WKDownloadDelegat
         let configuration = WKWebViewConfiguration()
         configuration.websiteDataStore = .nonPersistent()
         let trigger = SamplerButton()
-        configuration.userContentController.add(trigger,name:"tryTrail")
+        configuration.userContentController.addScriptMessageHandler(trigger, contentWorld: .page, name: "tryTrail")
         browser = WKWebView(frame: .zero, configuration: configuration)
         super.init(frame: .zero)
         trigger.owner = self

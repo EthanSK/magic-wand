@@ -99,6 +99,12 @@ export const stories = {
     ['Open Agent Flow and let it start.', 'point', 'aim'],
     ['Press again to start recording.', 'bottom-right', 'aim'],
   ],
+  'app-gestures': [
+    ['In Codex, hold the mouse and left buttons.', 'bottom-left', 'hud'],
+    ['Move to one side.', 'swipe', 'hud'],
+    ['Come back to cycle speed.', 'swipe', 'hud'],
+    ['Let go of either button to stop.', 'release', 'hud'],
+  ],
   'debug-shortcut': [
     ['Leave the middle button up.', 'rest', 'debug'],
     ['Press the left and right buttons together.', 'bottom-left', 'debug'],
@@ -146,6 +152,12 @@ export const stories = {
     ['With animations on, a trail follows.', 'slow', 'hud'],
     ['Turn off Power Mode in Settings.', 'rest', 'hud'],
     ['The pointer still moves.', 'point', 'hud'],
+  ],
+  'hud-backgrounds': [
+    ['Open the Home HUD.', 'bottom-left', 'hud'],
+    ['Off keeps the plain colours.', 'point', 'hud'],
+    ['On adds a picture behind each label.', 'slow', 'hud'],
+    ['The ivy has its own switch.', 'rest', 'hud'],
   ],
   'calm-hud': [
     ['Open the Home HUD.', 'bottom-left', 'hud'],

@@ -345,9 +345,16 @@ summary:hover { color:var(--accent) }
 .more-flags>summary,.pinned-flags>summary,details.panel>summary { padding:13px 17px }
 #more-count { padding:2px 8px; color:var(--sub); background:#242c3d; border-radius:7px; font:12px/1.5 var(--mono) }
 .more-flags[open],details.panel[open] { padding-bottom:var(--pad) }
-.section-actions #try-trail { margin-right:auto; color:var(--text); background:#17314b; border-color:#35587f }
+.section-actions #try-trail { margin-right:auto; color:var(--ink); background:#17314b; border-color:#35587f }
 .section-actions #try-trail:before { border:none; content:""; width:18px; height:10px; transform:skewX(-26deg); border-radius:50%; background:linear-gradient(110deg,#72dfff,#adb5ff,#41e5a4); clip-path:polygon(0 60%,35% 0,60% 62%,100% 18%,57% 100%,34% 42%) }
 #trail-location { color:var(--sub); margin:0 0 14px }
+#trail-lab { display:grid; gap:12px; width:min(100%,570px); margin:0 0 var(--gap) }
+#trail-lab p { color:var(--sub); font-size:13px }
+#trail-lab .trial-row { display:flex; gap:10px; align-items:center }
+#trail-lab .trial-row button { flex:none; min-width:74px }
+#trail-choice { flex:1; padding:7px 9px; border:1px solid #3f596d; border-radius:8px; background:var(--well); color:var(--ink); font:inherit }
+#trail-pad { height:auto; background:#070c13 }
+#trail-position { flex:1; height:28px; padding:0; background:none; border:none; cursor:pointer }
 .section-actions { display:flex; flex-wrap:wrap; justify-content:flex-end; gap:7px; margin:8px 0 12px }
 .section-actions button { color:var(--sub); background:transparent }
 .pinned-flags { margin-top:var(--gap) }
@@ -988,8 +995,9 @@ button.contradiction-badge:is(:hover,:focus-visible,[data-pinned]) {outline:2px 
   :root:has(#wand-current:not([hidden])) #zone-nav { top:96px }
 }
 
-.section-actions #wand-power { color:var(--text); font-weight:650; background:#232c37; border-color:#51606d }
-.section-actions #wand-power[aria-pressed=true] { background:#163539; border-color:#478c81 }
+#trail-state { color:var(--sub); margin:-4px 0 12px; font-size:13px }
+.section-actions #wand-power,.section-actions #wand-trail,.section-actions #wand-backgrounds { color:var(--text); font-weight:650; background:#232c37; border-color:#51606d }
+.section-actions #wand-power[aria-pressed=true],.section-actions #wand-trail[data-active=true],.section-actions #wand-backgrounds[aria-pressed=true] { background:#163539; border-color:#478c81 }
 .section-actions #wand-power:before { content:none }
 /* A still Debug page continues to report real inputs and status. */
 html[data-wand-still] *,html[data-wand-still] *::before,html[data-wand-still] *::after {

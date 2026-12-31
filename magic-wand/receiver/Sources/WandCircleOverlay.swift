@@ -1724,7 +1724,8 @@ final class WandPointerTrail {
                 // Never push a pointer event or wait for a picture on this path.
                 // V10 was fire only. Latest paints the other skies on the
                 // same GPU worker without changing how a cast starts.
-                let cinematic = !levels.openSky && levels.cinematicSpells && (levels.elementScroll || frame.sky?.mode == .fire)
+                let illustrated = levels.modeCasting && frame.sky?.mode == .nature
+                let cinematic = !levels.usesParticles(hud:frame.sky?.mode == .nature || (frame.sky == nil && menu)) && levels.cinematicSpells && (levels.elementScroll || frame.sky?.mode == .fire)
                 if cinematic && levels.wildCasting { cosmos.prepare() }
                 if cinematic, let sky=frame.sky {
                     let c=sky.canvas, m=c.fit
@@ -1735,14 +1736,14 @@ final class WandPointerTrail {
                         time: Float(c.time), seed: seed, turn: Float(c.direction),
                         thread: c.thread.first ?? .zero, size:Int(min(512,max(width,height)*3)),
                         world:c.book?.uniforms ?? .zero,history:c.book?.history ?? .zero,
-                        element:sky.mode == .nature ? 2 : (sky.mode == .electricity ? 1 : 0),
-                        living:levels.living && sky.mode == .fire, intensity:Float(c.intensity),
+                        element:illustrated ? 0 : sky.mode == .nature ? 2 : (sky.mode == .electricity ? 1 : 0),
+                        living:levels.living && (sky.mode == .fire || illustrated), intensity:Float(c.intensity),
                         page:levels.changingWorlds ? c.book?.index : nil, wildlife:levels.wildlife),
                         cast:c.seed, at:now)
                     // The new skies own the whole portal. While Metal loads or if
                     // unavailable, the moving trail itself still carries the charge.
                     frame.litStorm = levels.changingWorlds || (levels.wildCasting && sky.mode == .electricity && !cosmos.failed)
-                    if levels.living, sky.mode == .fire, frame.photo != nil {
+                    if levels.living, sky.mode == .fire || illustrated, frame.photo != nil {
                         // Metal now owns the space beyond the white room. Only
                         // retire the earlier drawing when a real frame arrived.
                         let lap = c.book?.openingLap ?? c.progress.truncatingRemainder(dividingBy:24)
@@ -4038,10 +4039,25 @@ fileprivate final class WandPaintedLight {
             if touching && !pad && !desktop && previousMode == (self.hud ? .nature : now ? .fire : .electricity) {
                 coast(lift: true)
             }
+            if mix.modeCasting {
+                let same = previousMode == (self.hud ? .nature : now ? .fire : .electricity)
+                // During recording the Mac flame starts following the cursor as soon
+                // as the thumb lifts. Only actual Mac movement changes the painter.
+                if same && !self.hud && touching && !pad && !dragging && !macFlame {
+                    stroke.interrupt(at: ProcessInfo.processInfo.systemUptime)
+                } else if !same || stroke.grip == nil || desktop {
+                    stroke = SpellStroke()
+                }
+            }
             momentum = nil
-            endCircuits()
             scatter = Scatter()
-            journey?.resumable = false
+            if stroke.grip != nil {
+                pen = nil; castTravel = 0
+                journey?.quiet = 0
+            } else {
+                endCircuits()
+                journey?.resumable = false
+            }
             journey?.running = false
         }
         // The recording palette is independent of emission. A held mic
@@ -4055,7 +4071,10 @@ fileprivate final class WandPaintedLight {
             if pad || !now { flare = 0 } else if touching && !mix.touchFlame { flare = 1 }
             if !now || pad != touching { flick = nil }
             // Letting go also ends a spell, so nothing goes on charging without a hand on it.
-            if touching, !pad, (spell > 0 || elemental) { journey?.resumable = false; dispel() }
+            if touching, !pad, (spell > 0 || elemental) {
+                if stroke.grip == nil { journey?.resumable = false }
+                dispel()
+            }
             if mix.prominences && recording && !now {
                 motes.removeAll { $0.kind == .prominence }
                 archGap = 0
@@ -4089,7 +4108,28 @@ fileprivate final class WandPaintedLight {
 
     func move(_ p: CGPoint, strength: CGFloat, broke: Bool, dragging now: Bool) {
         hearth = p; stir = max(stir, strength)
-        if freestyle && (broke || now) {
+        if mix.modeCasting && freestyle && !previewOnly {
+            if stroke.grip != nil && (macFlame || !touching) {
+                // The first sample of a stationary recording cursor can be a
+                // zero-strength break. Never paint across the change of owner.
+                if !now, strength == 0, let point = stroke.last?.p,
+                   hypot(p.x-point.x,p.y-point.y) <= 3 { return }
+                stroke = SpellStroke()
+                journey?.resumable = false
+            }
+            if now {
+                stroke = SpellStroke()
+            } else if strength > 0 || broke {
+                let wasLit=stroke.lit
+                stroke.push(p,at:ProcessInfo.processInfo.systemUptime,broke:broke)
+                if wasLit && !stroke.lit { journey = nil; endCircuits() }
+                if nature && !stroke.lit && !broke {
+                    circuit(p, step:0)
+                    if (circuitLap?.count ?? 0) >= 2 { stroke.lit = true }
+                }
+            }
+        }
+        if freestyle && (broke || now) && stroke.grip == nil {
             scatter = Scatter()
             endCircuits()
             momentum = nil
@@ -4101,7 +4141,7 @@ fileprivate final class WandPaintedLight {
         if spell > 0, beads.isEmpty, runes.isEmpty { dispel() }
         guard strength > 0, !broke, let from = pen else {
             // A pause, a recentre or careful aiming lifts the brush. The paint stays.
-            if broke, let old = pen, let sky = journey,
+            if broke, stroke.grip == nil, let old = pen, let sky = journey,
                hypot(old.x-p.x,old.y-p.y) > max(90,max(sky.fit.xx,sky.fit.yy)*2) { journey = nil }
             energy = broke ? 0 : max(0, strength)
             pen = broke || strength > 0 ? p : nil
@@ -4127,8 +4167,10 @@ fileprivate final class WandPaintedLight {
             if stories {
                 castTravel += step
                 if freestyle && !now && zeal > 0 {
-                    if mix.roaming { scatter.steer(p, step:step, allowRough:mix.expandedOrbit) }
-                    else { scatter.add(p, step:step) }
+                    if !mix.modeCasting {
+                        if mix.roaming { scatter.steer(p, step:step, allowRough:mix.expandedOrbit) }
+                        else { scatter.add(p, step:step) }
+                    }
                     if mix.loopCasting && !previewOnly {
                         if !mix.roaming { circuit(p, step: step) }
                         rememberVelocity(p, along: chord, step: step)
@@ -4768,6 +4810,199 @@ fileprivate final class WandPaintedLight {
         }
     }
     var previewOnly = false
+    // Ethan casts in the air at very different scales. Keep the gesture on
+    // the painting lane, independent of how many beads survive the brush.
+    // No input is held back, added to the trail or sent to the screenshot tool.
+    private struct SpellStroke {
+        struct Mark { let p: CGPoint, t: Double; var start = false }
+        var marks: [Mark] = []
+        var fit: Footprint?
+        var last: Mark?
+        // Ethan sometimes loses thumb contact while shaking. This belongs
+        // only to the paint. A lift still ends the real input immediately.
+        struct Grip {
+            let lift: Double
+            var first: Double?
+            var segment: CGVector?
+            var travel: CGFloat = 0
+            var bend: CGFloat = 0
+            func expired(_ t: Double) -> Bool {
+                if let first { return t-first > 0.18 }
+                return t-lift > 0.36
+            }
+        }
+        var grip: Grip?
+        var fresh = 0.0, active = 0.0
+        var lit = false
+        var checked = -Double.infinity
+        var chord: CGFloat = 4
+        var sampled = false
+        var direction: CGFloat = 1
+
+        mutating func interrupt(at t: Double) {
+            // A second missed contact before a turn is confirmed must
+            // neither join the fragments nor extend the original deadline.
+            if let pending = grip {
+                grip = Grip(lift:pending.lift)
+                return
+            }
+            guard let last, t-last.t <= 0.12, active >= 0.18 else { self = Self(); return }
+            grip = Grip(lift:t)
+            fresh = 0; sampled = false
+        }
+
+        // Require new turning motion. Resting a thumb or pointing along
+        // one line must not restart a chapter. Never interpolate the gap.
+        mutating func regrip(_ p: CGPoint, at t: Double, broke: Bool) {
+            guard var hold = grip, let prior = last else { return }
+            let dx=p.x-prior.p.x, dy=p.y-prior.p.y, d=hypot(dx,dy)
+            let anchor = hold.first == nil
+            let radius = min(185,max(36,1.6*(fit?.major ?? 0)))
+            guard !hold.expired(t), t >= prior.t, d <= radius, anchor || !broke else {
+                self = Self()
+                push(p,at:t,broke:true)
+                return
+            }
+            if anchor {
+                hold.first=t
+            } else {
+                guard t-prior.t >= 0.012, d >= min(7,chord) else { return }
+                let segment = CGVector(dx:dx/d,dy:dy/d)
+                if let old = hold.segment {
+                    hold.bend += abs(atan2(old.dx*segment.dy-old.dy*segment.dx,
+                                            old.dx*segment.dx+old.dy*segment.dy))
+                }
+                hold.segment=segment
+                hold.travel+=d
+            }
+            let mark = Mark(p:p,t:t,start:anchor)
+            if marks.count >= 144 { marks.removeFirst() }
+            marks.append(mark); last=mark
+            if hold.travel >= min(26,max(9,radius*0.12)), hold.bend >= 0.46 {
+                grip = nil
+                sampled = true
+            } else { grip = hold }
+        }
+
+        mutating func push(_ p: CGPoint, at t: Double, broke: Bool) {
+            if grip != nil { regrip(p,at:t,broke:broke); return }
+            if p == last?.p && !broke { return }
+            defer { last = Mark(p:p,t:t) }
+            guard let prior = last else { marks.append(Mark(p:p,t:t)); return }
+            let dt = t - prior.t
+            let step = hypot(p.x-prior.p.x,p.y-prior.p.y)
+            // Ignore a small pause at a display edge. Skipping back
+            // across a gap or pointing from target to target earns nothing.
+            let quiet = t - (marks.last?.t ?? t)
+            let clipped = (p.x == prior.p.x || p.y == prior.p.y) && step < 55
+            let leap = step > 125 && step > max(1,fit?.major ?? 100)*1.65
+            if dt < 0 || (dt > 0.25 && !(clipped && dt < 0.32)) || step > 380 ||
+                (quiet > 0.25 && dt < 0.1) || (leap && !lit && marks.count >= 16) ||
+                (broke && (dt < 0.14 || step > 55)) {
+                self = Self()
+                marks.append(Mark(p:p,t:t))
+                return
+            }
+            if broke {
+                fresh = 0; lit = false
+                // Start a separate fragment. Never invent a turn or a
+                // connecting line across the gap.
+                if marks.count >= 144 { marks.removeFirst() }
+                marks.append(Mark(p:p,t:t,start:true))
+                checked = t
+                return
+            }
+            sampled = true
+            if let a = marks.last {
+                let span = t-a.t
+                if span < 0.012 || hypot(p.x-a.p.x,p.y-a.p.y) < chord { return }
+                let credit = min(0.085,span)
+                fresh += credit; active = min(3600,active+credit)
+            }
+            if marks.count >= 144 { marks.removeFirst() }
+            marks.append(Mark(p:p,t:t))
+        }
+
+        // Use the long and short directions of the actual stroke, including
+        // its tilt. Extrema keep an oval's diameter independent of hand speed.
+        mutating func measure(_ now: Double, lap: WandRoughLoops.Lap?, green: Bool) {
+            guard now-checked >= 0.038, marks.count >= 5 else { return }
+            checked = now
+            let extent = lap.map { min(2.35,max(0.34,$0.end-$0.start)) } ?? 1.28
+            while let head = marks.first, now-head.t > 5.8 { marks.removeFirst() }
+            let path = marks.drop(while: { now-$0.t > extent })
+            guard path.count >= 4 else { return }
+            var x: CGFloat=0, y: CGFloat=0
+            for m in path { x+=m.p.x; y+=m.p.y }
+            x/=CGFloat(path.count); y/=CGFloat(path.count)
+            var xx: CGFloat=0, xy: CGFloat=0
+            for m in path {
+                let u=m.p.x-x, v=m.p.y-y
+                xx+=u*u-v*v; xy+=2*u*v
+            }
+            let a=atan2(xy,xx)*0.5, c=cos(a), s=sin(a)
+            var loX=CGFloat.infinity, loY=loX, hiX = -loX, hiY = -loY
+            for m in path {
+                let u=m.p.x-x, v=m.p.y-y
+                let along=u*c+v*s, across=v*c-u*s
+                loX=min(loX,along); hiX=max(hiX,along)
+                loY=min(loY,across); hiY=max(hiY,across)
+            }
+            let w=hiX-loX, h=hiY-loY, dx=(hiX+loX)*0.5, dy=(hiY+loY)*0.5
+            let shape=Footprint(center:CGPoint(x:x+dx*c-dy*s,y:y+dx*s+dy*c),
+                axis:CGVector(dx:c,dy:s),major:max(4,w/2),minor:max(4,h/2))
+            fit=shape
+            chord = min(24,max(3.5,min(w/14,h/7)))
+            guard !lit, !green, active >= 1.35, fresh >= 0.18,
+                  w >= 23, h >= max(12,w*0.065), marks.count >= 10 else { return }
+            if freehand(shape) { lit = true }
+        }
+
+        // A steady sweep, an oval and a figure eight are useful on their
+        // own. Look for several real bends on both sides, on a path that
+        // doesn't simply follow a rim or retrace the same two lobes.
+        private mutating func freehand(_ shape: Footprint) -> Bool {
+            var chord = CGVector.zero, bend: CGFloat = 0, total: CGFloat = 0
+            var net: CGFloat = 0, angle: CGFloat = 0, sweep: CGFloat = 0
+            var width: CGFloat = 0, length: CGFloat = 0, prior: CGFloat = 0
+            var netX: CGFloat = 0, netY: CGFloat = 0
+            var changes = 0, corners = 0, crossings = 0
+            var p=marks[0].p
+            let minimum=min(30,max(4,shape.major*0.09))
+            var rim=shape.local(p)
+            for mark in marks.dropFirst() {
+                let q=mark.p, x=q.x-p.x, y=q.y-p.y, d=hypot(x,y)
+                if mark.start {
+                    chord = .zero; bend=0; prior=0
+                    p=q; rim=shape.local(q); continue
+                }
+                guard d >= minimum else { continue }
+                width+=abs(y*shape.axis.dx-x*shape.axis.dy); length+=d
+                netX+=x; netY+=y
+                let v=shape.local(q)
+                let da=atan2(rim.x*v.y-rim.y*v.x,rim.x*v.x+rim.y*v.y)
+                angle+=da; sweep+=abs(da)
+                if rim.x*v.x < 0 && abs(rim.y)+abs(v.y) < 0.66 { crossings+=1 }
+                if chord != .zero {
+                    let turn=atan2(chord.dx*y-chord.dy*x,chord.dx*x+chord.dy*y)
+                    bend+=turn
+                    if abs(bend) >= 0.68 {
+                        if bend*prior < 0 { changes+=1 }
+                        corners+=1; total+=abs(bend); net+=bend
+                        prior=bend; bend=0
+                    }
+                }
+                rim=v; chord=CGVector(dx:x/d,dy:y/d); p=q
+            }
+            direction=prior
+            guard corners>=5, changes>=2, total>5.5, abs(net)<0.79*total,
+                  length>=max(84,shape.major*3.3), width>length*0.073,
+                  hypot(netX,netY) < 0.78*length,
+                  abs(angle)<0.76*sweep else { return false }
+            return crossings < 2 || changes > crossings+2
+        }
+    }
+    private var stroke = SpellStroke()
     private var scatter = Scatter()
     private var circuits = WandRoughLoops()
     private var circuitLap: WandRoughLoops.Lap?
@@ -4800,12 +5035,14 @@ fileprivate final class WandPaintedLight {
     private var freestyle: Bool { infinite && mix.wildCasting }
     private var scatterActive: Bool {
         guard freestyle else { return false }
+        if mix.modeCasting { return stroke.lit && stroke.grip == nil }
         if mix.roaming { return scatter.lit }
         if mix.loopCasting { return (circuitLap?.count ?? 0) >= 3 && !streaking }
         return scatter.duration >= Scatter.onset && scatter.time - scatter.sinceTurn < 0.42 && !woven && !streaking
     }
     private func scatteredFit() -> SkyFit {
-        let a = mix.loopCasting && !mix.roaming ? circuitLap?.box ?? .zero : scatter.area
+        if mix.modeCasting, let shape = stroke.fit { return SkyFit(shape) }
+        let a = mix.loopCasting && (!mix.roaming || (mix.modeCasting && nature)) ? circuitLap?.box ?? .zero : scatter.area
         let wide = a.width >= a.height
         let major = min(460, max(mix.loopCasting ? 14 : 62, max(a.width,a.height) * 0.54))
         let minor = min(major, max(major*(mix.loopCasting ? 0.18 : 0.48), min(a.width,a.height) * 0.54))
@@ -4818,7 +5055,26 @@ fileprivate final class WandPaintedLight {
         mix.changingWorlds && mix.cinematicSpells && material == .electricity ? 3.05 : 2.15
     }
     private func scatterStep(_ dt: CGFloat) {
-        if mix.roaming {
+        if mix.modeCasting {
+            let stamp = ProcessInfo.processInfo.systemUptime
+            if let grip = stroke.grip, !grip.expired(stamp) {
+                scatter.duration = 0
+                return
+            }
+            if let last = stroke.last, stroke.grip != nil || stamp - last.t > 0.32 {
+                stroke = SpellStroke()
+                endCircuits()
+            } else if stroke.sampled {
+                stroke.measure(stamp,lap:circuitLap,green:nature)
+                stroke.sampled = false
+            }
+            // Drawing attention to a word is not casting. Time spent on a
+            // straight underline or a recording oval must not power the
+            // outburst or its timer before a gesture actually qualifies.
+            scatter.duration = stroke.lit ? stroke.active : 0
+            scatter.eightTime = woven ? scatter.eightTime + dt : 0
+            if !stroke.lit { journey?.resumable = false; journey?.running = false }
+        } else if mix.roaming {
             scatter.roam(dt,moving:castTravel > 0,woven:woven,line:streaking)
             if !scatter.lit { journey?.resumable = false; journey?.running = false }
         } else {
@@ -4826,7 +5082,7 @@ fileprivate final class WandPaintedLight {
         }
         if mix.loopCasting {
             coast(lift:false)
-            if circuitLast.isFinite && ProcessInfo.processInfo.systemUptime - circuitLast > WandRoughLoops.breakInterval {
+            if !(mix.modeCasting && stroke.lit) && circuitLast.isFinite && ProcessInfo.processInfo.systemUptime - circuitLast > WandRoughLoops.breakInterval {
                 endCircuits()
             }
         }
@@ -4853,7 +5109,7 @@ fileprivate final class WandPaintedLight {
             let k = 0.52 / max(1,hypot(p.x,p.y))
             return CGPoint(x:p.x*k,y:p.y*k)
         }
-        let turn = mix.loopCasting && !mix.roaming ? circuitLap?.sign : scatter.bends.last?.turn
+        let turn = mix.modeCasting ? (nature ? circuitLap?.sign : stroke.direction) : (mix.loopCasting && !mix.roaming ? circuitLap?.sign : scatter.bends.last?.turn)
         journey = Journey(initialDirection: (turn ?? 0) < 0 ? -1 : 1,
                           fit:fit, thread:marks, seed:Int(nextSky), last:now, mode:material)
     }
@@ -4871,7 +5127,7 @@ fileprivate final class WandPaintedLight {
         if sweep == nil { sweep = Sweep(from, p); return false }
         if let strip = sweep?.turn(at: p, forgiving: mix.loopCasting) {
             if !streaking { dispel(keepSweep: true) }
-            if mix.loopCasting && circuitLap != nil { endCircuits() }
+            if mix.loopCasting && circuitLap != nil && !mix.modeCasting { endCircuits() }
             if !mix.roaming { journey = nil }
             footprint = strip; eye = strip.center; loop = strip.minor
             spell = min(9999, spell + 1); rest = 0; sense = 1
@@ -5389,6 +5645,7 @@ fileprivate final class WandPaintedLight {
 
     func click(_ p: CGPoint, kind: WandTrailElement? = nil, count: Int = 0) {
         hearth = p
+        if stroke.grip != nil { stroke = SpellStroke(); endCircuits() }
         guard elemental else {
             burst(p, power: 0.6, zeal: max(0.6, Self.gain(mix.movement)), heading: between(0, Self.circle), click: true)
             return
@@ -5432,6 +5689,7 @@ fileprivate final class WandPaintedLight {
     /// moved, and then only the fronts go out. — Claude Opus 5.6
     func scroll(_ p: CGPoint, way: CGVector, strength: CGFloat, travelling: Bool = true,
                 style: WandTrailElement? = nil, rim: WandPointerTrail.CursorRim = .arrow) {
+        if mix.modeCasting { stroke = SpellStroke(); endCircuits(); journey = nil }
         let zeal = Self.gain(mix.scroll), across = CGVector(dx: -way.dy, dy: way.dx)
         guard zeal > 0 else { return }
         hearth = p
@@ -7465,7 +7723,9 @@ private extension WandPaintedLight {
             sky.progress = min(sky.goal, sky.progress + pace * interval)
             sky.threaded += ((woven ? 1 : 0) - sky.threaded) * (1-exp(-interval/0.2))
             sky.grace = woven ? 2.8 : 1.5
-            if freestyle && mix.loopCasting, let lap = circuitLap, !woven, let live = portrait(),
+            if mix.modeCasting, let shape = stroke.fit {
+                sky.fit.follow(SkyFit(shape),1-exp(-interval/0.09))
+            } else if freestyle && mix.loopCasting, let lap = circuitLap, !woven, let live = portrait(),
                lap.box.insetBy(dx: -5, dy: -5).contains(live.center) {
                 sky.fit.follow(live, 1-exp(-interval/0.085)); fitted = travel
             } else if freestyle {
@@ -7630,7 +7890,7 @@ private extension WandPaintedLight {
         let clearance = hypot(q.x,q.y) + sky.threaded
         let visibility = sky.fade * (0.48 + 0.52 * Self.ease(clearance,0.04,0.28))
         guard visibility > 0.015 else { return }
-        let realm = sky.mode == .fire ? 0 : (sky.mode == .nature ? 0x73293007 : 0x492f8725)
+        let realm = sky.mode == .fire || (mix.modeCasting && sky.mode == .nature) ? 0 : (sky.mode == .nature ? 0x73293007 : 0x492f8725)
         let book = mix.elementScroll ? WandSpellBook(sky.progress,seed:sky.seed ^ realm) : nil
         let lap = book?.openingLap ?? sky.progress.truncatingRemainder(dividingBy:24)
         let generation = book == nil ? Int(sky.progress/24) : 0
@@ -7644,12 +7904,12 @@ private extension WandPaintedLight {
         let ink = WandSpellCanvas(fit:m, minor:minor, progress:book?.lap ?? sky.progress, time:sky.elapsed,
                                   direction:direction, seed:sky.seed, thread:sky.thread, pointer:hearth,
                                   display:screen, ending:sky.ending, intensity:sky.intensity, simple:small, book:book)
-        if mix.openSky {
+        if mix.usesParticles(hud:sky.mode == .nature) {
             // Keep the user's desktop behind the trail. All displays share
             // one path simulation in desktop points; each clips its own part.
             guard mix.cinematicSpells else { return }
             let desktop = screens.reduce(CGRect.null) { $0.union($1.rect) }
-            let effect = orbitEffects.draw(ink,mode:sky.mode,desktop:desktop,expanded:mix.expandedOrbit)
+            let effect = orbitEffects.draw(ink,mode:sky.mode,desktop:desktop,fitted:mix.modeCasting,expanded:mix.expandedOrbit)
             image.sky = WandLightStreams.Sky(opacity:Float(sky.fade),mode:sky.mode,canvas:ink,effect:effect)
             return
         }

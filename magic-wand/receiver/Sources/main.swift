@@ -187,6 +187,10 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
     var flickAnchor:CGPoint?
     /// Ethan's always-available instruction panel (WandGuidePanel.swift).
     var guide:WandGuideController?,guideMenuItem:NSMenuItem?
+    /// The one-time Power Mode card after a first setup (WandPowerIntroduction.swift).
+    /// The panel belongs to the main thread.
+    let powerIntroduction:WandPowerIntroduction
+    var powerPanel:WandPowerPanel?
     var statusItem:NSStatusItem?,connectionMenuItem:NSMenuItem?,flickMenuItem:NSMenuItem?,rotationMenuItem:NSMenuItem?
     var menuTitle=WandConnectionMenuTitle()
 
@@ -392,6 +396,9 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         // Opening the app while logging is paused must not write another pause.
         batteryHistory = WandBatteryHistory(directory: support,
             enabled: options.read()[WandSetting.batteryHistory.rawValue] as? Bool ?? WandSetting.batteryHistory.defaultFlag)
+        // Look for an earlier setup before this launch can connect and leave its own files.
+        powerIntroduction = WandPowerIntroduction(in: support,
+            hasChoice: options.read()[WandSetting.wandAnimations.rawValue] != nil)
         commands = (try? JSONDecoder().decode([String].self, from: Data(contentsOf: Bundle.main.url(forResource: "wand-commands", withExtension: "json")!))) ?? []
         super.init()
         startPointerObservation()
@@ -485,6 +492,15 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         }
         recording.start()
         controls.observeHUDApplication()
+        // Ethan's Current app gestures need both physical buttons. The HUD
+        // itself continues on one. Dedicated and virtual HUD keys never opt in.
+        controls.physicalGestureRun = { [weak self] in
+            guard let self, self.isSense, self.ready, !self.restoring, !self.actionPause.paused,
+                  self.hudSession, self.hudButtonHeld, !self.buttonCheck.active, self.handwriting == nil,
+                  !self.screenshot.ownsPointer, self.selectedReviewMode == nil,
+                  self.debugControlFlags[.appGestures] == true else { return nil }
+            return self.senseRoleRouter.gestureRun
+        }
         controls.onHUDLight = { [weak self] phase in self?.senseVirtual?.hudLight(phase) }
         controls.onHUDAction = { (WandPointerEffects.sink as? WandPointerTrail)?.hudAction() }
         // Only an actual foreground change triggers the puff. Don't poll
@@ -658,7 +674,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         let oldActivity=debugControlFlags[.activityPulses]
         let oldCircle=debugControlFlags[.circleScreenshot]
         for setting:WandSetting in [.swapBottomKeys,.verticalInversion,.touchRecenter,.touchLight,.layeredRecording,.hudRightClick,
-            .screenshotTripleClick,.nativeScrollCurve,.scrollDirectionLock,.smoothPageScroll,.finePageScroll,.circleScreenshot,.movableHUD, .writingScreenshots, .smoothHUDSelection, .nearestHUDSelection, .wandAnimations, .calmHUDScenes, .debugShortcut, .heldShortcuts, .landingAim, .outerLevels, .cinematicSpells, .bedtimeTrail, .recordingPreview, .agentFlowCircling, .calibrationNotice, .spellStats, .natureTrail, .trailTransitions, .writingDoubleClickExit, .writingHistory, .localInkReader, .recordingLevel, .speechUnavailable, .freeAimCorrections, .slowAimRecovery, .customHUDAim, .keepFollowUpsOpen, .activityPulses, .updateRoom, .betterDoubleTap, .relativeScrollBrake, .clickAtPress, .pointerTrail, .hudColours,.parkedHUDTouch,.pointerDuringHUD,.sustainedScroll,.fractionalPointer,.longGapProtection,.buttonJoltGuard,.dropJoltGuard,.resumeHUDSelection] {
+            .screenshotTripleClick,.nativeScrollCurve,.scrollDirectionLock,.smoothPageScroll,.finePageScroll,.circleScreenshot,.movableHUD, .writingScreenshots, .smoothHUDSelection, .nearestHUDSelection, .wandAnimations, .hudBackgrounds, .calmHUDScenes, .debugShortcut, .appGestures, .heldShortcuts, .landingAim, .outerLevels, .cinematicSpells, .bedtimeTrail, .recordingPreview, .agentFlowCircling, .calibrationNotice, .spellStats, .natureTrail, .trailTransitions, .writingDoubleClickExit, .writingHistory, .localInkReader, .recordingLevel, .speechUnavailable, .freeAimCorrections, .slowAimRecovery, .customHUDAim, .keepFollowUpsOpen, .activityPulses, .updateRoom, .betterDoubleTap, .relativeScrollBrake, .clickAtPress, .pointerTrail, .hudColours,.parkedHUDTouch,.pointerDuringHUD,.sustainedScroll,.fractionalPointer,.longGapProtection,.buttonJoltGuard,.dropJoltGuard,.resumeHUDSelection] {
             debugControlFlags[setting]=settings.sessionFlag(setting,otherwise:saved[setting.rawValue] as? Bool ?? setting.defaultFlag)
         }
         if oldMotion != debugControlFlags[.wandAnimations] {
@@ -686,6 +702,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         pointerInputPolicy.hasVerticalInversion=debugControlFlags[.verticalInversion] == true
         hasTouchRecenter=debugControlFlags[.touchRecenter] == true
         hasBetterDoubleTap=debugControlFlags[.betterDoubleTap] == true
+        touchRecenter.ignoreMovingTouches = hasBetterDoubleTap && settings.sessionNumber(.touchTapVersion,otherwise:0) != 1
         // Read only from this Receiver session. Always write zero on
         // reset as well as startup, even for a switch that is currently off.
         // Switching a flag never chooses a historical implementation.
@@ -738,6 +755,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         hasNativeTripleClick=settings.sessionFlag(.nativeTripleClick,otherwise:WandSetting.nativeTripleClick.defaultFlag)
         debugControlFlags[.nativeTripleClick]=hasNativeTripleClick
         nativeClicks.onPadDoubleClick=settings.sessionFlag(.onPadDoubleClick,otherwise:WandSetting.onPadDoubleClick.defaultFlag)
+        nativeClicks.guardPressJolt=settings.sessionNumber(.padClickVersion,otherwise:0) != 1
         debugControlFlags[.onPadDoubleClick]=nativeClicks.onPadDoubleClick
         hasPadFreeDoubleClick=settings.sessionFlag(.padFreeDoubleClick,otherwise:WandSetting.padFreeDoubleClick.defaultFlag)
         debugControlFlags[.padFreeDoubleClick]=hasPadFreeDoubleClick
@@ -1031,6 +1049,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
                                 smooth: isSense && debugControlFlags[.smoothHUDSelection] == true,
                                 nearestOnReach: !isSense || debugControlFlags[.nearestHUDSelection] == true,
                                 animations: animationsEnabled,
+                                backgrounds: isSense && debugControlFlags[.hudBackgrounds] == true,
                                 calmScenes: isSense && debugControlFlags[.calmHUDScenes] == true,
                                 natureTrail: enabled && trailMix.hud > 0 && debugControlFlags[.natureTrail] == true && (preview == 0 || preview >= 10))
         let selected: WandPointerTrail? = shows ? (preview == 1 ? singleTrail : preview == 2 ? travellingTrail : preview == 3 ? anchoredTrail : preview == 4 ? figureTrail : preview == 5 ? lapTrail : preview == 6 ? trail : preview == 7 ? elementTrail : preview == 8 ? selectionTrail : preview == 9 ? previousStoryTrail : storyTrail) : nil
@@ -1127,6 +1146,8 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
             "hasDoubleClickHoldScroll":pointerInputPolicy.hasNativeMouseDrag && !hasContextualMouseHold,
             "hasContextualMouseHold":hasContextualMouseHold,
             "inputExecution":["dedicated":WandInputLane.shared.isActive]]
+        value["supportsAppGestures"] = controls.supportsAppGestures
+        value["supportsHUDBackgrounds"] = controls.supportsHUDBackgrounds
         value["supportsCalmHUDScenes"] = controls.supportsCalmHUDScenes
         value["hudPicturesEnabled"] = controls.hudPicturesEnabled
         if let bedtimeLevel { value["bedtimeTrailPercent"] = Int((bedtimeLevel * 100).rounded()) }
@@ -1184,6 +1205,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         // implemented by GPT-6.1 Sol. Keep settings actions on their native owner.
         diagnosticOutput.publish(value)
         settings.stateMayHaveChanged() // The Settings window refreshes on a later main turn.
+        offerPowerIntroduction()
     }
     /// The Puck's own CR2032 voltage estimate, using the existing connection.
     /// Querying built-in functions adds no firmware helper or second BLE owner.
@@ -3296,7 +3318,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
     func postPointerMove(dx:Int,dy:Int,from point:CGPoint)->CGPoint {
         guard !actionPause.paused else{return point}
         guard let delta=pointerInputPolicy.delta(x:dx,y:dy,at:ProcessInfo.processInfo.systemUptime) else{return point}
-        let dx=delta.x,dy=delta.y
+        var dx=delta.x,dy=delta.y
         guard !recordingPointerPaused || screenshot.ownsPointer else{return point}
         // Older non-touch devices retain their existing HUD ownership.
         guard pointerInputPolicy.permitsPointer(hudOpen:hudSession, operating:hudButtonHeld || hudEntryPress || pointerInHUD, allowHeldPointer:hasPointerDuringHUD) else{return point}
@@ -3305,11 +3327,16 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
             WandInputTiming.shared.droppedJolt()
             return point
         }
-        // Commit before any optional coalescing. Even one accepted pixel or a
-        // prompt reversal is a real drag, with the down at the original point.
+        // Decide after aim filtering and before coalescing. Post the down
+        // at the press point before the drag, including all held travel.
         if nativeClicks.pending != nil {
-            guard dx != 0 || dy != 0, commitPadPress(releasing:false,at:point) else{return point}
+            guard dx != 0 || dy != 0,
+                  let travel=nativeClicks.padTravel(dx:dx,dy:dy,at:ProcessInfo.processInfo.systemUptime),
+                  commitPadPress(releasing:false,at:point) else{return point}
+            dx=travel.dx;dy=travel.dy
         }
+        // After ordinary aim and jolt checks, before coalescing or clipping.
+        touchRecenter.acceptedTravel(dx:dx,dy:dy)
         let delivery=catchUpPointerMove(dx:dx,dy:dy,from:point)
         if delivery.handled {return delivery.point}
         let point=delivery.point

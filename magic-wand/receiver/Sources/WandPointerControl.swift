@@ -2186,6 +2186,18 @@ enum WandClickGate {
 /// their pointer recenter belongs to the touch pad instead.
 final class WandRecenterGesture {
     private var pressedAt:Double?,lastRelease:Double?,second=false
+    // Ethan lifts and regrips to carry the pointer across screens. Count
+    // accepted travel, even backtracking or pushing against a display edge.
+    // This instance belongs to the pad. Never filter or delay movement.
+    var ignoreMovingTouches=false {
+        didSet { if oldValue != ignoreMovingTouches { cancel() } }
+    }
+    private var travel=0.0
+    func acceptedTravel(dx:Int,dy:Int) {
+        guard ignoreMovingTouches, pressedAt != nil else { return }
+        travel += hypot(Double(dx),Double(dy))
+        if travel > 4 { cancel() }
+    }
     /// Ethan's "double click with the second one held" is a deliberate drag.
     /// A short second release still belongs to the existing recenter gesture.
     var isSecondPress:Bool {pressedAt != nil && second}
@@ -2216,6 +2228,7 @@ final class WandRecenterGesture {
         guard eligible else{cancel();return false}
         if down {
             guard pressedAt==nil else{return false}
+            travel=0
             second=awaitingSecondPress(at:now)
             pressedAt=now;return false
         }
@@ -2283,12 +2296,34 @@ struct WandNativeClicks {
         let point:CGPoint
         let time:Double
         var deadline:Double {time + WandTripleClick.tapSeconds}
+        // Accepted screen travel not yet posted. It lives and dies with
+        // this one unposted press, so no later press can inherit it.
+        fileprivate var joltX=0,joltY=0
     }
     var onPadDoubleClick=false {
         didSet {if oldValue != onPadDoubleClick {cancel()}}
     }
     private var touchedEdge=false
     private(set) var pending:PadPress?
+
+    // Ethan: a small jolt on click two can select just a letter. Measure
+    // displacement from the press, not path length. A dip and return cancel,
+    // consistent steps add up, and an intentional curve can leave in any
+    // direction. Never undo a drag once it has started.
+    static let pressJoltPoints=3.0
+    var guardPressJolt=false {
+        didSet {if oldValue != guardPressJolt {pending?.joltX=0;pending?.joltY=0}}
+    }
+    // A quick release or the existing deadline settles a held jolt as a
+    // stationary press. Count every new step after the deadline, even if the
+    // hold timer runs late. V1 always accepts the first step.
+    mutating func padTravel(dx:Int,dy:Int,at now:Double)->(dx:Int,dy:Int)? {
+        guard guardPressJolt,var held=pending,now<held.deadline else{return (dx,dy)}
+        held.joltX+=dx;held.joltY+=dy
+        pending=held
+        guard hypot(Double(held.joltX),Double(held.joltY))>Self.pressJoltPoints else{return nil}
+        return (held.joltX,held.joltY)
+    }
 
     // A cancelled press keeps its unposted marker until the matching logical
     // up. A disconnect or shortcut must never invent either half of a click.

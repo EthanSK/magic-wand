@@ -31,6 +31,7 @@ final class Harness {
  // The passive click test is off. Any attempt to show its feedback is a failure.
  struct Feedback {func showClickAim(_ text:String){preconditionFailure("Unexpected click feedback")}}
  let aimFeedback=Feedback()
+ let touchRecenter=WandRecenterGesture()
  var nativeClicks=WandNativeClicks()
  static var events:[Posted]=[],counts:[Int64]=[]
  static var testsCounts=false, failNextButton=false
@@ -60,6 +61,23 @@ final class Harness {
 }
 func p(_ x:Double,_ y:Double=100)->CGPoint {CGPoint(x:x,y:y)}
 // Real default-off path: immediate, separate moves; no timer or future endpoint.
+// A regrip must leave both the arrival point and the event sequence intact.
+for leg in [0,1] {
+ let hand=Harness()
+ hand.hasPointerOutputInterpolation=false
+ hand.touchRecenter.ignoreMovingTouches=true
+ Harness.events=[]
+ for phase in [0,1] {
+  let t=Double(phase)*0.15
+  precondition(!hand.touchRecenter.edge(down:true,now:t,touchOnly:true))
+  if phase==leg {
+   let to=hand.postPointerMove(dx:3,dy:0,from:p(100))
+   _=hand.postPointerMove(dx:-3,dy:0,from:to)
+  }
+  precondition(!hand.touchRecenter.edge(down:false,now:t+0.1,touchOnly:true))
+ }
+ precondition(Harness.events.map{$0.to} == [p(103),p(100)])
+}
 let off=Harness();off.hasPointerOutputInterpolation=false;Harness.events=[]
 _=off.postPointerMove(dx:5,dy:0,from:p(100));_=off.postPointerMove(dx:-3,dy:0,from:p(105))
 precondition(Harness.events.map{$0.to} == [p(105),p(102)] && off.pointerInterpolationTimer == nil)
@@ -275,28 +293,28 @@ sequence.pointerInputPolicy.hasNativeMouseDrag=true
 sequence.hasContextualMouseHold=true
 sequence.hasPointerOutputInterpolation=false
 sequence.pointerOrigin=WandPointerOrigin()
-func second(_ gap:Double=0.1,on:Bool=true,contact:Bool=true,lifted:Bool=false) -> Double {
+func second(_ gap:Double=0.1,on:Bool=true,contact:Bool=true,lifted:Bool=false,base:Double=1) -> Double {
  sequence.heldScroll.reset()
  sequence.nativeClicks.onPadDoubleClick=on
  sequence.nativeClicks.cancel()
  Harness.events=[];Harness.counts=[];witness.counts=[]
- sequence.nativeClicks.beginEdge(down:true,now:1,travel:0,padLifted:lifted,padTouched:contact)
+ sequence.nativeClicks.beginEdge(down:true,now:base,travel:0,padLifted:lifted,padTouched:contact)
  sequence.nativeClicks.endEdge()
- sequence.nativeClicks.beginEdge(down:false,now:1.085,travel:0,padLifted:lifted,padTouched:contact)
+ sequence.nativeClicks.beginEdge(down:false,now:base+0.085,travel:0,padLifted:lifted,padTouched:contact)
  sequence.transition(to:1,at:p(100),op1Tap:true)
  sequence.transition(to:0,at:p(100),op1Tap:true)
  sequence.nativeClicks.endEdge()
  precondition(Harness.counts==[1,1])
- let at=1.085+gap
+ let at=base+0.085+gap
  sequence.heldScroll.begin(now:at,hasNativeMouseDrag:true)
  sequence.nativeClicks.beginEdge(down:true,now:at,travel:0,padLifted:lifted,padTouched:contact)
  sequence.transition(to:1,at:p(100))
  sequence.nativeClicks.endEdge()
  return at
 }
-func up(_ end:Double,at x:Double=100,travel:Double=0) {
+func up(_ end:Double,at x:Double=100,y:Double=100,travel:Double=0) {
  sequence.nativeClicks.beginEdge(down:false,now:end,travel:travel,padTouched:true)
- sequence.transition(to:0,at:p(x))
+ sequence.transition(to:0,at:p(x,y))
  sequence.nativeClicks.endEdge()
  precondition(sequence.buttons==0 && sequence.nativeClicks.pending == nil)
 }
@@ -367,6 +385,139 @@ let failed=second()
 Harness.failNextButton=true
 up(failed+0.070)
 precondition(Harness.counts==[1,1])
+
+// Ethan's hand jolts on the second click. With guardPressJolt on, a small net
+// step on the unposted press posts nothing, so a quick release is still the
+// double click. Synthetic edges only: a press dated ahead of the real clock
+// is always inside its tap window, and one dated at 1 is always past it.
+precondition(!sequence.nativeClicks.guardPressJolt,"a bare recogniser waits for its settings")
+let ahead=ProcessInfo.processInfo.systemUptime+100
+func guarded(_ base:Double=ahead,contact:Bool=true,lifted:Bool=false) -> Double {
+ sequence.nativeClicks.guardPressJolt=true
+ sequence.pointerOrigin=WandPointerOrigin()
+ return second(contact:contact,lifted:lifted,base:base)
+}
+func kinds() -> [String] {Harness.events.map{$0.kind}}
+// A dip, a sideways nudge and the kick back. Nothing moves and the run goes on to three.
+var jt=guarded()
+let travelBefore=sequence.pointerTravel
+precondition(sequence.postPointerMove(dx:0,dy:2,from:p(100))==p(100))
+precondition(sequence.postPointerMove(dx:1,dy:0,from:p(100))==p(100))
+precondition(sequence.postPointerMove(dx:0,dy:-3,from:p(100))==p(100))
+precondition(kinds()==["down","up"] && sequence.nativeClicks.pending != nil && sequence.pointerTravel==travelBefore)
+up(jt+0.09)
+precondition(Harness.counts==[1,1,2,2] && witness.counts==[1,2] && kinds()==["down","up","down","up"])
+precondition(Harness.events.allSatisfy{$0.to==p(100)},"both clicks land on the original point")
+press(true,jt+0.19,nil,lifted:false);press(false,jt+0.275,1,true,lifted:false)
+precondition(Harness.counts==[1,1,2,2,3,3])
+// The allowance is net distance in any direction, up to and including its edge.
+for (x,y) in [(3,0),(0,-3),(-2,2)] {
+ jt=guarded()
+ precondition(sequence.postPointerMove(dx:x,dy:y,from:p(100))==p(100) && kinds()==["down","up"])
+ up(jt+0.12)
+ precondition(Harness.counts==[1,1,2,2] && witness.counts==[1,2])
+}
+// Genuine movement after a steady first click: one report beyond the
+// allowance is a drag at once, from the original point, with nothing held.
+for (x,y) in [(4,0),(-3,1),(0,-9)] {
+ jt=guarded()
+ let to=sequence.postPointerMove(dx:x,dy:y,from:p(100))
+ precondition(to==p(100+Double(x),100+Double(y)))
+ precondition(kinds()==["down","up","down","drag"] && Harness.events[2].to==p(100))
+ precondition(Harness.events[3].from==p(100) && Harness.events[3].to==to)
+ precondition(Harness.counts==[1,1,1] && witness.counts==[1,-1] && sequence.nativeClicks.pending == nil)
+ up(jt+0.15,at:100+Double(x),y:100+Double(y),travel:Double(abs(x)+abs(y)))
+ precondition(Harness.counts==[1,1,1,1])
+}
+// A deliberate drag built from single points keeps its anchor and loses
+// none of its travel. Everything after it is immediate.
+jt=guarded()
+var spot=p(100)
+let slowBefore=sequence.pointerTravel
+for step in 1...4 {
+ spot=sequence.postPointerMove(dx:1,dy:0,from:spot)
+ precondition(spot==(step<4 ? p(100):p(104)))
+}
+precondition(kinds()==["down","up","down","drag"] && Harness.events[2].to==p(100))
+precondition(Harness.events[3].from==p(100) && Harness.events[3].to==p(104))
+spot=sequence.postPointerMove(dx:1,dy:0,from:spot)
+precondition(spot==p(105) && Harness.events.count==5 && sequence.pointerTravel==slowBefore+5)
+up(jt+0.2,at:105,travel:5)
+precondition(Harness.counts==[1,1,1,1] && witness.counts==[1,-1])
+// A jolt and then a hold: the existing timer presses at the original
+// point. Held travel is discarded, never replayed into the drag.
+jt=guarded()
+precondition(sequence.postPointerMove(dx:0,dy:2,from:p(100))==p(100))
+WandRunLoop.last!.fire()
+precondition(Harness.counts==[1,1,1] && kinds()==["down","up","down"] && Harness.events[2].to==p(100))
+precondition(sequence.postPointerMove(dx:0,dy:2,from:p(100))==p(100,102))
+up(jt+0.4,y:102,travel:2)
+precondition(Harness.counts==[1,1,1,1] && witness.counts==[1,-1])
+// Same short jolt, opposite sides of the existing stationary deadline.
+for (elapsed, count) in [(0.164, Int64(2)),(0.227, Int64(1))] {
+ jt=guarded()
+ for (dx,dy) in [(1,0),(0,2),(-2,-1),(1,-1)] {
+     precondition(sequence.postPointerMove(dx:dx,dy:dy,from:p(100))==p(100))
+ }
+ up(jt+elapsed)
+ precondition(Harness.counts==[1,1,count,count] && kinds()==["down","up","down","up"])
+}
+// Exiting diagonally starts the drag. Returning to the anchor cannot
+// turn it back into a double-click.
+jt=guarded()
+precondition(sequence.postPointerMove(dx:-2,dy:-2,from:p(100))==p(100))
+precondition(sequence.postPointerMove(dx:-1,dy:0,from:p(100))==p(97,98))
+precondition(sequence.postPointerMove(dx:3,dy:2,from:p(97,98))==p(100))
+up(jt+0.12,travel:7.22)
+precondition(Harness.counts==[1,1,1,1] && kinds()==["down","up","down","drag","drag","up"])
+// The tap window is unchanged. A held jolt released at the deadline is one
+// ordinary click, and a step after the deadline counts even if the timer is late.
+jt=guarded()
+precondition(sequence.postPointerMove(dx:2,dy:0,from:p(100))==p(100))
+up(jt+0.22)
+precondition(Harness.counts==[1,1,1,1] && Harness.events.allSatisfy{$0.to==p(100)})
+jt=guarded(1)
+precondition(sequence.postPointerMove(dx:1,dy:0,from:p(100))==p(101) && kinds()==["down","up","down","drag"])
+up(jt+0.3,at:101,travel:1)
+precondition(Harness.counts==[1,1,1,1])
+// Off is the earlier rule inside the same window. Switching off during a
+// press forgets what was held instead of releasing it.
+sequence.nativeClicks.guardPressJolt=false
+sequence.pointerOrigin=WandPointerOrigin()
+jt=second(base:ahead)
+precondition(sequence.postPointerMove(dx:0,dy:1,from:p(100))==p(100,101) && Harness.counts==[1,1,1])
+up(jt+0.06,y:101,travel:1)
+precondition(Harness.counts==[1,1,1,1])
+jt=guarded()
+precondition(sequence.postPointerMove(dx:0,dy:2,from:p(100))==p(100))
+sequence.nativeClicks.guardPressJolt=false
+precondition(sequence.nativeClicks.pending != nil && Harness.counts==[1,1])
+precondition(sequence.postPointerMove(dx:1,dy:0,from:p(100))==p(101))
+up(jt+0.1,at:101,travel:1)
+precondition(Harness.counts==[1,1,1,1])
+// A cancelled press posts nothing however far it then moves, and the next
+// press starts with no travel from it.
+jt=guarded()
+precondition(sequence.postPointerMove(dx:0,dy:3,from:p(100))==p(100))
+sequence.nativeClicks.cancel()
+precondition(sequence.postPointerMove(dx:0,dy:3,from:p(100))==p(100) && sequence.postPointerMove(dx:9,dy:0,from:p(100))==p(100))
+up(jt+0.05)
+precondition(Harness.counts==[1,1] && kinds()==["down","up"])
+jt=guarded()
+precondition(sequence.postPointerMove(dx:0,dy:3,from:p(100))==p(100) && sequence.nativeClicks.pending != nil)
+up(jt+0.08)
+precondition(Harness.counts==[1,1,2,2] && witness.counts==[1,2])
+// Only an unposted on-pad press is guarded. A lifted double click or a
+// press off the pad is already down, so its first point drags as before.
+for lifted in [true,false] {
+ jt=guarded(contact:false,lifted:lifted)
+ let c:Int64=lifted ? 2:1
+ precondition(Harness.counts==[1,1,c] && sequence.nativeClicks.pending == nil)
+ precondition(sequence.postPointerMove(dx:1,dy:0,from:p(100))==p(101) && kinds().last=="drag")
+ up(jt+0.08,at:101,travel:1)
+ precondition(Harness.counts==[1,1,c,c])
+}
+sequence.nativeClicks.guardPressJolt=false
 
 WandPointerEffects.sink=nil
 print("PASS: default off, exact deltas, retargeting bound, stale discard, native click/drag, guards and cancellation")
