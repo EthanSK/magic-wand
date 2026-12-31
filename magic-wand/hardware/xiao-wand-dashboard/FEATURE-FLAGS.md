@@ -38,10 +38,12 @@ illustration. The chart and the calibration stay unchanged.
 
 **Power Mode** starts on. The first time you finish setting up a Wand, a
 small card shows the effects switch. You can also find it at the top of
-Settings and Debug. Check **Magic Trail** beside it if your trail is missing.
+Settings and Debug. If the trail is off too, use the shortcut beside Power
+Mode to show it. To hide just the pointer effects, open **Magic Trail** in
+Settings and turn off **Show trail**.
 Turning Power Mode off pauses the effects and keeps your individual choices.
 
-**HUD backgrounds** saves the same choice in Settings, the Debug window and
+**HUD backgrounds** starts off. It saves the same choice in Settings, the Debug window and
 the browser. With Agentic Mouse 557 or later, the pictures on Home work
 with Realivy mode and Magic Trail off. Use **HUD close-ups** to change the
 crop. On older builds, Realivy still controls the pictures and the ivy together.
@@ -55,9 +57,21 @@ V1 starts a drag on the first point. Off sends the second press straight away.
 open as long as you hold either button in the pair. Release both to finish.
 V3 ends the shortcut when the side button comes up.
 
-**Better double tap detection V2** ignores two quick sweeps separated by
-a lift. Keep the pointer still during both touches to centre it. V1 uses
-the earlier timing check.
+**Better double tap detection V3** lets a tap wobble up to eight points
+if it springs at least halfway back. Each touch is checked separately.
+Quick sweeps with a lift in between still move the pointer. V2 allows
+four points of total movement per touch. V1 only checks the timing.
+
+**Match the light to your speed V5** dims blue when it shares the light
+with red or green. With Agentic Mouse 560 or later, green pulses briefly
+when you move to another HUD item. Choosing an item gives a longer pulse.
+V4 keeps the earlier brightness and feedback.
+
+**Magic Trail V23** builds the blue waves more gradually. The HUD now
+uses Realivy along the path even with the border off. Change the border
+with **Realivy mode** and the moving style in **Try a trail**. Clicks,
+drags, scrolling, turns and spells still follow the mode you are using.
+V22 links the moving leaves to the border.
 
 **Magic Trail V22** follows the size and tilt of your movements. With
 Cinematic spells on Latest, circle twice in the HUD for the illustrated
@@ -135,9 +149,14 @@ V2 keeps the earlier skies. **Spell stats** includes lines and the buildup.
 
 **Try a trail** at the top of Debug View uses the native renderer in the
 Mac app. The preview can’t cast, change your settings or take a screenshot.
-In the browser, choose a trail or Random. Play or scrub through a sample
-drawn by the same Mac renderer. Open Debug in the app to draw freehand.
-Both previews need Power Mode, even if Magic Trail is off.
+Choose **Previous**, **Next** or **Random** in either view. The browser
+plays samples drawn by the Mac renderer. Open Debug in the app to draw
+freehand. Both previews need Power Mode, even if Magic Trail is off.
+
+Choose Mouse, Recording or HUD. **Set for session** tries that look with
+your pointer until you restore the saved choice or restart the Receiver.
+**Save** keeps it for that mode. The other two modes stay as they were.
+Turn on Magic Trail and select Latest to see your choice on the pointer.
 
 **Drag notifications** uses a single press and a short sideways drag.
 V5 keeps the earlier swipe that left the pointer in place.
@@ -244,10 +263,11 @@ Ease back up a little, right away or after a pause. The page keeps going
 down. Move farther back to keep slowing down. Hold still to keep that speed.
 With **Reverse gradually or quickly** on Latest, the first move back always
 slows or stops the page, even if you started slowly and flick back hard.
-Keep holding. Ease off and flick up again to scroll up. You can make small
-speed adjustments first. You don’t need to stop your hand completely.
-Once the page is much slower, a fresh flick can reverse it straight from
-fine control. V5 needs a clearer dip or a longer pause before the next flick.
+Keep holding. Before you flick again, the page must already be stopped
+or barely moving, at most four scroll lines per second. Then ease off and
+give it a fresh flick to reverse. A flick that starts above that speed can
+only slow the page or stop it. V7 allows a turn after a smaller slowdown.
+V6 takes a firmer second flick. V5 needs a clearer dip or a longer pause.
 Choose V4 to reverse in one much faster flick or with a steady return
 through a stop. V3 reverses as you approach the speed of your first stroke.
 With that option off, a firm flick up reverses this scroll. Let go to start a new one.

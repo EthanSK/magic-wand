@@ -103,7 +103,7 @@ final class WandVirtualPuck {
         activitySample = nil
         _ = api?.invokeMethod("activityLight",withArguments:[
             activityLight, version != 1, activityLight && (version == 0 || version >= 3),
-            activityLight && version == 0
+            activityLight && (version == 0 || version >= 4), activityLight && version == 0
         ])
     }
     func sampleTravel(_ travel:Double, at now:Double) {

@@ -13,6 +13,7 @@ final class FakeOwner: WandSettingsOwner {
     var settingsFacts: WandSettingsFacts
     var saved: [String] = []
     var failure: Error?
+    var trailOptions: WandUserOptions?
     var recalibrations=0
     func recalibrateDesk(at now:Double){precondition(now.isFinite);recalibrations+=1}
     var resetCalled=false
@@ -20,6 +21,12 @@ final class FakeOwner: WandSettingsOwner {
     init(_ facts: WandSettingsFacts) { settingsFacts = facts }
     func persistAndApply(_ setting: WandSetting, _ value: WandSettingValue) throws {
         if let failure { throw failure }
+        if let path = setting.trailLook, case .number(let look) = value {
+            try trailOptions?.setValue(setting.rawValue, look)
+            settingsFacts.trailMix[keyPath: path] = look
+            saved.append(setting.rawValue)
+            return
+        }
         saved.append(setting.rawValue)
         switch (setting, value) {
         case (.controlVersion, .number(let version)):
@@ -36,8 +43,8 @@ final class FakeOwner: WandSettingsOwner {
         case (.orientationCompensation, .flag(let enabled)): settingsFacts.orientationCompensation = enabled
         case (.reviewAxisGestures, .flag(let enabled)): settingsFacts.reviewAxisGestures = enabled
         case (.wandGuide, .flag(let enabled)): settingsFacts.wandGuide = enabled
-        case (.trailMix,.number(let value)): settingsFacts.trailMix=value
-        case (.trailLength,.number(let value)): settingsFacts.trailLength=value
+        case (.trailMix,.number(let value)): settingsFacts.trailMix.applyPreset(value)
+        case (.trailLength,.number(let value)): settingsFacts.trailMix.length=value
         case (.screenshotLineColor,.number(let value)): settingsFacts.screenshotLineColor=value
         case (.hudAimSensitivity,.number(let value)): settingsFacts.hudAimSensitivity=value
         case (.recordingBrightness,.number(let value)): settingsFacts.recordingBrightness=value
@@ -55,6 +62,12 @@ final class FakeOwner: WandSettingsOwner {
     }
     var trials: [String] = []
     func applyForSession(_ setting: WandSetting, _ value: WandSettingValue) throws {
+        if let path = setting.trailLook, case .number(let look) = value {
+            if let failure { throw failure }
+            settingsFacts.trailMix[keyPath: path] = look
+            trials.append(setting.rawValue)
+            return
+        }
         if setting == .sensorRate || WandSetting.previews[setting] != nil { trials.append(setting.rawValue);return }
         let savedBefore = saved
         try persistAndApply(setting, value)
@@ -331,9 +344,9 @@ precondition(mode(experimentURL) == 0o600)
 print("PASS: experiment Tap to click")
 
 // The latest compiled defaults are independent of a user's saved/session values.
-for key in [WandSetting.finePageScroll,.smoothHUDSelection,.slowAimRecovery,.nativeScrollCurve,.parkedHUDTouch,.hudColours,.resumeHUDSelection,.directScrolling,.pointerDuringHUD,.pointerFiltering,.pointerSmoothing,.pointerCatchup,.pointerPlayback,.pointerOutputInterpolation,.heldScrollSmoothing,.swapBottomKeys,.rainbowScreenshot,.screenshotCursor] {precondition(state.defaults[key.rawValue] as? Bool == false)}
+for key in [WandSetting.hudBackgrounds,.finePageScroll,.smoothHUDSelection,.slowAimRecovery,.nativeScrollCurve,.parkedHUDTouch,.hudColours,.resumeHUDSelection,.directScrolling,.pointerDuringHUD,.pointerFiltering,.pointerSmoothing,.pointerCatchup,.pointerPlayback,.pointerOutputInterpolation,.heldScrollSmoothing,.swapBottomKeys,.rainbowScreenshot,.screenshotCursor] {precondition(state.defaults[key.rawValue] as? Bool == false)}
 precondition(state.defaults[WandSetting.smoothPageScroll.rawValue] as? Bool == false)
-for key in [WandSetting.nearestHUDSelection,.wandAnimations,.hudBackgrounds,.calmHUDScenes,.earlyScroll,.movableHUD, .writingScreenshots, .heldShortcuts, .writingDoubleClickExit, .writingHistory, .localInkReader, .recordingLevel, .speechUnavailable, .freeAimCorrections, .customHUDAim, .keepFollowUpsOpen, .activityPulses, .updateRoom, .betterDoubleTap, .relativeScrollBrake, .clickAtPress, .pointerTrail, .scrollBrake,.holdingStillDetection,.scrollDirectionLock,.touchLight,.layeredRecording,.automaticCalibration,.singleHoldResize,.nativeTripleClick,.gyroRotation,.upwardAim,.headerDrag,.controlDrag,.debugBeamDrag,.elevationGain,.debugShortcut,.appGestures,.onPadDoubleClick,.padFreeDoubleClick,.touchToMove,.fractionalPointer] {precondition(state.defaults[key.rawValue] as? Bool == true)}
+for key in [WandSetting.nearestHUDSelection,.wandAnimations,.calmHUDScenes,.earlyScroll,.movableHUD, .writingScreenshots, .heldShortcuts, .writingDoubleClickExit, .writingHistory, .localInkReader, .recordingLevel, .speechUnavailable, .freeAimCorrections, .customHUDAim, .keepFollowUpsOpen, .activityPulses, .updateRoom, .betterDoubleTap, .relativeScrollBrake, .clickAtPress, .pointerTrail, .scrollBrake,.holdingStillDetection,.scrollDirectionLock,.touchLight,.layeredRecording,.automaticCalibration,.singleHoldResize,.nativeTripleClick,.gyroRotation,.upwardAim,.headerDrag,.controlDrag,.debugBeamDrag,.elevationGain,.debugShortcut,.appGestures,.onPadDoubleClick,.padFreeDoubleClick,.touchToMove,.fractionalPointer] {precondition(state.defaults[key.rawValue] as? Bool == true)}
 precondition(state.defaults["landingAim"] as? Bool == false)
 for trial in ["cinematicSpells", "natureTrail", "trailTransitions", "outerLevels"] { precondition(state.defaults[trial] as? Bool == true) }
 precondition(state.defaults["longGapProtection"] as? Bool == false)
@@ -483,7 +496,8 @@ do {
     try control.change(.natureTrail,.flag(false),scope:.session)
     try control.change(.pointerTrail,.flag(true),scope:.session)
     let prior = control.state
-    for enabled in [false,true] {
+    precondition(!control.state.flag(.hudBackgrounds))
+    for enabled in [true,false] {
         try control.change(.hudBackgrounds,.flag(enabled))
         precondition(control.state.flag(.hudBackgrounds) == enabled)
         precondition(!control.state.flag(.natureTrail) && control.state.flag(.pointerTrail))
@@ -519,6 +533,128 @@ do {
     let emptyOwner = FakeOwner(empty), offline = WandSettingsController(owner:emptyOwner)
     try offline.change(.wandAnimations,.flag(false))
     precondition(!offline.state.flag(.wandAnimations))
+}
+
+// Test the real, keyed mailbox protocol. A user's selected look can be
+// different in each mode, even while Power Mode or the trail is paused.
+do {
+    let keys: [WandSetting] = [.mouseTrailLook, .recordingTrailLook, .hudTrailLook]
+    let choices = WandTrailMix.choices
+    let ids = choices.compactMap { $0["id"] }
+    precondition(Set(ids).count == choices.count && choices.allSatisfy { $0["name"]?.isEmpty == false })
+    precondition(WandTrailMix.lookID(1) == "electricity" && WandTrailMix.lookID(2) == "fire")
+    precondition(WandTrailMix.lookID(3) == "nature" && WandTrailMix.lookID(11) == "shoal")
+    precondition(WandTrailMix.lookID(12) == "viaduct" && WandTrailMix.lookID(13) == "binary")
+    precondition(WandTrailMix.lookID(14) == "quicksilver" && WandTrailMix.lookID(15) == "eddy")
+    precondition(WandTrailMix.lookID(16) == "anemone" && WandTrailMix.lookID(17) == "bubble")
+    let file = WandUserOptions(url: folder.appendingPathComponent("looks.json"))
+    try file.set("hudBackgrounds", true) // explicit choice before the default changed
+    let owner = FakeOwner(current), control = WandSettingsController(owner:owner)
+    owner.trailOptions = file
+    owner.settingsFacts.controlFlags[.hudBackgrounds] = file.enabled("hudBackgrounds")
+    let initial = control.state
+    precondition(initial.flag(.hudBackgrounds) && initial.defaults["hudBackgrounds"] as? Bool == false)
+    precondition(initial.status["trailLooks"] as? [[String:String]] == choices)
+    precondition(initial.status["trailTarget"] as? String == "mouseTrailLook")
+    var target = WandTrailMix()
+    precondition(target.trailTarget((hud:true,recording:true)) == .hudTrailLook)
+    precondition(target.trailTarget((hud:true,recording:false)) == .hudTrailLook)
+    precondition(target.trailTarget((hud:false,recording:true)) == .recordingTrailLook)
+    precondition(target.trailTarget((hud:false,recording:false)) == .mouseTrailLook)
+    target.hud = 0
+    precondition(target.trailTarget((hud:true,recording:true)) == .recordingTrailLook)
+    precondition(target.trailTarget((hud:true,recording:false)) == .mouseTrailLook)
+    target.recording = 0
+    precondition(target.trailTarget((hud:true,recording:true)) == .mouseTrailLook)
+    var updates: [() -> Void] = []
+    control.schedule = { updates.append($0) }
+    var refreshed = 0
+    control.onChangeForTrail = { refreshed += 1 }
+    owner.settingsFacts.trailTarget = .hudTrailLook
+    control.stateMayHaveChanged()
+    precondition(initial.signature != control.state.signature)
+    precondition(control.state.status["trailTarget"] as? String == "hudTrailLook")
+    try control.change(.wandAnimations,.flag(false),scope:.session)
+    try control.change(.pointerTrail,.flag(false),scope:.session)
+    try control.change(.natureTrail,.flag(false),scope:.session)
+    let otherTrials = control.sessionValues
+    for (i,key) in keys.enumerated() {
+        precondition(initial.number(key) == 0 && initial.defaults[key.rawValue] as? Int == 0)
+        for look in 0...choices.count {
+            try control.change(key, .number(look), scope:.session)
+            precondition(control.state.number(key) == look && file.read()[key.rawValue] == nil)
+            if look != 0 { precondition(control.state.resetValues[key] == .number(0)) }
+        }
+        try control.change(key, .number(i + 1))
+        precondition(control.state.sessionValues[key] == nil && file.read()[key.rawValue] as? Int == i + 1)
+        for invalid in [-1,choices.count + 1,Int.max,Int.min] {
+            expectError(.invalid(key), { try control.change(key,.number(invalid)) }, "invalid look")
+        }
+        expectError(.invalid(key), { try control.change(key,.flag(true),scope:.session) }, "look is numeric")
+    }
+    precondition(updates.count == 1 && refreshed == 0)
+    updates.removeFirst()()
+    precondition(refreshed == 1 && file.enabled("hudBackgrounds"))
+
+    func attempt(_ key: String, _ raw: String, _ scope: String = "session", succeeds: Bool) {
+        let body = #"{"version":1,"id":"\#(id)","scope":"\#(scope)","settings":{"\#(key)":\#(raw)}}"#
+        control.apply(request(body)!)
+        let receipt = control.lastRequest!
+        precondition(receipt.id == id && receipt.applied == (succeeds ? [key] : []))
+        precondition((receipt.errors[key] == nil) == succeeds)
+    }
+    attempt("mouseTrailLook","0",succeeds:true)
+    attempt("recordingTrailLook","5",succeeds:true)
+    attempt("hudTrailLook","6",succeeds:true)
+    attempt("hudTrailLook","7",succeeds:true)
+    let resets = control.state.status["resetValues"] as! [String:Any]
+    precondition(resets["hudTrailLook"] as? Int == 3 && resets["mouseTrailLook"] as? Int == 1)
+    // Reconnection reapplies the native overlay. A new process loads only saved choices.
+    var reconnect = WandTrailMix(), fresh = WandTrailMix()
+    reconnect.configureLooks(from: file.read(), settings: control)
+    fresh.configureLooks(from: file.read(), settings: WandSettingsController(owner:owner))
+    precondition(reconnect.mouseLook == 0 && reconnect.recordingLook == 5 && reconnect.hudLook == 7)
+    precondition(fresh.mouseLook == 1 && fresh.recordingLook == 2 && fresh.hudLook == 3)
+    reconnect.applyPreset(7)
+    precondition(reconnect.rawValue == 7 && reconnect.hudLook == 7 && reconnect.recordingLook == 5)
+    for bad in [true, NSNull(), "2", 1.5, -1, choices.count+1] as [Any] {
+        fresh.configureLooks(from: ["hudTrailLook":bad],settings:WandSettingsController(owner:owner))
+        precondition(fresh.hudLook == 0 && fresh.mouseLook == 0 && fresh.recordingLook == 0)
+    }
+    for bad in ["true",#""4""#,"-1","1.5",String(choices.count+1)] {
+        attempt("hudTrailLook",bad,succeeds:false)
+    }
+    attempt("hudTrailLook","null","saved",succeeds:false)
+    attempt("pointerTrail","null",succeeds:false)
+    attempt("otherTrailLook","null",succeeds:false)
+    // A save failure in the real file owner must keep this trial, all the
+    // other choices and the original file intact.
+    let broken = WandUserOptions(url: folder.appendingPathComponent("broken-looks.json"))
+    try Data("{".utf8).write(to: broken.url)
+    owner.trailOptions = broken
+    attempt("hudTrailLook","7","saved",succeeds:false)
+    precondition(text(broken.url) == "{" && file.read()["hudTrailLook"] as? Int == 3)
+    owner.trailOptions = file
+    owner.failure = CocoaError(.fileWriteNoPermission)
+    attempt("hudTrailLook","null",succeeds:false)
+    precondition(control.state.number(.hudTrailLook) == 7 && control.state.resetValues[.hudTrailLook] == .number(3))
+    owner.failure = nil
+    // V22 is still selectable, with its original brush and no custom look.
+    try control.change(.pointerTrailVersion,.number(22),scope:.session)
+    precondition(control.state.unavailableReason(.hudTrailLook) != nil)
+    attempt("hudTrailLook","2",succeeds:false)
+    attempt("mouseTrailLook","2","saved",succeeds:false)
+    attempt("hudTrailLook","null",succeeds:true)
+    precondition(control.state.number(.hudTrailLook) == 3 && control.state.sessionValues[.hudTrailLook] == nil)
+    precondition(control.state.number(.recordingTrailLook) == 5 && control.state.number(.mouseTrailLook) == 0)
+    try control.change(.pointerTrailVersion,.number(0),scope:.session)
+    attempt("recordingTrailLook","5","saved",succeeds:true) // keep the current trial on restart
+    attempt("mouseTrailLook","null",succeeds:true)
+    precondition(control.state.number(.mouseTrailLook) == 1 && file.read()["recordingTrailLook"] as? Int == 5)
+    precondition(control.sessionValues == otherTrials && file.enabled("hudBackgrounds"))
+    precondition(puck.unavailableReason(.recordingTrailLook) != nil && fire.unavailableReason(.recordingTrailLook) == nil)
+    precondition(fire.unavailableReason(.mouseTrailLook) != nil && fire.unavailableReason(.hudTrailLook) != nil)
+    print("PASS: per-mode trail looks, single-mode restore and restart")
 }
 let mixOwner=FakeOwner(current),mixControl=WandSettingsController(owner:mixOwner)
 precondition(mixControl.state.number(.trailMix)==WandTrailMix().rawValue)

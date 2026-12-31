@@ -179,22 +179,37 @@
 </header>
 <div class="section-actions" role="group" aria-label="Debug sections">
   <button type="button" class="small" id="wand-power" hidden disabled aria-label="Power Mode" aria-describedby="power-hint">Power Mode</button>
-  <span id="power-hint" hidden>Save Power Mode in Settings. It controls Magic Trail, spells, click and scroll effects, recording flames and HUD animations. Your controls and individual settings stay the same.</span>
-  <button type="button" class="small" id="wand-backgrounds" hidden disabled>HUD backgrounds</button>
-  <button type="button" class="small" id="wand-trail" hidden disabled aria-describedby="trail-state">Magic Trail</button>
+  <span id="power-hint" hidden>Turn all Wand effects on or off. Your individual choices stay saved, including the trail, recording fire, spells and HUD decoration.</span>
+  <button type="button" class="small" id="wand-customise" hidden aria-expanded="false" aria-controls="wand-effects">Customise</button>
   <button type="button" class="small" id="try-trail" aria-controls="trail-lab" aria-expanded="false" aria-describedby="trail-location">Try a trail</button>
   <button type="button" class="small" id="collapse-all">Collapse all</button>
   <button type="button" class="small" id="expand-all">Expand all</button>
 </div>
-<p id="trail-state" role="status" hidden></p>
+<div class="trail-summary">
+  <p id="trail-state" role="status" hidden></p>
+  <button type="button" class="small" id="trail-reveal" hidden>Show trail</button>
+</div>
+<section id="wand-effects" class="panel" hidden aria-label="Customise Power Mode">
+  <div><h3>Pointer</h3>
+    <button type="button" class="small" id="wand-trail" hidden disabled aria-describedby="trail-state">Magic Trail</button>
+    <p>Show the trail for this session. Change Magic Trail in Settings to keep it.</p>
+  </div>
+  <div><h3>HUD</h3>
+    <button type="button" class="small" id="wand-backgrounds" hidden disabled>HUD backgrounds</button>
+    <button type="button" class="small" id="wand-ivy" hidden disabled>Realivy border</button>
+    <p>Save the Home pictures separately. Try the leaf border for this session.</p>
+  </div>
+</section>
 <p id="trail-location" role="status" hidden></p>
 <section id="trail-lab" class="panel" hidden aria-labelledby="trail-title">
   <div class="card-head">
     <h2 id="trail-title">Try a trail</h2>
     <button type="button" id="trail-done" class="small">Done</button>
   </div>
-  <div class="trial-row">
+  <div class="trial-row trail-picker">
+    <button type="button" id="trail-previous" class="small">Previous</button>
     <select id="trail-choice" aria-label="Trail to preview"></select>
+    <button type="button" id="trail-next" class="small">Next</button>
     <button type="button" id="trail-random" class="small">Random</button>
   </div>
   <canvas id="trail-pad" role="img" aria-label="Trail sample"></canvas>
@@ -202,7 +217,25 @@
     <button type="button" id="trail-play" class="small">Play</button>
     <input type="range" id="trail-position" aria-label="Sample position" min="0" value="0">
   </div>
-  <p>Each sample follows the same path. In Wand Receiver, you can draw your own. Your live trail stays the same.</p>
+  <p>Each preview follows the same path. In Wand Receiver, you can draw your own.</p>
+  <div id="trail-assignment" hidden>
+    <div class="trial-row">
+      <label for="trail-target">Set for</label>
+      <select id="trail-target">
+        <option value="mouseTrailLook">Mouse</option>
+        <option value="recordingTrailLook">Recording</option>
+        <option value="hudTrailLook">HUD</option>
+      </select>
+    </div>
+    <p id="trail-current"></p>
+    <div class="trial-row trail-buttons">
+      <button type="button" class="small" id="trail-set">Set for session</button>
+      <button type="button" class="small" id="trail-save">Save</button>
+      <button type="button" class="small" id="trail-restore">Restore saved</button>
+      <button type="button" class="small" id="trail-default" hidden>Save mode default</button>
+    </div>
+    <p id="trail-receipt" role="status" hidden></p>
+  </div>
 </section>
 <section id="battery-history" class="panel" aria-labelledby="battery-title" hidden>
   <div class="card-head">

@@ -6,6 +6,7 @@ final class WandContextListener {
     private var fd:Int32 = -1
     private var source:DispatchSourceRead?
     var onBeginHandwriting:(()->Void)?
+    var onHighlight: ((String, Int) -> Void)?
     var onAdjustmentRelease:((String)->Void)?
     var onChange:((Bool)->Void)?
     var onModeChange:((String?)->Void)?
@@ -54,11 +55,23 @@ final class WandContextListener {
         while true {
             let n=recv(fd,&bytes,bytes.count,0);if n<=0{return}
             guard n<=512,let v=(try? JSONSerialization.jsonObject(with:Data(bytes.prefix(n)))) as? [String:Any],
-                  v["version"] as? Int == 1, let a=v["active"] as? Bool,
+                  let version=v["version"] as? Int,
                   let pid=v["pid"] as? Int32,let time=v["sentAt"] as? Double,
                   abs(Date().timeIntervalSince1970-time)<0.8,
                   let app=NSRunningApplication(processIdentifier:pid),
                   app.bundleURL?.standardizedFileURL.path == "/Applications/AgenticMouse.app" else {continue}
+            // This one-shot highlight only echoes the originating motion.
+            // It cannot establish/refresh a lease or change HUD state.
+            if version == 2 {
+                if isActive, pid == appPID, !screenshotActive, !switchAppAdjusting,
+                   let id = v["highlight"] as? String, id.utf8.count == 36,
+                   let number = v["seq"] as? NSNumber, CFGetTypeID(number) != CFBooleanGetTypeID(),
+                   let sequence = number as? Int, sequence > 0 {
+                    onHighlight?(id, sequence)
+                }
+                continue
+            }
+            guard version == 1, let a=v["active"] as? Bool else { continue }
             // A one-shot Draw to Text handoff must belong to the wheel we
             // already know. Never accept it as a heartbeat or a new lease.
             if v["beginHandwriting"] as? Bool == true {

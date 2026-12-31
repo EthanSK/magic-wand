@@ -461,6 +461,20 @@ def read_receiver_status(support):
 # Settings such as op1Aim contain digits. Readback and trial requests must
 # agree on spelling. The receiver still decides which settings are supported.
 SESSION_KEY = re.compile(r'[A-Za-z][A-Za-z0-9]{0,63}')
+TRAIL_KEYS=('mouseTrailLook','recordingTrailLook','hudTrailLook')
+
+# Only the native catalogue defines which numbers correspond to previews.
+# Do not infer a list from a build number or browser storage. — GPT-6.3 Astra
+def trail_catalogue(rows):
+    if not isinstance(rows,list) or not 1<=len(rows)<=32:return []
+    safe=[]
+    for row in rows:
+        if not isinstance(row,dict):return []
+        key,name=row.get('id'),row.get('name')
+        if not isinstance(key,str) or not re.fullmatch(r'[a-z][a-z0-9-]{0,31}',key):return []
+        if not isinstance(name,str) or not name.strip() or len(name)>64:return []
+        safe.append({'id':key,'name':name})
+    return safe if len({row['id'] for row in safe})==len(safe) else []
 
 class ActionControl:
     """Ethan's debug pause, owned by Wand Receiver, not this page.
@@ -641,6 +655,11 @@ class ActionControl:
                 'resetValues':{key:settings['resetValues'][key] for key in keys if isinstance(trials,list) and key in trials and isinstance(settings.get('resetValues'),dict) and type(settings['resetValues'].get(key)) in (bool,int)},
                 'sessionOnly':[key for key in keys if isinstance(trials,list) and key in trials],
                 'sessionSelectable':[key for key in keys if key in settings.get('sessionSelectable',[key for key in keys if key not in unavailable])]}
+            looks=trail_catalogue(settings.get('trailLooks'))
+            if looks:
+                result['settings']['trailLooks']=looks
+                if settings.get('trailTarget') in TRAIL_KEYS:
+                    result['settings']['trailTarget']=settings['trailTarget']
             # Only the running receiver can advertise a real preview.
             # Never reconstruct a list from a browser preference or build ID.
             menus=settings.get('previews')
@@ -753,7 +772,10 @@ class ActionControl:
     def set_hud_backgrounds(self,enabled: bool) -> tuple:
         return self._settings_request('hudBackgrounds',enabled,3.0,False,saved_visual=True)
 
-    def _settings_request(self,setting,enabled,timeout,reset,*,history=False,saved_visual=False):
+    def set_trail_look(self,setting,scope,value=None):
+        return self._settings_request(setting,value,3.0,False,trail_scope=scope)
+
+    def _settings_request(self,setting,enabled,timeout,reset,*,history=False,saved_visual=False,trail_scope=None):
         with self.lock:
             before=read_receiver_status(self.support);state=self.state(before)
             controls=(state.get('features') or {}).get('settings') or {}
@@ -761,7 +783,27 @@ class ActionControl:
                 return 503,{'confirmed':False,'reason':'Waiting for the receiver.'}
             # These native session flags do not restart either app or control
             # speech capture. They remain usable while dictating. — GPT-6.1 Sol
-            if saved_visual:
+            if trail_scope is not None:
+                looks=controls.get('trailLooks',[])
+                previous=controls.get('values',{}).get(setting)
+                restoring=trail_scope=='restore'
+                held=setting in controls.get('sessionOnly',[])
+                saved=controls.get('resetValues',{}).get(setting) if held else previous
+                if (history or reset or saved_visual or setting not in TRAIL_KEYS or
+                    trail_scope not in ('session','saved','restore') or not looks or
+                    type(previous) is not int or not 0<=previous<=len(looks) or
+                    type(saved) is not int or not 0<=saved<=len(looks)):
+                    return 409,{'confirmed':False,'reason':'Waiting for Wand Receiver to confirm this trail.'}
+                if restoring:
+                    if enabled is not None or not held:
+                        return 409,{'confirmed':False,'reason':'This mode has no temporary trail to restore.'}
+                elif setting not in controls.get('sessionSelectable',[]):
+                    return 409,{'confirmed':False,'reason':controls.get('unavailable',{}).get(setting,'This mode can’t change trails right now.')}
+                elif type(enabled) is not int or not 0<=enabled<=len(looks):
+                    return 400,{'confirmed':False,'reason':'Choose a listed trail.'}
+            elif setting in TRAIL_KEYS:
+                return 409,{'confirmed':False,'reason':'Use Try a trail to set a trail for this mode.'}
+            elif saved_visual:
                 if (history or reset or setting not in ('wandAnimations','hudBackgrounds') or type(enabled) is not bool or
                         setting not in controls.get('sessionSelectable',[]) or
                         type(controls.get('values',{}).get(setting)) is not bool):
@@ -785,7 +827,7 @@ class ActionControl:
             try:fd=os.open(lock,os.O_WRONLY|os.O_CREAT|os.O_EXCL|getattr(os,'O_NOFOLLOW',0),0o600)
             except OSError:return 409,{'confirmed':False,'reason':'Another settings request is pending.'}
             key='resetSession' if reset else setting
-            payload={'version':1,'id':request,'scope':'saved' if history or saved_visual else 'session',**({'resetSession':True} if reset else {'settings':{setting:enabled}})}
+            payload={'version':1,'id':request,'scope':'saved' if history or saved_visual or trail_scope=='saved' else 'session',**({'resetSession':True} if reset else {'settings':{setting:enabled}})}
             data=json.dumps(payload,separators=(',',':')).encode()
             try:
                 os.write(fd,json.dumps({'id':request,'pid':os.getpid()}).encode())
@@ -801,7 +843,20 @@ class ActionControl:
                     if isinstance(receipt,dict) and receipt.get('id')==request:
                         error=receipt.get('errors',{}).get(key)
                         if not error and key not in receipt.get('applied',[]):break
-                        return 200,{'confirmed':True,'error':str(error)[:200] if error else None,'state':self.state(status)}
+                        after=self.state(status)
+                        if trail_scope and not error:
+                            # A receipt alone cannot prove which mode or scope changed.
+                            # A single restore must never clear unrelated trials. — GPT-6.3 Astra
+                            fresh=(after.get('features') or {}).get('settings',{})
+                            actual=fresh.get('values',{}).get(key)
+                            trial=key in fresh.get('sessionOnly',[])
+                            if (fresh.get('trailLooks')!=looks or type(actual) is not int or
+                                actual!=(saved if restoring else enabled)):break
+                            if trail_scope=='session':
+                                if not trial and actual!=saved:break
+                                if trial and fresh.get('resetValues',{}).get(key)!=saved:break
+                            elif trial:break
+                        return 200,{'confirmed':True,'error':str(error)[:200] if error else None,'state':after}
                     self.sleep(.05)
                 return 504,{'confirmed':False,'outcome':'unknown','id':request,'reason':'No matching receiver receipt. Ask the agent to check this request before trying again.'}
             except OSError:return 503,{'confirmed':False,'reason':'Receiver settings request could not be published.'}
@@ -882,12 +937,22 @@ def parse_action_post(headers,body,port):
     if not isinstance(value,dict) or set(value)!={'paused'} or type(value['paused']) is not bool:return 400,'shape'
     return 200,value['paused']
 
+def parse_trail_post(headers,body,port):
+    code,value=parse_local_post(headers,body,port,160)
+    if code!=200:return code,value
+    if not isinstance(value,dict) or value.get('setting') not in TRAIL_KEYS:return 400,'shape'
+    if value.get('scope')=='restore' and set(value)=={'setting','scope'}:return 200,value
+    if (value.get('scope') in ('session','saved') and set(value)=={'setting','scope','value'}
+            and type(value['value']) is int and 0<=value['value']<=32):return 200,value
+    return 400,'shape'
+
 def parse_feature_post(headers,body,port):
     """One native-validated session trial, never a saved setting or executable text. — GPT-6.1 Sol"""
     code,value=parse_local_post(headers,body,port,160)
     if code!=200:return code,value
     if isinstance(value,dict) and value=={'resetSession':True} and type(value.get('resetSession')) is bool:return 200,value
     if not isinstance(value,dict) or not isinstance(value.get('setting'),str) or not SESSION_KEY.fullmatch(value['setting']):return 400,'shape'
+    if value['setting'] in TRAIL_KEYS:return 400,'shape'
     if set(value)=={'setting','enabled'} and type(value['enabled']) is bool:return 200,value
     # The receiver owns the list of supported trials and validates membership.
     if set(value)=={'setting','value'} and value['setting'].endswith('Version') and type(value['value']) is int and 0<=value['value']<32:
@@ -1132,11 +1197,15 @@ def make_handler(store,assets,port,actions=None,build=None):
             except (BrokenPipeError,ConnectionResetError):pass
         def do_POST(self):
             path=urlparse(self.path).path
-            if path not in ('/api/actions','/api/features','/api/battery-history','/api/power-mode','/api/hud-backgrounds'):self.send_error(405);return
+            if path not in ('/api/actions','/api/features','/api/battery-history','/api/power-mode','/api/hud-backgrounds','/api/trail-look'):self.send_error(405);return
             if actions is None:self.send_error(409);return
             try:length=int(self.headers.get('Content-Length',''))
             except ValueError:self.send_error(411);return
             body=self.rfile.read(length) if 0<=length<=(64 if path=='/api/actions' else 160) else None
+            if path=='/api/trail-look':
+                code,value=parse_trail_post(self.headers,body,port)
+                if code!=200:self.send_error(code);return
+                self.reply(*actions.set_trail_look(**value));return
             if path in ('/api/battery-history','/api/power-mode','/api/hud-backgrounds'):
                 code,value=parse_local_post(self.headers,body,port,32)
                 if code!=200:self.send_error(code);return

@@ -144,6 +144,8 @@ async function protect(action: () => Promise<ReturnType<typeof result>>) {
     catch { return result({ outcome: "unavailable", reason: "Receiver settings could not be accessed. The app must be running with a valid private status file and no pending request lock. Inspect the local receiver before retrying a change." }, true); }
 }
 
+const settingValues = z.record(z.string(), z.union([z.boolean(), z.number().int()]));
+
 const runtimeSchema = z.object({
     pid: z.number().int().positive(), updatedAt: z.string(),
     versions: z.object({ receiver: z.string(), build: z.string(), controlCode: z.string() }),
@@ -166,11 +168,28 @@ const runtimeSchema = z.object({
         reportsPerSecond: z.number().optional(), pointerEventsPerSecond: z.number().optional(), manualClickApplied: z.boolean().optional() }).optional(),
     inputExecution: z.object({ dedicated: z.boolean() }).optional(),
     speechInputs: z.object({ hasBottomRightD6: z.boolean(), hasWireSpeech: z.boolean(), speechPin: z.string().optional(), hudPin: z.string().optional() }),
-    settings: z.object({ values: z.record(z.string(), z.union([z.boolean(), z.number().int()])), unavailable: z.record(z.string(), z.string()), defaults: z.record(z.string(), z.union([z.boolean(),z.number().int()])).optional(), sessionSelectable: z.array(z.string()).optional(), sessionSupported: z.array(z.string()).optional(), sessionOnly: z.array(z.string()).optional() }),
+    settings: z.object({
+        values: settingValues,
+        unavailable: z.record(z.string(), z.string()),
+        defaults: settingValues.optional(),
+        sessionSelectable: z.array(z.string()).optional(),
+        sessionSupported: z.array(z.string()).optional(),
+        sessionOnly: z.array(z.string()).optional(),
+        // Never reorder or skip a row in the native catalogue. If a future
+        // format is unfamiliar, omit it and keep the older settings usable.
+        resetValues: settingValues.optional().catch(undefined),
+        trailTarget: z.enum(["mouseTrailLook", "recordingTrailLook", "hudTrailLook"]).optional().catch(undefined),
+        trailLooks: z.array(z.object({
+            id: z.string().regex(/^[a-z][a-z0-9-]{0,31}$/),
+            name: z.string().max(64).refine(name => name.trim().length > 0),
+        })).min(1).max(32).refine(rows => new Set(rows.map(row => row.id)).size === rows.length)
+            .optional().catch(undefined),
+    }),
     settingsRequest: z.object({ id: z.string(), applied: z.array(z.string()), errors: z.record(z.string(), z.string()) }).optional(),
 });
 
-const guide = `Wand Receiver settings control. Read settings_read before changing anything. Its values and availability come from the running native controller; configuration files are never a second agent store. Changes may affect live pointer and click behaviour, so avoid changes during user input or recording. Preserve existing choices unless the user's task authorizes a change. settings_change returns a native receipt with per-key applied/errors; requests are not transactional. An unknown result must be checked with settings_receipt and must never be blindly replayed. Only the latest receipt is retained. A stale settings.mcp.lock after a crashed adapter requires inspecting its recorded PID and request ID before cleanup. This adapter does not launch, restart or connect hardware, start recordings, alter axes or firmware, expose transcripts, or control the diagnostics window. Native Settings and menu actions share this controller. Wider diagnostic/window operations remain outside this adapter.`;
+const guide = `Wand Receiver settings control. Read settings_read before changing anything. Its values and availability come from the running native controller; configuration files are never a second agent store. Changes may affect live pointer and click behaviour, so avoid changes during user input or recording. Preserve existing choices unless the user's task authorizes a change. settings_change returns a native receipt with per-key applied/errors; requests are not transactional. An unknown result must be checked with settings_receipt and must never be blindly replayed. Only the latest receipt is retained. A stale settings.mcp.lock after a crashed adapter requires inspecting its recorded PID and request ID before cleanup. This adapter does not launch, restart or connect hardware, start recordings, alter axes or firmware, expose transcripts, or control the diagnostics window. Native Settings and menu actions share this controller. Wider diagnostic/window operations remain outside this adapter.
+When present, settings.trailTarget names the current mode's setting. Look 0 follows the mode default. Other values start at 1 in settings.trailLooks order. settings.resetValues shows the saved choices behind session overrides.`;
 
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
     const support = join(homedir(), "Library", "Application Support", "WandReceiver");

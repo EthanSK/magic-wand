@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {execFileSync} from 'node:child_process';
 import {setImmediate as flushed} from 'node:timers/promises';
-import {installTrailPreview} from '../hardware/xiao-wand-dashboard/trail-preview.mjs';
+import {installTrailPreview,trailAssignment} from '../hardware/xiao-wand-dashboard/trail-preview.mjs';
 import {receiverFeatures} from '../hardware/xiao-wand-dashboard/model.mjs';
 
 const dashboard=new URL('../hardware/xiao-wand-dashboard/',import.meta.url);
@@ -13,6 +13,103 @@ const html=readFileSync(new URL('index.html',dashboard),'utf8');
 const choices=[{id:'electricity',name:'Electricity'},{id:'fire',name:'Recording fire'},{id:'nature',name:'Realivy'}];
 const sample={width:512,height:192,frames:60,fps:30,columns:6,choices};
 const manifest='./trail-samples.noindex/manifest.json';
+
+const modeSettings=()=>({
+  trailLooks:choices,trailTarget:'recordingTrailLook',
+  values:{mouseTrailLook:0,recordingTrailLook:1,hudTrailLook:2,wandAnimations:true,pointerTrail:true,natureTrail:false},
+  sessionSelectable:['mouseTrailLook','recordingTrailLook','hudTrailLook'],sessionOnly:['natureTrail'],resetValues:{natureTrail:true}
+});
+
+test('cycling only previews, explicit writes keep the selected mode across a live mode change',async()=>{
+  const settings=modeSettings(),writes=[];
+  const {click,change,get,update}=fixture({readSettings:()=>({settings}),applyLook:async(request,_,message)=>{
+    writes.push(request);
+    const {setting,scope,value}=request;
+    if(scope==='session'){
+      settings.resetValues[setting]=settings.values[setting];
+      settings.sessionOnly.push(setting);
+    }else{
+      settings.sessionOnly=settings.sessionOnly.filter(key=>key!==setting);
+    }
+    settings.values[setting]=scope==='restore'?settings.resetValues[setting]:value;
+    if(scope!=='session')delete settings.resetValues[setting];
+    return {message};
+  }});
+  click('try-trail');await flushed();
+  assert.equal(get('trail-target').value,'recordingTrailLook');
+  click('trail-previous');await flushed();
+  assert.equal(get('trail-choice').value,'nature');
+  click('trail-next');await flushed();
+  assert.equal(get('trail-choice').value,'electricity');
+  click('trail-random');await flushed();
+  assert.notEqual(get('trail-choice').value,'electricity');
+  change('trail-choice','nature');await flushed();
+  settings.trailTarget='hudTrailLook';update(state(true));
+  assert.match(get('trail-current').textContent,/Current mode · HUD/);
+  assert.deepEqual(writes,[]);
+  click('trail-set');await flushed();
+  assert.match(get('trail-current').textContent,/Realivy for this session.*Saved · Electricity/);
+  change('trail-target','mouseTrailLook');click('trail-set');await flushed();
+  change('trail-target','recordingTrailLook');click('trail-restore');await flushed();
+  assert.equal(settings.values.recordingTrailLook,1);
+  assert.deepEqual(settings.sessionOnly,['natureTrail','mouseTrailLook']);
+  change('trail-target','mouseTrailLook');click('trail-save');await flushed();
+  assert.equal(settings.values.mouseTrailLook,3);
+  assert.equal(get('trail-default').hidden,false);
+  click('trail-default');await flushed();
+  assert.equal(get('trail-default').hidden,true);
+  click('trail-done');
+  assert.deepEqual(settings,{...modeSettings(),trailTarget:'hudTrailLook'});
+  assert.deepEqual(writes,[
+    {setting:'recordingTrailLook',scope:'session',value:3},
+    {setting:'mouseTrailLook',scope:'session',value:3},
+    {setting:'recordingTrailLook',scope:'restore'},
+    {setting:'mouseTrailLook',scope:'saved',value:3},
+    {setting:'mouseTrailLook',scope:'saved',value:0}
+  ]);
+});
+
+test('a changed catalogue, hidden effects, unavailable version and unconfirmed settings explain their state',()=>{
+  const settings=modeSettings(),look=()=>trailAssignment(settings,choices,'mouseTrailLook','nature');
+  settings.values.pointerTrail=false;
+  assert.match(look().message,/Show trail/);
+  settings.values.wandAnimations=false;
+  assert.match(look().message,/Power Mode is off/);
+  assert.doesNotMatch(look().message,/Show trail/);
+  settings.values.mouseTrailLook=1;
+  settings.sessionOnly.push('mouseTrailLook');
+  settings.resetValues.mouseTrailLook=2;
+  settings.sessionSelectable=[];
+  settings.unavailable={mouseTrailLook:'Choose Latest.'};
+  assert.equal(look().canRestore,true);
+  assert.equal(look().canSave,false);
+  assert.equal(look().canDefault,false);
+  assert.match(look().message,/Choose Latest/);
+  settings.trailLooks=[...choices].reverse();
+  assert.match(look().message,/Waiting/);
+  assert(!look().canSave);
+  settings.trailLooks=choices;
+  delete settings.resetValues.mouseTrailLook;
+  assert(!look().canRestore);
+});
+
+test('a pending write cannot repeat or display the wrong receipt after the sample changes',async()=>{
+  const settings=modeSettings(),writes=[];
+  let finish;
+  const {click,change,get}=fixture({readSettings:()=>({settings}),applyLook:request=>{
+    writes.push(request);
+    return new Promise(resolve=>{finish=resolve;});
+  }});
+  click('try-trail');await flushed();
+  change('trail-choice','nature');await flushed();
+  click('trail-set');click('trail-set');click('trail-save');
+  assert.equal(get('trail-target').disabled,true);
+  click('trail-previous');await flushed();
+  finish({message:'Old receipt'});await flushed();
+  assert.equal(get('trail-receipt').hidden,true);
+  assert.equal(get('trail-target').disabled,false);
+  assert.equal(writes.length,1);
+});
 
 test('browser selects, plays and scrubs a real sample layout while only requesting the selected sheet',async()=>{
   const {click,get,change,requests,frames,draws,closed,tick}=fixture();
@@ -189,13 +286,14 @@ assert not bridge.trail_sample_routes({bridge.TRAIL_MANIFEST:b'invalid JSON'})
 });
 
 const state=power=>({available:true,flags:[{setting:'wandAnimations',selected:power}]});
-function fixture({reduce=false,native}={}){
+function fixture({reduce=false,native,readSettings,applyLook}={}){
   const page=new EventTarget(),host=new EventTarget(),reduced=new EventTarget();
   const requests=[],closed=[],draws=[],frames=new Map(),timers=new Map(),nodes=new Map();
   let next=0;
   class Element extends EventTarget{
     setAttribute(name,value){if(name==='aria-label')this.label=value;}
     removeAttribute(){}
+    toggleAttribute(name,value){this[name]=value;}
     replaceChildren(...children){this.children=children;this.value=children[0].value;}
     getContext(){return {drawImage:(...args)=>draws.push(args)};}
     focus(){this.focused=true;}
@@ -221,7 +319,7 @@ function fixture({reduce=false,native}={}){
     },
     async createImageBitmap(url){return {width:3072,height:1920,close:()=>closed.push(url)};}
   });
-  const update=installTrailPreview({page,localMode:true,native,controlHint(){},setBlocked:(button,value)=>{button.blocked=value;}});
+  const update=installTrailPreview({page,localMode:true,native,readSettings,applyLook,controlHint(){},setBlocked:(button,value)=>{button.blocked=value;}});
   update(state(true));
   const click=id=>get(id).dispatchEvent(new Event('click'));
   const change=(id,value,type='change')=>{get(id).value=value;get(id).dispatchEvent(new Event(type));};

@@ -1089,7 +1089,13 @@ final class WandPointerTrail {
         if !burning || touching != self.touching { firePoint = nil }
         if !burning { redLight = nil }
         let start = jet && lives && (!configured || !wasLive)
-        let purge = configured && (wasLive && !lives || self.mix != mix)
+        // Trying a look changes the brush, without dropping queued clicks,
+        // handing off the cursor or restarting a spell. — GPT-6.3 Astra
+        var prior = self.mix
+        prior.mouseLook = mix.mouseLook
+        prior.recordingLook = mix.recordingLook
+        prior.hudLook = mix.hudLook
+        let purge = configured && (wasLive && !lives || prior != mix)
         // The Wand has gone to sleep or left. The fire stays with the Mac.
         if self.allowed && !allowed && desktop { handOver(); redLight = nil }
         self.recording = burning; self.touching = touching; self.mix = mix
@@ -3754,7 +3760,39 @@ fileprivate final class WandPaintedLight {
         var rough: CGFloat = 0, crest: CGFloat = 0, mark = 0, round: CGFloat = 1
     }
 
-    var mix = WandTrailMix()
+    var mix = WandTrailMix() { didSet { chooseLook() } }
+    // Ethan wants to “try them with the actual thing”. Only moving paint
+    // changes. All gestures and feedback still read the real material. One
+    // brush owns the stroke, the clock and the frame. — GPT-6.3 Astra
+    private var chosen = 0
+    private var lab = WandTrailLab()
+    private var tint: WandTrailElement?, labID: String?
+    private var labTip: CGPoint?
+    private var trail: WandTrailElement { dragging ? material : tint ?? material }
+    private func chooseLook() {
+        let enabled = stories && mix.customLooks && !previewOnly
+        let choice = enabled ? (nature ? mix.hudLook : recording ? mix.recordingLook : mix.mouseLook) : 0
+        guard choice != chosen else { return }
+        chosen = choice
+        let id = WandTrailMix.lookID(choice)
+        tint = id.flatMap(WandTrailElement.init(rawValue:))
+        labID = tint == nil ? id : nil
+        clearLab()
+    }
+    private func clearLab() {
+        lab.reset()
+        labTip = nil
+        kept = nil
+    }
+    // Ethan: the electricity “goes too crazy too fast”. Charge just the
+    // extra waves and sparks, using real travel time. The fine centre,
+    // speed response, click, drag and spell trigger stay immediate. — GPT-6.3 Astra
+    private var softerBlue: Bool {
+        mix.customLooks && stories && !previewOnly && !dragging && material == .electricity
+    }
+    private var electricBuild: CGFloat {
+        softerBlue ? 0.36 + 0.64 * Self.ease(CGFloat(stroke.active), 0, 1.6) : 1
+    }
     private(set) var energy: CGFloat = 0
     private var beads: [Bead] = [], motes: [Mote] = [], strikes: [Strike] = [], flames: [Flame] = []
     private var glows: [Glow] = [], fronts: [Front] = [], bolts: [Bolt] = [], puffs: [Puff] = []
@@ -3972,7 +4010,7 @@ fileprivate final class WandPaintedLight {
 
     /// Once the Wand stops, only its remaining paint keeps the timer alive.
     var empty: Bool {
-        !emitting && thrust == 0 && beads.isEmpty && motes.isEmpty && strikes.isEmpty && flames.isEmpty
+        labTip == nil && !emitting && thrust == 0 && beads.isEmpty && motes.isEmpty && strikes.isEmpty && flames.isEmpty
             && glows.isEmpty && fronts.isEmpty && bolts.isEmpty && puffs.isEmpty && runes.isEmpty
             && storm == 0 && arcs.isEmpty && echoes.isEmpty && (journey?.fade ?? 0) == 0
     }
@@ -4030,6 +4068,7 @@ fileprivate final class WandPaintedLight {
 
     func status(recording now: Bool, touching pad: Bool, at p: CGPoint, emitting active: Bool = true, hud: Bool = false, desktop: Bool = false, cue: WandFlameCue? = nil) {
         let previousMode = material
+        if labID != nil && desktop != macFlame { clearLab() }
         if mix.fallingIvy && nature && (!hud || now) {
             motes.removeAll { $0.kind == .airborne }
             leafGap = 0
@@ -4080,6 +4119,10 @@ fileprivate final class WandPaintedLight {
                 archGap = 0
             }
             touching = pad; recording = now
+            if material != previousMode {
+                if labID != nil { clearLab() }
+                chooseLook()
+            }
             emitting = now && active && (!pad || mix.touchFlame) && mix.recording > 0
             if let cue, now { flick = (cue, 0, false) }
             // `p` is only sure to be the Wand's own position while it emits.
@@ -4137,6 +4180,12 @@ fileprivate final class WandPaintedLight {
         }
         if now && !dragging { lit = false } // Taking hold earns its own burst.
         dragging = now
+        if labID != nil {
+            if broke || now || (pen == nil && strength > 0) { clearLab() }
+            if !now, mix.movement > 0, broke || strength > 0 {
+                labTip = p
+            }
+        }
         // The last gesture has gone from the screen, so its spell has too.
         if spell > 0, beads.isEmpty, runes.isEmpty { dispel() }
         guard strength > 0, !broke, let from = pen else {
@@ -4210,12 +4259,12 @@ fileprivate final class WandPaintedLight {
         let nx: CGFloat = keep * old.dx + (1 - keep) * chord.dx + lead * (chord.dx - old.dx)
         let ny: CGFloat = keep * old.dy + (1 - keep) * chord.dy + lead * (chord.dy - old.dy)
         let long = max(0.001, hypot(nx, ny)), new = CGVector(dx: nx / long, dy: ny / long)
-        let next: Mood = recording ? (touching && !charged ? .both : .fire) : (nature ? .vine : (now ? .surge : .cool))
+        let next: Mood = trail == .fire ? (touching && !charged ? .both : .fire) : (trail == .nature ? .vine : (now ? .surge : .cool))
         if begins && !flows { origin = travel }
 
         let starts = begins || next != mood || beads.isEmpty
         mood = next
-        let hot = charged && recording
+        let hot = charged && trail == .fire
         func lasting(_ force: CGFloat) -> CGFloat {
             let wear: CGFloat = next == .cool ? 0.36 + 0.24 * force : 0.52 + 0.32 * force
             // Burn marks outlive the lava. A spell's loops stay long enough to lie over each other.
@@ -4223,6 +4272,8 @@ fileprivate final class WandPaintedLight {
             return wear * (0.7 + 0.3 * zeal) * longer * mix.persistence
         }
         let fibres = loom[next.rawValue]
+        let decorate = labID != nil && !now
+        let build = next == .cool ? electricBuild : 1
         // Ethan wants less blue over text when underlining. Delay only the
         // outer waves, keeping the fine trace, spells and full speed intact. — GPT-6.3 Astra
         let extra: CGFloat = mix.dragCue && next == .cool && might == 0 ? 0.02 : 0
@@ -4254,8 +4305,14 @@ fileprivate final class WandPaintedLight {
             let bed: CGFloat = hot ? stray * (9 * Self.rough(s / 61, 1) + 3.5 * Self.rough(s / 22, 2)) : 0
             var side = Lanes(repeating: 0), girth = Lanes(repeating: 0)
             for (j, f) in fibres.enumerated() {
+                // Keep a hairline on short adjustments, then let the
+                // chosen design own the rest of the moving light.
+                if decorate {
+                    girth[0] = Double(0.70 * width)
+                    break
+                }
                 let onset = f.from > 0 ? f.from + extra : f.from
-                let joined = Self.ease(force, onset, onset + 0.24)
+                let joined = Self.ease(f.reach < 4 ? force : force * build, onset, onset + 0.24)
                 if f.grit > 0 {
                     let own = s + CGFloat(j) * 311
                     let lump: CGFloat = 0.36 * Self.rough(own / 33, 5) + 0.24 * Self.rough(own / 13, 7)
@@ -4272,7 +4329,7 @@ fileprivate final class WandPaintedLight {
                 var g: CGFloat = f.girth * depth * width * joined
                 g *= j < 2 ? 0.3 + 0.7 * taper : taper
                 if next == .both { g *= f.band > 3 ? warm : chill }
-                side[j] = Double(fan * (f.reach + f.swell * swell) * sin(angle))
+                side[j] = Double(fan * (f.reach + f.swell * swell) * sin(angle) * (main ? 1 : build))
                 girth[j] = Double(g)
             }
             // Leave the centre on the stroke and peel the outer ribbons away as they cool.
@@ -4301,7 +4358,7 @@ fileprivate final class WandPaintedLight {
             // A drag's strength starts at 0.3, so take that off before judging how brisk it is.
             let drive: CGFloat = now ? (force - 0.3) / 0.7 : force
             let heat = elemental && hot && force > 0.15 ? max(drive, Self.ease(tempo, 56, 210)) : drive
-            let zest: CGFloat = jet ? Self.ease(heat, 0.15, 0.6) * min(1, zeal) * (0.7 + 0.3 * Self.rough(s / 190, 41)) : 0
+            let zest: CGFloat = jet && !decorate ? Self.ease(heat, 0.15, 0.6) * min(1, zeal) * (0.7 + 0.3 * Self.rough(s / 190, 41)) * build : 0
             beads.append(Bead(p: at, normal: normal, side: side, girth: girth, mood: next, start: start, travel: s, life: lasting(force),
                               spare: charged && slices % 2 == 0, lift: lift, zest: zest))
         }
@@ -4337,8 +4394,9 @@ fileprivate final class WandPaintedLight {
         let lights = expanding ? travel + step >= crestAt : crest > floor(travel * turns)
         let peak = expanding ? crestAt : crest / turns
         if expanding && lights { crestAt = max(travel + step, crestAt) + between(218, 379) }
-        if lights, power > 0.2, glows.count < (charged ? 4 : 5) {
-            let along = min(step, max(0, peak - travel)), shade = nature ? 3 : (charged && !recording ? 1 : pair(click: false).0)
+        if lights, power > 0.2, !decorate, glows.count < (charged ? 4 : 5) {
+            let along = min(step, max(0, peak - travel))
+            let shade = next == .vine ? 3 : (charged ? (hot ? 5 : 1) : pair(click: false).0)
             glows.append(Glow(p: CGPoint(x: from.x + chord.dx * along, y: from.y + chord.dy * along), from: 34 + 14 * power, to: 46 + 20 * power,
                               amount: min(1, 0.75 * power * zeal), band: shade, span: lasting(power) * 0.95,
                               breathes: might > 0.15))
@@ -4347,7 +4405,8 @@ fileprivate final class WandPaintedLight {
 
         // Let pairs of leaves drift off the stem, with no electric sparks
         // during ordinary HUD travel. A precise adjustment stays a fine line.
-        if nature {
+        if decorate { return }
+        if trail == .nature {
             if power > 0.16 && since >= 42 && motes.count < 24 {
                 since = 0
                 let angle = atan2(chord.dy, chord.dx)
@@ -4368,7 +4427,7 @@ fileprivate final class WandPaintedLight {
             // Ethan: "Sometimes I feel like it gets ahead". It was the sparks. In V4 a new stroke
             // throws them back the way it came, and a turn throws them on along the old way.
             let facing: CGFloat = atan2(incoming.dy, incoming.dx), away: CGFloat = charged && !turned ? 3.1416 : 0
-            burst(from, power: min(1, power * (lit ? 0.9 : 0.75)), zeal: zeal, heading: facing + away, click: false)
+            burst(from, power: min(1, power * (lit ? 0.9 : 0.75)) * build, zeal: zeal, heading: facing + away, click: false)
             cooldown = now ? 0.15 : 0.22; since = 0; lit = true
         } else if power > 0.16, random() < min(1, step / (charged ? 34 : 15)) * zeal {
             let side: CGFloat = random() < 0.5 ? -1 : 1, forward: CGFloat = atan2(chord.dy, chord.dx)
@@ -5775,7 +5834,7 @@ fileprivate final class WandPaintedLight {
     private var momentum: (at: CGPoint, way: CGVector, time: Double, power: CGFloat)?
     private func rememberVelocity(_ p: CGPoint, along chord: CGVector, step: CGFloat) {
         guard step < 260, tempo > 118, since > 36, vigour > 0 else { momentum = nil; return }
-        let power = Self.ease(tempo, 118, 285) * min(1,sqrt(vigour))
+        let power = Self.ease(tempo, 118, 285) * min(1,sqrt(vigour)) * electricBuild
         guard power > 0.08 else { momentum = nil; return }
         momentum = (p,chord,circuitLast,power)
     }
@@ -5813,7 +5872,7 @@ fileprivate final class WandPaintedLight {
         }
         defer { corner = chord; turnBudget = step }
         guard turnBudget >= 13, throwGap <= 0 else { return }
-        let energy = min(1, sqrt(force*gain))
+        let energy = min(1, sqrt(force*gain)) * electricBuild
         let heading = atan2(way.dy - 0.38*chord.dy, way.dx - 0.38*chord.dx)
         let heat = min(infinite ? 2.5 : 1,might + 0.18*(journey?.intensity ?? 0) + 0.45*fervor)
         let band = nature ? 3 : recording ? 5 : 1
@@ -6369,7 +6428,7 @@ fileprivate final class WandPaintedLight {
         // Only reuse a truly stationary plume. Otherwise a cached edge
         // would trail the live pointer and separate from the hot core.
         let movingFlame = draft.moved || draft.curve != nil
-        let resting = !movingFlame && self.resting
+        let resting = labTip == nil && !movingFlame && self.resting
         if resting, stale < 0.024, let kept { return kept }
         // The timer ages old paint before consuming input. A burst of
         // coalesced moves can still arrive between that trim and drawing.
@@ -6384,14 +6443,19 @@ fileprivate final class WandPaintedLight {
         if charged {
             stale = 0; drawn += 1
             // The last picture has to clear both.
-            let whole = movingFlame || resting || empty
+            let whole = labTip != nil || movingFlame || resting || empty
             rims = whole || drawn % 2 == 0; auras = whole || drawn % 2 == 1
             image.deep = true; image.violet = expanding; image.green = elemental; image.serial = drawn
             image.keepsEdge = !rims; image.keepsHalo = !auras
         }
         if jet { shock = blast() }
         drawStreaks(image)
-        if stories && mix.natureTrail && nature {
+        if let id = labID, let point = labTip {
+            let gain = Self.gain(mix.movement) * (nature ? sqrt(Self.gain(mix.hud)) : 1)
+            let now = ProcessInfo.processInfo.systemUptime / Double(mix.persistence)
+            if !lab.draw(id:id, point:point, at:now, in:&image, gain:gain) { labTip = nil }
+        }
+        if stories && mix.natureTrail && trail == .nature && (labID == nil || dragging) {
             image.woody = mix.loopCasting
             // Dated knots are already in global screen coordinates. Never
             // connect two branches across a lift, recenter or new gesture.
@@ -6846,7 +6910,10 @@ fileprivate final class WandPaintedLight {
     private func tempest(_ image: inout Frame) {
         if showJourney, let sky = journey { drawJourney(sky,in:&image) }
         if freestyle && !streaking {
-            let age = woven ? scatter.eightTime : scatter.duration
+            let elapsed = woven ? scatter.eightTime : scatter.duration
+            // The extra discharge builds over a longer moving gesture.
+            // At full charge the peak and all subsequent stages match.
+            let age = softerBlue ? elapsed * (0.38 + 0.62 * Self.ease(elapsed, 1, 10)) : elapsed
             let energy = (1-exp(-age/3)) * min(1,vigour) * Self.ease(tempo,12,75)
             if energy > 0.035 { drawOutburst(image, energy:energy, duration:age, infinity:woven) }
             return

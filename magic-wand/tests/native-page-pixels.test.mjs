@@ -784,7 +784,7 @@ for sign in [-1.0,1.0] {
 for hz in [104.0,167,208,416] {
  for sign in [-1.0,1.0] {
   for start in [12.0,30,60,120] {
-   func counterstroke(_ kind:String,_ version:Int=0)->(reversed:Bool,rate:Double,when:Double) {
+   func counterstroke(_ kind:String,_ version:Int=0,scale:Double=1)->(reversed:Bool,rate:Double,when:Double) {
     let c=WandHeldScroll()
     c.hasFinePageScroll=false;c.hasScrollBrake=true;c.hasRelativeBrake=true
     c.hasNativeScrollCurve=false;c.hasScrollDirectionLock=true;c.sustained.hasSmoothing=false
@@ -801,7 +801,7 @@ for hz in [104.0,167,208,416] {
       _=c.sample(x:0,y:sign*hand(Double(i)/Double(count)),dt:1/hz,now:t)
       if Int(t*60)>tick {
        tick+=1
-       let out=c.continuation(now:t)
+       let out=c.continuation(now:t,pageUnitsPerLine:scale)
        expect(out.x==0,"braking must not navigate")
        if sign*Double(out.y)<0 && first==0 {first=t-begin}
       }
@@ -812,6 +812,30 @@ for hz in [104.0,167,208,416] {
     let original=c.sustained.velocityY*sign
     expect(original>0 && abs(c.sustained.referenceSpeed-start)<0.01,"hand pace")
     switch kind {
+    case "creep", "creepControl", "overrun", "reboost", "above", "stillFast", "softCreep", "edgeFast", "newAfterStop":
+      let target: Double
+      if kind=="edgeFast" || kind=="newAfterStop" {target=4.45}
+      else {target = kind=="overrun" ? 0.01 : kind=="above" ? 5.0 : kind=="stillFast" ? 7.0 : 3.8}
+      // End the first brake on either side of the same absolute boundary.
+      var loops=0
+      while sign*c.sustained.velocityY>target && loops<Int(hz*3) {
+        feed(1/hz){_ in -12}
+        loops+=1
+      }
+      if kind=="newAfterStop" {
+        expect(first==0,"first brake cannot turn")
+        feed(0.15){_ in 0}
+        feed(0.22){_ in -45}
+        expect(first==0 && sign*c.sustained.velocityY>=0,"a fast second flick cannot turn as it crosses the threshold")
+      }
+      if kind=="creepControl" {feed(0.14){_ in -2}}
+      else {feed(0.09){_ in 0}}
+      if kind=="reboost" {feed(0.35){60*$0};feed(0.12){_ in 60};feed(0.10){_ in 0}}
+      let fast = ["above","stillFast","reboost","edgeFast"].contains(kind)
+      expect(fast == (sign*c.sustained.velocityY > 4),"wrong boundary fixture: "+kind+" "+String(start)+" at "+String(hz)+" "+String(c.sustained.velocityY))
+      expect(first==0,"braking cannot turn on its own")
+      feed(0.26){ t in kind=="softCreep" ? -11 : kind=="stillFast" ? -46-6*sin(t*32) : -45 }
+      feed(0.08){_ in 0}
     case "match","faster","turn","continue":
       let multiplier = kind=="turn" ? 1.65:kind=="faster" ? 1.1:1
       feed(kind=="continue" ? 0.55:0.14){_ in -multiplier*start}
@@ -899,25 +923,37 @@ for hz in [104.0,167,208,416] {
     let result=counterstroke(kind)
     expect(!result.reversed && result.rate>=0,"one brake reversed: "+kind+" "+String(start)+" at "+String(hz))
    }
+   // Keep the former relative-speed behaviour available as V7.
    for kind in ["ease","stop","precision","afterStop","afterEase","forward","expired"] {
-    let result=counterstroke(kind)
+    let result=counterstroke(kind,7)
     expect(result.reversed && result.rate<0,"missed turn: "+kind+" "+String(start)+" at "+String(hz))
    }
-   expect(counterstroke("shock").rate==counterstroke("stop").rate,"a knock cannot set the next stroke speed")
-   _=counterstroke("brakeAgain")
-   expect(counterstroke("hard",7)==counterstroke("hard"),"latest explicit V7")
+   expect(counterstroke("shock",7).rate==counterstroke("stop",7).rate,"a knock cannot set the next stroke speed")
+   _=counterstroke("brakeAgain",7)
+   for kind in ["creep","creepControl","overrun","softCreep","above","stillFast","reboost","edgeFast","newAfterStop"] {
+     let actual=counterstroke(kind)
+     let expected = ["creep","creepControl","overrun","softCreep","newAfterStop"].contains(kind)
+     expect(actual.reversed==expected && (actual.rate<0)==expected,"V8 crawl test "+kind+" "+String(start)+" at "+String(hz))
+     expect(actual==counterstroke(kind,8),"Latest must match explicit V8")
+     for scale in [3.0,10] {
+        let scaled=counterstroke(kind,scale:scale)
+        expect(scaled.reversed==expected && scaled.rate==actual.rate,"wheel scaling must not change reversal: "+kind)
+     }
+     if kind=="above" {expect(counterstroke(kind,7).reversed,"V7 could turn while moving faster")}
+   }
+   expect(counterstroke("hard",7)==counterstroke("hard"),"single braking unchanged")
    for kind in ["dent","briefDent","fasterTail","bumpyStop","fineBump","gentleRamp","steadyNoise","unused"] {
      expect(!counterstroke(kind).reversed,"no second flick: "+kind+" at "+String(hz))
    }
    for kind in ["mildControl","mildPause","lateSurge"] {
-     let latest=counterstroke(kind)
-     expect(latest.reversed && latest.rate<0,"easier after braking: "+kind+" at "+String(hz))
-     expect(latest==counterstroke(kind,7),"Latest is V7")
+     let prior=counterstroke(kind,7)
+     expect(prior.reversed && prior.rate<0,"V7 easier after braking: "+kind+" at "+String(hz))
+     if start>=60 {expect(!counterstroke(kind).reversed,"V8 requires a prior crawl on both paths")}
      expect(!counterstroke(kind,6).reversed,"V6 retains its stronger flick: "+kind)
    }
    if start==60 {
     for kind in ["adjust","brief","steady","fineNoise","risingAgain"] {
-     expect(counterstroke(kind).reversed,"second flick after fine control: "+kind+" at "+String(hz))
+     expect(counterstroke(kind,7).reversed,"V7 second flick after fine control: "+kind+" at "+String(hz))
     }
     for kind in ["adjust","brief"] {expect(!counterstroke(kind,5).reversed,"V5 retains its dip requirement")}
     for kind in ["bump","tailOnly"] {expect(!counterstroke(kind).reversed,"a bump or tail is not a new flick")}

@@ -148,6 +148,7 @@ final class WandReceiverApplication: NSObject, NSApplicationDelegate, NSWindowDe
         switch pane {
         case .diagnostics:
             let page = diagnostics ?? WandDiagnosticsView(service: dashboardService)
+            page.setupPreview = { [weak self] preview in self?.connectPreview(preview) }
             // AppKit owns conversion and focus. The input lane receives only
             // the rectangle, never a synchronous call back to the window.
             page.previewChanged = { [weak receiver] area in
@@ -167,8 +168,10 @@ final class WandReceiverApplication: NSObject, NSApplicationDelegate, NSWindowDe
             } else {
                 let controller = WandInputLane.shared.sync { self.receiver.settings }
                 let model = WandSettingsModel(controller: controller)
+                // Settings scrolls its own sections. At high zoom the outer
+                // container must still leave the Wand picker in view.
                 let settings = NSHostingView(rootView: WandSettingsView(model: model)
-                    .windowZoom(minWidth: 530, minHeight: 285))
+                    .windowZoom(minWidth: 400, minHeight: 160))
                 settings.sizingOptions = []
                 settingsModel = model
                 settingsView = settings
@@ -187,6 +190,49 @@ final class WandReceiverApplication: NSObject, NSApplicationDelegate, NSWindowDe
         guard Thread.isMainThread else { DispatchQueue.main.async { self.stopDashboard() }; return }
         diagnostics?.stop()
         dashboardService.stop()
+    }
+
+    // The sampler owns the swatch and chosen mode only. The existing
+    // controller applies one explicit choice and supplies all readbacks.
+    // No file requests, extra polling or new WebKit privileges. — GPT-6.3 Astra
+    private func connectPreview(_ preview: WandTrailTester) {
+        let settings = WandInputLane.shared.sync { self.receiver.settings }
+        preview.readSelection = { [weak settings] target in
+            guard let state = settings?.state else { return nil }
+            let key = target.flatMap(WandSetting.init(rawValue:)) ?? state.facts.trailTarget
+            guard key.trailLook != nil else { return nil }
+            let current = state.number(key)
+            let saved: Int
+            if case .number(let original) = state.resetValues[key] { saved = original }
+            else { saved = current }
+            return WandTrailTester.Selection(active:state.facts.trailTarget.rawValue,
+                value:current,saved:saved,trial:state.sessionValues[key] != nil,
+                reason:state.unavailableReason(key),power:state.flag(.wandAnimations),visible:state.flag(.pointerTrail))
+        }
+        preview.changeSelection = { [weak settings] target, action, value in
+            guard let settings, let key = WandSetting(rawValue:target), key.trailLook != nil
+            else { return "Waiting for Wand Receiver to confirm this trail." }
+            do {
+                let before = settings.state
+                let saved = before.resetValues[key] ?? before.value(key)
+                switch action {
+                case .trial: try settings.change(key,.number(value),scope:.session)
+                case .save: try settings.change(key,.number(value),scope:.saved)
+                case .restore: try settings.restoreTrailLook(key)
+                }
+                let state = settings.state
+                guard state.value(key) == (action == .restore ? saved : .number(value)),
+                      action == .trial ? (state.resetValues[key] ?? state.value(key)) == saved :
+                        state.sessionValues[key] == nil else {
+                    return "Check the current trail before trying again."
+                }
+                return nil
+            } catch {
+                return (error as? WandSettingError)?.message ?? "Couldn’t change this trail."
+            }
+        }
+        settings.onChangeForTrail = { [weak preview] in preview?.refreshSelection() }
+        preview.refreshSelection(initial:true)
     }
 
     func windowWillClose(_ notification: Notification) {
@@ -398,6 +444,7 @@ enum WandResizeCursor {
 // A plain, local WebKit client. It never opens a second device connection,
 // injects a settings API or launches a browser on ordinary app activation.
 final class WandDiagnosticsView: NSView, WKNavigationDelegate, WKDownloadDelegate, WandDebugHitTesting {
+    var setupPreview: ((WandTrailTester) -> Void)?
     var previewChanged: ((CGRect) -> Void)?
     private var sampler: WandTrailTester?
     var animationsEnabled = true {
@@ -418,6 +465,7 @@ final class WandDiagnosticsView: NSView, WKNavigationDelegate, WKDownloadDelegat
                   !window.isMiniaturized, window.attachedSheet == nil, window.contentView === page
             else { return replyHandler(nil,"Return to the Debug window and try again when it’s ready.") }
             let preview = WandTrailTester(frame:page.bounds)
+            page.setupPreview?(preview)
             preview.boundsChanged = page.previewChanged
             page.sampler = preview
             preview.onClose = { [weak page] in

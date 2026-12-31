@@ -27,10 +27,20 @@ final class WandSettingsModel: ObservableObject {
         controller.onChange = { [weak self] in self?.reload() }
     }
 
-    @Published var choiceFailed=false
-    func chooseWand(_ command:String) {
-        choiceFailed = !controller.chooseWand(command)
+    @Published private(set) var choiceError: String?
+    func chooseWand(_ command: String) {
+        let changed = controller.chooseWand(command)
         reload()
+        // A recording or update can end while Settings is open. The live
+        // note already explains the restriction and goes away with it.
+        // Found and fixed by GPT-6.3 Astra.
+        if changed || state.facts.picker.restriction(forUse: command.hasPrefix("use.")) != nil {
+            choiceError = nil
+        } else if command.hasPrefix("use.") {
+            choiceError = "Couldn’t switch Wands. Check the connection and try again."
+        } else {
+            choiceError = "Couldn’t save the default Wand. Try again."
+        }
     }
 
     func set(_ setting: WandSetting, _ value: WandSettingValue) {
@@ -70,11 +80,42 @@ final class WandSettingsModel: ObservableObject {
         if !editing { commitSensitivity() }
     }
 
+    // Switching panes or folding Pointer can remove the slider before its
+    // drag ends. Discard that unfinished edit and accept new changes again.
+    // — GPT-6.3 Astra
+    func cancelSensitivityEdit() {
+        guard sensitivityEditing else { return }
+        sensitivityDraft = Double(state.number(.pointerSensitivity))
+        sensitivityEditing = false
+    }
+
     private func commitSensitivity() {
         let percent = Int(sensitivityDraft.rounded())
         guard state.unavailableReason(.pointerSensitivity) == nil,
               percent != state.number(.pointerSensitivity) else { return }
         set(.pointerSensitivity, .number(percent))
+    }
+}
+
+// A remembered Wand can be the default while offline. Use Wand also needs
+// a safe handover. The Receiver checks that again when applying the choice.
+// A sleeping Bluetooth Wand can be available even while it says Offline.
+// — GPT-6.3 Astra
+extension WandPicker {
+    // Only a lock prevents changing the saved default. While recording,
+    // the current Wand and Use Wand explain why switching must wait.
+    // — GPT-6.3 Astra
+    func restriction(forUse use: Bool) -> String? {
+        guard locked || (use && blocked), !note.isEmpty else { return nil }
+        return note
+    }
+
+    func canUse(_ item: Option) -> Bool {
+        !locked && !blocked && item.available && !item.selected
+    }
+
+    func canSetDefault(_ item: Option) -> Bool {
+        !locked && item.known
     }
 }
 
@@ -87,58 +128,50 @@ final class WandSettingsModel: ObservableObject {
 /// Debug is trying says so. Labels drop the words their section already supplies
 /// (Ethan's nested-label rule). — Claude Opus 5.6
 struct WandSettingsView: View {
-    private enum Part { case pointer, trail, hud, buttons, screenshots, lights, integrations, help }
+    private enum Part: CaseIterable { case pointer, trail, hud, buttons, screenshots, lights, integrations, help }
 
     @ObservedObject var model: WandSettingsModel
+    @Environment(\.colorSchemeContrast) private var contrast
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     // Only for this visit. How the page is folded isn't a setting.
     @State private var unfolded: Set<Part> = [.pointer, .trail]
 
     init(model: WandSettingsModel) { self.model = model }
 
     private var facts: WandSettingsFacts { model.state.facts }
+    private var hasTrail: Bool { facts.isSense || facts.recordingFire }
 
     var body: some View {
-        ScrollView {
-            VStack(spacing: 14) {
-                // Keep Ethan’s switch in sight even with every section closed.
-                VStack(alignment: .leading, spacing: 10) {
-                    toggle(.wandAnimations, "Power Mode",
-                       "Show Magic Trail, spells, click and scroll effects, recording flames and HUD animations. Turn this off for a still HUD. Your controls and individual effects stay set.")
-                    if facts.isSense || facts.recordingFire {
-                        Divider()
-                        toggle(.pointerTrail, "Magic Trail", trailStatus)
-                    }
+        VStack(spacing: 0) {
+            // Keep the current Wand visible, but give it a row of its own.
+            // An inset let scrolling text pass behind the badge.
+            // Reported by Ethan. Fixed by GPT-6.3 Astra.
+            header
+            Divider()
+            ScrollView {
+                VStack(spacing: 14) {
+                    power
+                    connection
+                    pointer
+                    // Agent Flow can show the recording fire on a Mac with no Wand.
+                    if hasTrail { trail }
+                    if facts.isSense { hud }
+                    buttons
                     if facts.isSense {
-                        Divider()
-                        toggle(.hudBackgrounds, "HUD backgrounds",
-                            "Show pictures behind the Home buttons, even with the ivy or trail off. Choose close-ups or full scenes in Debug. Separate backgrounds need Agentic Mouse 557 or later.")
-                        Divider()
-                        toggle(.natureTrail, "Realivy mode",
-                            "Grow ivy around the HUD and along the green trail. Use Magic Trail V10 or later with the HUD trail intensity above Off. Home pictures have their own switch.")
+                        screenshots
+                        lights
                     }
+                    integrations
+                    support
+                    footer
                 }
-                .padding(14)
-                .background(.white.opacity(0.07), in: RoundedRectangle(cornerRadius: 12))
-                connection
-                pointer
-                // Agent Flow can show the recording fire on a Mac with no Wand.
-                if facts.isSense || facts.recordingFire { trail }
-                if facts.isSense { hud }
-                buttons
-                if facts.isSense {
-                    screenshots
-                    lights
-                }
-                integrations
-                support
-                footer
+                .frame(maxWidth: 800)
+                .padding(20)
+                .frame(maxWidth: .infinity)
             }
-            .frame(maxWidth: 800)
-            .padding(20)
-            .frame(maxWidth: .infinity)
+            .clipped()
         }
         .transaction { if !model.state.flag(.wandAnimations) { $0.disablesAnimations = true } }
-        .safeAreaInset(edge: .top, spacing: 0) { WandCurrentBadge(picker: facts.picker) }
         .tint(Color(red: 0.43, green: 0.78, blue: 0.88))
         .background(LinearGradient(colors: [Color(red: 0.074, green: 0.125, blue: 0.177),
                                             Color(red: 0.035, green: 0.059, blue: 0.086)],
@@ -148,74 +181,72 @@ struct WandSettingsView: View {
 
     // MARK: Sections
 
+    private var header: some View {
+        HStack(spacing: 10) {
+            if facts.picker.options.count > 1 {
+                WandCurrentBadge(picker: facts.picker)
+            } else {
+                Text("Settings").font(.headline).accessibilityAddTraits(.isHeader)
+            }
+            Spacer(minLength: 0)
+            HStack(spacing: 6) {
+                Button("Expand all") { unfolded = Set(Part.allCases) }
+                    .help("Show all sections. Your settings stay the same.")
+                Button("Collapse all") { unfolded.removeAll() }
+                    .help("Close all sections. Your settings stay the same.")
+            }
+            .fixedSize()
+        }
+        .frame(maxWidth: 800)
+        .padding(.horizontal, 20)
+        .padding(.vertical, 10)
+        .frame(maxWidth: .infinity)
+        .background(Color(red: 0.051, green: 0.090, blue: 0.133))
+    }
+
+    // Ethan wants one obvious way to quiet everything. Keep individual
+    // choices where they're customised and explain why a trail can be
+    // missing even with Power Mode on. — GPT-6.3 Astra
+    private var power: some View {
+        let paused = !model.state.flag(.wandAnimations)
+        return VStack(alignment: .leading, spacing: 12) {
+            toggle(.wandAnimations, "Power Mode",
+                   "Turn all Wand animations on or off together. This covers Magic Trail, spells, click and scroll effects, recording flames and HUD motion. Your choices stay saved. HUD backgrounds are separate.")
+            if hasTrail && !model.state.flag(.pointerTrail) {
+                Divider()
+                HStack(spacing: 12) {
+                    WandSettingDetail(text: paused ? "Magic Trail will stay off when you turn Power Mode back on." : "Magic Trail is off.")
+                    Spacer(minLength: 0)
+                    Button("Turn on Magic Trail") { model.set(.pointerTrail, .flag(true)) }
+                        .fixedSize()
+                        .help(paused ? "Save the trail for when Power Mode is on." : "Show your trail with the effects you chose.")
+                }
+                WandSettingNotes(reason: nil, error: model.errors[.pointerTrail], trial: trial(.pointerTrail))
+            }
+        }
+        .font(.system(size: 14))
+        .padding(18)
+        .background(.white.opacity(0.07), in: RoundedRectangle(cornerRadius: 16))
+    }
+
     /// Which wand this is, which one to use, and its calibration.
     private var connection: some View {
         VStack(spacing: 12) {
             WandSettingsConnectionRow(facts: facts)
-            if !facts.picker.options.isEmpty { wandChoice(facts.picker) }
+            if !facts.picker.options.isEmpty { WandDeviceChoices(model: model) }
             if facts.isSense {
                 let reason = facts.recalibrationUnavailable
                 HStack(spacing: 12) {
-                    Text(reason ?? "Leave the wand on a desk and keep the touchpad clear.")
-                        .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
-                    Spacer()
+                    WandSettingDetail(text: reason ?? "Leave the Wand on a desk and keep the touchpad clear.")
+                    Spacer(minLength: 0)
                     Button("Recalibrate", action: model.recalibrate)
+                        .fixedSize()
                         .disabled(reason != nil)
-                        .help("Measure the wand at rest again. Use this if the pointer drifts.")
+                        .help(reason ?? "Measure the Wand at rest again. Use this if the pointer drifts.")
                 }
                 .padding(.horizontal, 4)
             }
         }
-    }
-
-    private func wandChoice(_ picker: WandPicker) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
-            HStack {
-                Menu("Use Wand") {
-                    ForEach(picker.options, id: \.token) { item in
-                        Button(item.label) { model.chooseWand("use." + item.token) }
-                            .disabled(picker.blocked || !item.available || item.selected)
-                            .help(useHelp(item, picker))
-                    }
-                }
-                .disabled(picker.locked)
-                .help("Choose which Wand moves the pointer now.")
-                Menu("Default when plugged in") {
-                    ForEach(picker.options, id: \.token) { item in
-                        Button((item.preferred ? "✓ " : "") + item.displayName) {
-                            model.chooseWand((item.preferred ? "clear." : "prefer.") + item.token)
-                        }
-                        .disabled(!item.known)
-                        .help(item.preferred ? "Click again to clear the default." : "Prefer this Wand next time several are plugged in.")
-                    }
-                }
-                .disabled(picker.locked)
-                .help("Choose which Wand to prefer when several are plugged in.")
-            }
-            if let preferred = picker.options.first(where: { $0.preferred }) {
-                Text("Default with several plugged in · " + preferred.displayName)
-            }
-            if !picker.note.isEmpty { Text(picker.note).foregroundStyle(.secondary) }
-            if model.choiceFailed {
-                Text("Couldn’t change Wands. Check the connection and try again.").foregroundStyle(.orange)
-            }
-        }
-        .font(.callout)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.horizontal, 4)
-    }
-
-    private func useHelp(_ item: WandPicker.Option, _ picker: WandPicker) -> String {
-        if item.selected {
-            return item.active ? "The Receiver has already selected this Wand."
-                : "The Receiver is already waiting for this Wand. Turn it on or plug it in."
-        }
-        if !item.available {
-            return item.link == "Offline" ? "Plug this Wand in to use it." : "This Wand can’t be selected right now."
-        }
-        if picker.blocked { return picker.note.isEmpty ? "Release the controls to switch." : picker.note }
-        if item.connected { return "Switch to this Wand now. Your default stays the same." }
-        return "Turn this Wand on, then try to reconnect. If it doesn’t connect, the Receiver goes back to your current Wand."
     }
 
     private var pointer: some View {
@@ -224,25 +255,26 @@ struct WandSettingsView: View {
             sensitivity
             if facts.touchOnly == true {
                 Label(facts.touchToMove ? WandTouchLightCopy.move : WandTouchLightCopy.off, systemImage: "hand.point.up.left")
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(WandSettingDetail.ink)
+                    .fixedSize(horizontal: false, vertical: true)
             }
             toggle(.pointerFiltering, "Pointer filtering",
                    "Smooths small movements and slows the pointer for fine adjustments. Turn off for direct gyro control.")
             toggle(.orientationCompensation, "Rotation compensation",
-                   "Keeps the pointer, HUD and scrolling upright as you roll the wand.")
+                   "Keeps the pointer, HUD and scrolling upright as you roll the Wand.")
         }
     }
 
     private var trailStatus: String {
         if !model.state.flag(.pointerTrail) {
-            return "The trail is off. Turn it on here to see it when Power Mode is on."
+            return "Turn on the trail to adjust pointer effects, recording flames and spells. The HUD can still animate on its own."
         }
         if !model.state.flag(.wandAnimations) {
-            return "The trail is ready. Turn on Power Mode to see it."
+            return "Power Mode is off. You can still set up your trail for later."
         }
         return facts.recordingFire
-            ? "Move the Wand to leave a trail of light. While Agent Flow records, the fire follows your pointer, even without a Wand."
-            : "Move the Wand to leave a trail of light. Use the Magic Trail section to adjust each effect."
+            ? "Show a trail as you move, click and scroll. While Agent Flow records, flames can follow your pointer even without a Wand."
+            : "Show a trail as you move, click and scroll. Adjust its length and the strength of each effect below."
     }
 
     private var trail: some View {
@@ -251,25 +283,40 @@ struct WandSettingsView: View {
         let name = WandTrailReading(WandTrailMix(rawValue: model.state.number(.trailMix)), base: nil).title
         return section(.trail, "Magic Trail", icon: "sparkles",
                        summary: !animated && on ? "Paused" : on ? "\(name) · \(model.state.number(.trailLength))% length" : "Off") {
-            if !animated {
-                WandSettingNotes(reason: "Power Mode is off. You can still change your trail for later.", error: nil)
-            }
+            toggle(.pointerTrail, "Show trail", trailStatus)
             toggle(.bedtimeTrail, "It’s your bedtime",
                    "Magic Trail starts to dim two hours before the bedtime you set in Agent Flow. It reaches 30% at bedtime and returns to your usual brightness at wake-up. Without a saved bedtime, or with this off, the trail stays as you set it. Your pointer moves just the same.")
             WandTrailRack(model: model, on: on)
-            toggle(.spellStats, "Show spell stats",
-                   "Draw circles to see frame rate and timing in the corner. CPU covers the whole Receiver. GPU time covers the Metal spell only.")
+            if facts.isSense {
+                toggle(.spellStats, "Show spell stats",
+                       "Show frame rate and timing in the corner while casting. CPU covers the whole Receiver. GPU time covers the Metal spell only.")
+            }
         }
     }
 
     private var hud: some View {
         let custom = model.state.flag(.customHUDAim)
+        let version = model.state.number(.pointerTrailVersion)
+        let ivy = version == 0
+            ? "Grow ivy around the HUD when Power Mode is on. The moving trail stays the same."
+            : "Grow ivy around the HUD and along the green trail. Use Magic Trail V10 or later with the HUD trail intensity above Off."
         return section(.hud, "HUD", icon: "circle.grid.3x3",
-                       summary: "\(custom ? model.state.number(.hudAimSensitivity) : 100)% sensitivity") {
+                       summary: "\(custom ? model.state.number(.hudAimSensitivity) : 100)% sensitivity · Backgrounds \(model.state.flag(.hudBackgrounds) ? "on" : "off")") {
+            toggle(.hudBackgrounds, "HUD backgrounds",
+                   "Show pictures behind the Home buttons even with Power Mode off. Choose close-ups or full scenes in Debug. Separate backgrounds need Agentic Mouse 557 or later.")
+            if (contrast == .increased || reduceTransparency) && model.state.flag(.hudBackgrounds) {
+                WandSettingNotes(reason: "Home pictures stay hidden while Increase Contrast or Reduce Transparency is on.", error: nil)
+            }
+            toggle(.natureTrail, "Realivy mode", ivy)
+            if contrast == .increased && model.state.flag(.natureTrail) {
+                WandSettingNotes(reason: "Increase Contrast hides the ivy around the HUD.", error: nil)
+            }
+            Divider()
+            toggle(.customHUDAim, "Custom sensitivity", "Turn off to go back to 100% without losing your setting.")
             WandSettingSlider(model: model, setting: .hudAimSensitivity, title: "Sensitivity", name: "HUD sensitivity",
                               detail: "Higher means less wrist movement to reach an item. Your pointer, volume and zoom stay the same.",
-                              range: WandPointerSensitivity.percentRange, step: 5, enabled: custom)
-            toggle(.customHUDAim, "Custom sensitivity", "Turn off to go back to 100% without losing your setting.")
+                              range: WandPointerSensitivity.percentRange, step: 5, standard: WandSetting.standardHUDAim,
+                              restriction: custom ? nil : "The HUD uses 100%. Turn on Custom sensitivity to use your saved setting.")
             toggle(.keepFollowUpsOpen, "Stay open after Select All",
                    "Hold to open the HUD and let go on Select All. The curved line means you can choose another item straight away.")
         }
@@ -283,14 +330,19 @@ struct WandSettingsView: View {
         case .sustainedV3: version = "Hold to continue scrolling"
         }
         let hold = facts.touchOnly == true ? WandTouchLightCopy.version : "Choose what happens when you hold the mouse button."
+        let shortcut = model.state.number(.shortcutVersion)
+        let release = shortcut == 0 || shortcut >= 4 ? " Keep either button held until you’re done." : ""
         return section(.buttons, "Buttons and gestures", icon: "hand.tap", summary: version) {
             toggle(.tapToClick, "Tap to click", facts.touchOnly == true ? WandTouchLightCopy.click
                    : "Tap the mouse button to click. When off, stopping the pointer clicks automatically.")
             VStack(alignment: .leading, spacing: 6) {
                 Picker("Hold behaviour", selection: model.controlVersion) {
                     Text("V1 · Pointer").tag(WandControlVersion.pointerV1.rawValue)
+                        .help("Use the pointer without holding the mouse button to scroll.")
                     Text("V2 · Hold to scroll").tag(WandControlVersion.scrollV2.rawValue)
+                        .help("Hold the mouse button and move the Wand to scroll.")
                     Text("V3 · Hold to continue scrolling").tag(WandControlVersion.sustainedV3.rawValue)
+                        .help("Start scrolling, then keep holding to carry on at the same speed.")
                 }
                 .pickerStyle(.radioGroup)
                 .help(hold)
@@ -303,7 +355,7 @@ struct WandSettingsView: View {
             }
             if facts.isSense {
                 toggle(.heldShortcuts, "Hold a button, then click",
-                       "Hold the mouse button and press left for Current app or right for a screenshot. Either button can go first. Scrolling and dragging keep control.")
+                       "Hold the mouse button and press left for Current app or right for a screenshot. Either button can go first.\(release) A scroll or drag already in progress takes priority.")
             }
             toggle(.flickScroll, "Flick to scroll", "In mouse mode, flick up then lower slowly to scroll up. No buttons needed.")
             toggle(.reviewAxisGestures, "Nods and shakes for reviews",
@@ -313,18 +365,20 @@ struct WandSettingsView: View {
 
     private var screenshots: some View {
         let colour = WandSetting.screenshotLineColor
-        let reason = model.state.unavailableReason(colour), rainbow = model.state.flag(.rainbowScreenshot)
+        let rainbow = model.state.flag(.rainbowScreenshot)
+        let reason = model.state.unavailableReason(colour) ?? (rainbow ? "Turn off Rainbow line to use one colour." : nil)
         let name = WandLineColour(rawValue: model.state.number(colour))?.name ?? "Cyan"
         return section(.screenshots, "Screenshots", icon: "pencil.tip", summary: rainbow ? "Rainbow line" : "\(name) line") {
             VStack(alignment: .leading, spacing: 6) {
                 Picker("Line colour", selection: Binding(get: { model.state.number(colour) },
                                                          set: { model.set(colour, .number($0)) })) {
                     ForEach(WandLineColour.allCases, id: \.rawValue) { choice in
-                        Text(choice.name).tag(choice.rawValue)
+                        Text(choice.name).tag(choice.rawValue).help("Draw the screenshot outline in \(choice.name.lowercased()).")
                     }
                 }
-                .disabled(reason != nil || rainbow)
-                .help(rainbow ? "Turn off Rainbow line to use one colour." : "The colour of the line you draw around a screenshot.")
+                .disabled(reason != nil)
+                .accessibilityLabel("Screenshot line colour")
+                .help(reason ?? "The colour of the line you draw around a screenshot.")
                 WandSettingNotes(reason: reason, error: model.errors[colour])
             }
             toggle(.rainbowScreenshot, "Rainbow line",
@@ -336,7 +390,7 @@ struct WandSettingsView: View {
         section(.lights, "Lights", icon: "lightbulb", summary: "\(model.state.number(.recordingBrightness))% while you record") {
             WandSettingSlider(model: model, setting: .recordingBrightness, title: "Recording brightness", name: "Recording light brightness",
                               detail: "Sets the brightest red while you record. The light stays dim in silence.",
-                              range: WandRecordingLight.range, step: 5)
+                              range: WandRecordingLight.range, step: 5, standard: WandRecordingLight.defaultPeak)
             if facts.touchOnly == true {
                 toggle(.activityPulses, "Match the light to your speed",
                        "Blue brightens gradually as you move faster and pulses as you scroll. Green responds to the HUD.")
@@ -368,19 +422,20 @@ struct WandSettingsView: View {
                 toggle(.batteryHistory, "Keep battery history",
                        "Saves battery readings on this Mac so Debug can show how the Wand has been running. Live readings carry on when this is off.")
             }
-            toggle(.wandGuide, "Wand Guide", "Show every wand control in a small panel at the top right.")
+            toggle(.wandGuide, "Wand Guide", "Show the Wand controls in a small panel at the top right.")
         }
     }
 
     /// Ethan keeps saved choices and trials apart, so say which this page is.
     private var footer: some View {
         HStack(spacing: 12) {
-            WandSettingDetail(text: "Changes here are saved straight away. Debug saves Power Mode and HUD backgrounds too. Other Debug switches last until the Receiver restarts.")
+            WandSettingDetail(text: "Settings save straight away. In Debug, changes marked for this session last until you reset them or restart the Receiver.")
             Spacer(minLength: 0)
             Button("Open Debug") {
                 NSApp.sendAction(#selector(WandReceiverApplication.showDiagnosticsPane), to: nil, from: nil)
             }
-            .help("Try features for this session. Power Mode and HUD backgrounds also save here.")
+            .fixedSize()
+            .help("Try other trails and compare earlier versions in Debug.")
         }
         .padding(.horizontal, 4)
         .padding(.top, 4)
@@ -404,6 +459,7 @@ struct WandSettingsView: View {
                     .font(.system(size: 18, weight: .semibold))
                     .foregroundStyle(Color(red: 0.93, green: 0.78, blue: 0.58))
                     .frame(width: 26)
+                    .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(title).font(.system(size: 18, weight: .semibold)).accessibilityAddTraits(.isHeader)
                     WandSettingDetail(text: summary)
@@ -415,7 +471,7 @@ struct WandSettingsView: View {
         .font(.system(size: 14))
         .padding(20)
         .background(Color(red: 0.067, green: 0.106, blue: 0.145), in: RoundedRectangle(cornerRadius: 16))
-        .overlay(RoundedRectangle(cornerRadius: 16).stroke(.white.opacity(0.12)))
+        .overlay(RoundedRectangle(cornerRadius: 16).stroke(.white.opacity(0.12)).allowsHitTesting(false))
     }
 
     /// Debug can hold a different value for now. Say so beside the switch, with
@@ -429,6 +485,7 @@ struct WandSettingsView: View {
     private var sensitivity: some View {
         let reason = model.state.unavailableReason(.pointerSensitivity)
         let percent = Int(model.sensitivityDraft.rounded())
+        let standard = WandPointerSensitivity.percent(gain: WandSenseTuning.defaultPointerGain)
         return VStack(alignment: .leading, spacing: 6) {
             LabeledContent("Sensitivity") { Text("\(percent)%").monospacedDigit() }.fontWeight(.semibold)
             Slider(value: $model.sensitivityDraft,
@@ -437,11 +494,13 @@ struct WandSettingsView: View {
                 .labelsHidden()
                 .accessibilityLabel("Pointer sensitivity")
                 .accessibilityValue("\(percent) percent")
-                .help("Drag to change how far the pointer moves. It saves when you let go.")
-            WandSettingDetail(text: "Sets how far the pointer moves when you turn the wand. Standard is 100%.")
+                .wandSliderReset("\(standard)%", help: "Drag to change how far the pointer moves. It saves when you let go.", reason: reason) {
+                    model.sensitivityDraft = Double(standard)
+                }
+                .onDisappear(perform: model.cancelSensitivityEdit)
+            WandSettingDetail(text: "Sets how far the pointer moves when you turn the Wand. Double-click to reset to \(standard)%.")
             WandSettingNotes(reason: reason, error: model.errors[.pointerSensitivity])
         }
-        .disabled(reason != nil)
     }
 
     private func toggle(_ setting: WandSetting, _ title: String, _ detail: String) -> some View {
@@ -449,17 +508,22 @@ struct WandSettingsView: View {
         return VStack(alignment: .leading, spacing: 4) {
             HStack(spacing: 14) {
                 VStack(alignment: .leading, spacing: 3) {
-                    Text(title).fontWeight(.semibold)
+                    Text(title).font(setting == .wandAnimations ? .system(size: 18, weight: .semibold) : .system(size: 14, weight: .semibold))
                     WandSettingDetail(text: detail)
                 }
+                // The switch carries the same title and explanation. Don't
+                // have VoiceOver read them twice. — GPT-6.3 Astra
+                .accessibilityHidden(true)
                 Spacer(minLength: 0)
                 Toggle(title, isOn: model.flag(setting))
                     .toggleStyle(.switch)
                     .labelsHidden()
-                    .accessibilityHint(Text(detail))
-                    .help(detail)
+                    .accessibilityLabel(Text(title))
+                    .accessibilityHint(Text(reason ?? detail))
+                    .help(reason ?? detail)
                     .disabled(reason != nil)
             }
+            .help(reason ?? detail)
             WandSettingNotes(reason: reason, error: model.errors[setting], trial: trial(setting))
         }
     }
@@ -494,6 +558,7 @@ private struct WandDisclosure: View {
                         .font(.system(size: 12, weight: .semibold))
                         .foregroundStyle(.secondary)
                         .rotationEffect(.degrees(expanded ? 90 : 0))
+                        .accessibilityHidden(true)
                 }
                 .contentShape(Rectangle())
             }
@@ -506,6 +571,19 @@ private struct WandDisclosure: View {
     }
 }
 
+private extension View {
+    /// Keep native dragging and arrow keys, with the same reset available
+    /// by double-click and as a VoiceOver action. — GPT-6.3 Astra
+    func wandSliderReset(_ value: String, help: String, reason: String?, reset: @escaping () -> Void) -> some View {
+        let hint = reason ?? "\(help) Double-click to reset to \(value)."
+        return self.help(hint)
+            .accessibilityHint(Text(hint))
+            .accessibilityAction(named: Text("Reset to \(value)"), reset)
+            .simultaneousGesture(TapGesture(count: 2).onEnded { reset() })
+            .disabled(reason != nil)
+    }
+}
+
 /// A percentage that saves once, when you let go. Arrow keys save each step.
 /// `preview` hears every position on the way, for a picture to follow.
 /// — Claude Opus 5.6
@@ -513,8 +591,8 @@ private struct WandSettingSlider: View {
     @ObservedObject var model: WandSettingsModel
     let setting: WandSetting
     let title: String, name: String, detail: String
-    let range: ClosedRange<Int>, step: Int
-    var enabled = true
+    let range: ClosedRange<Int>, step: Int, standard: Int
+    var restriction: String?
     var preview: ((Int?) -> Void)? = nil
     @State private var draft: Double? = nil
     @State private var editing = false
@@ -522,7 +600,7 @@ private struct WandSettingSlider: View {
     var body: some View {
         let saved = model.state.number(setting)
         let shown = Int((draft ?? Double(saved)).rounded())
-        let reason = model.state.unavailableReason(setting)
+        let reason = model.state.unavailableReason(setting) ?? restriction
         let position = Binding<Double>(get: { draft ?? Double(saved) }, set: { value in
             if editing {
                 draft = value
@@ -539,18 +617,24 @@ private struct WandSettingSlider: View {
             .labelsHidden()
             .accessibilityLabel(name)
             .accessibilityValue("\(shown) percent")
-            .help(detail)
+            .wandSliderReset("\(standard)%", help: detail, reason: reason) { save(Double(standard)) }
+            .onDisappear {
+                if editing || draft != nil {
+                    editing = false
+                    draft = nil
+                    preview?(nil)
+                }
+            }
             WandSettingDetail(text: detail)
             WandSettingNotes(reason: reason, error: model.errors[setting])
         }
-        .disabled(reason != nil || !enabled)
     }
 
     private func save(_ value: Double) {
         let next = Int(value.rounded())
         draft = nil
         preview?(nil)
-        if next != model.state.number(setting) { model.set(setting, .number(next)) }
+        if restriction == nil, next != model.state.number(setting) { model.set(setting, .number(next)) }
     }
 }
 
@@ -562,6 +646,8 @@ private struct WandIntegrationRow: View {
 
     let name: String, detail: String, path: String, page: String
     @State private var status = Status.closed
+    @State private var opening = false
+    @State private var openError: String?
 
     var body: some View {
         HStack(alignment: .top, spacing: 12) {
@@ -572,22 +658,29 @@ private struct WandIntegrationRow: View {
                     Text(name).fontWeight(.semibold)
                     Text(status == .running ? "Open" : status == .closed ? "Not open" : "Not installed")
                         .font(.system(size: 12))
-                        .foregroundStyle(status == .running ? Color(red: 0.45, green: 0.86, blue: 0.62) : Color.secondary)
+                        .foregroundStyle(status == .running ? Color(red: 0.45, green: 0.86, blue: 0.62) : WandSettingDetail.ink)
                 }
                 WandSettingDetail(text: detail)
+                if let openError {
+                    WandSettingNotes(reason: nil, error: openError)
+                }
             }
             Spacer(minLength: 0)
             if status == .closed {
-                Button("Open") {
-                    NSWorkspace.shared.openApplication(at: URL(fileURLWithPath: path), configuration: NSWorkspace.OpenConfiguration())
-                }
-                .help("Open \(name) so the Wand can use it.")
+                Button(opening ? "Opening…" : "Open", action: open)
+                    .disabled(opening)
+                    .fixedSize()
+                    .help(opening ? "Waiting for \(name) to open." : "Open \(name) so the Wand can use it.")
+                    .accessibilityLabel(opening ? "Opening \(name)" : "Open \(name)")
             }
             if let page = URL(string: page) {
-                Link("About", destination: page).help("Read about \(name) in your browser.")
+                Link("About", destination: page)
+                    .accessibilityLabel("About \(name)")
+                    .help("Read about \(name) in your browser.")
             }
         }
         .onAppear(perform: refresh)
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in refresh() }
         .onReceive(NSWorkspace.shared.notificationCenter.publisher(for: NSWorkspace.didLaunchApplicationNotification)) { _ in refresh() }
         .onReceive(NSWorkspace.shared.notificationCenter.publisher(for: NSWorkspace.didTerminateApplicationNotification)) { _ in refresh() }
     }
@@ -595,6 +688,147 @@ private struct WandIntegrationRow: View {
     private func refresh() {
         let running = NSWorkspace.shared.runningApplications.contains { !$0.isTerminated && $0.bundleURL?.standardizedFileURL.path == path }
         status = running ? .running : FileManager.default.fileExists(atPath: path) ? .closed : .missing
+        if status != .closed { openError = nil }
+    }
+
+    private func open() {
+        opening = true
+        openError = nil
+        NSWorkspace.shared.openApplication(at: URL(fileURLWithPath: path), configuration: NSWorkspace.OpenConfiguration()) { _, error in
+            DispatchQueue.main.async {
+                opening = false
+                refresh()
+                if error != nil, status == .closed {
+                    openError = "Couldn’t open \(name). Try opening it from Applications."
+                }
+            }
+        }
+    }
+}
+
+/// macOS dims disabled menu items, so sometimes every Wand name was
+/// unreadable over the page behind it. Keep statuses and reasons on a solid
+/// surface and offer actions only for eligible Wands, even during live changes.
+/// Reported by Ethan. Fixed by GPT-6.3 Astra.
+private struct WandDeviceChoices: View {
+    private enum Purpose: String {
+        case use = "Use Wand"
+        case preferred = "Default when plugged in"
+
+        var help: String {
+            self == .use ? "Choose which Wand moves the pointer now." :
+                "Choose which Wand to prefer when several are plugged in."
+        }
+    }
+
+    @ObservedObject var model: WandSettingsModel
+    @State private var open: Purpose?
+    private var picker: WandPicker { model.state.facts.picker }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 10) {
+                trigger(.use)
+                trigger(.preferred)
+            }
+            if let preferred = picker.options.first(where: { $0.preferred }) {
+                WandSettingDetail(text: "Default with several plugged in · " + preferred.displayName)
+            }
+            if !picker.note.isEmpty { WandSettingDetail(text: picker.note) }
+            WandSettingNotes(reason: nil, error: model.choiceError)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, 4)
+    }
+
+    private func trigger(_ purpose: Purpose) -> some View {
+        let showing = Binding(get: { open == purpose }, set: { presented in
+            if presented { open = purpose } else if open == purpose { open = nil }
+        })
+        let help = picker.restriction(forUse: purpose == .use) ?? purpose.help
+        return Button { showing.wrappedValue.toggle() } label: {
+            HStack(spacing: 8) {
+                Text(purpose.rawValue)
+                Image(systemName: "chevron.down").font(.caption).accessibilityHidden(true)
+            }
+            .fixedSize()
+        }
+        .help(help)
+        .accessibilityValue(showing.wrappedValue ? "Open" : "Closed")
+        .popover(isPresented: showing, arrowEdge: .bottom) {
+            VStack(alignment: .leading, spacing: 10) {
+                HStack {
+                    Text(purpose.rawValue).font(.headline).accessibilityAddTraits(.isHeader)
+                    // With no eligible Wands the popover had no keyboard
+                    // target for Escape. Found and fixed by GPT-6.3 Astra.
+                    if !picker.options.contains(where: { purpose == .use ? picker.canUse($0) : picker.canSetDefault($0) }) {
+                        Spacer()
+                        Button("Close") { open = nil }
+                            .controlSize(.small)
+                            .keyboardShortcut(.cancelAction)
+                            .accessibilityLabel("Close \(purpose.rawValue)")
+                            .help("Close this list without making a change.")
+                    }
+                }
+                WandSettingDetail(text: help)
+                ViewThatFits(in: .vertical) {
+                    options(purpose).fixedSize(horizontal: false, vertical: true)
+                    ScrollView { options(purpose) }
+                }
+                .frame(maxHeight: 300)
+                .fixedSize(horizontal: false, vertical: true)
+            }
+            .padding(16)
+            .frame(width: 356, alignment: .leading)
+            .background(Color(red: 0.067, green: 0.106, blue: 0.145))
+            .environment(\.colorScheme, .dark)
+        }
+    }
+
+    private func options(_ purpose: Purpose) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            ForEach(picker.options, id: \.token) { item in
+                Divider()
+                let using = purpose == .use
+                let allowed = using ? picker.canUse(item) : picker.canSetDefault(item)
+                let action = using ? (item.connected ? "Use" : "Reconnect") : (item.preferred ? "Clear default" : "Set default")
+                let help = using ? useHelp(item) : (item.preferred ? "Remove this Wand as the default." : "Prefer this Wand next time several are plugged in.")
+                HStack(spacing: 10) {
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text(item.displayName).fontWeight(.semibold)
+                            .fixedSize(horizontal: false, vertical: true)
+                        WandSettingDetail(text: [item.link, item.state, item.preferred ? "Default" : ""]
+                            .filter { !$0.isEmpty }.joined(separator: " · "))
+                        if using && !item.selected && !item.available {
+                            WandSettingDetail(text: help)
+                        } else if !using && !item.known {
+                            WandSettingDetail(text: "Set up this Wand before making it the default.")
+                        }
+                    }
+                    .accessibilityElement(children: .combine)
+                    Spacer(minLength: 0)
+                    if allowed {
+                        Button(action) {
+                            open = nil
+                            model.chooseWand((using ? "use." : item.preferred ? "clear." : "prefer.") + item.token)
+                        }
+                        .fixedSize()
+                        .accessibilityLabel("\(action) · \(item.displayName)")
+                        .help(help)
+                    } else if using ? item.selected : item.preferred {
+                        Image(systemName: "checkmark").foregroundStyle(.cyan).accessibilityLabel("Selected")
+                    }
+                }
+            }
+        }
+    }
+
+    private func useHelp(_ item: WandPicker.Option) -> String {
+        if !item.available {
+            return item.link == "Offline" ? "Plug this Wand in to use it." : "This Wand can’t be selected right now."
+        }
+        if item.connected { return "Switch to this Wand now. Your default stays the same." }
+        return "Turn on this Wand to reconnect. If it doesn’t connect, the Receiver goes back to your current Wand."
     }
 }
 
@@ -610,29 +844,27 @@ private struct WandCurrentBadge: View {
         return wand == nil ? "Choose one below" : "Waiting to connect"
     }
     private var help: String {
+        if let reason = picker.restriction(forUse: true) { return reason }
         if active != nil { return "Only this Wand can control your Mac. The others wait until you switch with Use Wand." }
         return wand == nil ? "Choose Use Wand to pick one." : "Waiting for this Wand. Turn it on or plug it in."
     }
 
     var body: some View {
         if picker.options.count > 1 {
-            HStack(spacing: 10) {
-                Text(wand?.displayName ?? "No Wand selected")
-                    .fontWeight(.semibold).lineLimit(1).truncationMode(.middle)
-                Text(state)
-                    .foregroundStyle(active == nil ? Color(red: 0.97, green: 0.81, blue: 0.57) : Color(red: 0.76, green: 0.82, blue: 0.86))
-                    .fixedSize()
+            let name = Text(wand?.displayName ?? "No Wand selected")
+                .fontWeight(.semibold).lineLimit(1).truncationMode(.middle)
+            let status = Text(state)
+                .foregroundStyle(active == nil ? Color(red: 0.97, green: 0.81, blue: 0.57) : Color(red: 0.76, green: 0.82, blue: 0.86))
+                .lineLimit(2).fixedSize(horizontal: false, vertical: true)
+            // At maximum zoom the connection status squeezed the name
+            // down to a few letters. Found and fixed by GPT-6.3 Astra.
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 8) { name; status }.fixedSize()
+                VStack(alignment: .leading, spacing: 2) { name; status }
             }
             .font(.system(size: 13))
-            .padding(.horizontal, 16)
-            .padding(.vertical, 8)
-            .background(Color(red: 0.051, green: 0.090, blue: 0.133).opacity(0.96), in: Capsule())
-            .overlay(Capsule().stroke(Color(red: 0.93, green: 0.78, blue: 0.58).opacity(0.6)))
-            .shadow(color: .black.opacity(0.4), radius: 8, y: 2)
-            .help(help)
             .accessibilityElement(children: .combine)
-            .padding(.horizontal, 20)
-            .padding(.top, 10)
+            .help([wand?.displayName, state, help].compactMap { $0 }.joined(separator: " · "))
         }
     }
 }
@@ -695,12 +927,13 @@ struct WandSettingsConnectionRow: View {
 /// The short secondary line under a control's title. — Claude Opus 5.5
 struct WandSettingDetail: View {
     let text: String
+    static let ink = Color(red: 0.76, green: 0.82, blue: 0.86)
 
     var body: some View {
         Text(text)
             .font(.system(size: 13))
             .lineSpacing(2)
-            .foregroundStyle(Color(red: 0.76, green: 0.82, blue: 0.86))
+            .foregroundStyle(Self.ink)
             .fixedSize(horizontal: false, vertical: true)
     }
 }
@@ -771,8 +1004,8 @@ private enum WandTrailChannel: Int, CaseIterable, Identifiable {
         switch self {
         case .movement: return "As you move the pointer"
         case .drag: return "While you hold and drag"
-        case .scroll: return "As you scroll, light streams from the leading edge of the pointer."
-        case .recording: return "While you record with your thumb lifted"
+        case .scroll: return "As you scroll"
+        case .recording: return "While Agent Flow records"
         case .puff: return "When you switch apps with the Wand"
         case .hud: return "While the HUD is open"
         }
@@ -901,23 +1134,27 @@ private struct WandTrailRack: View {
     private var reading: WandTrailReading {
         WandTrailReading(mix, base: edit?.mix == mix ? edit?.base : nil)
     }
+    private var canAnimate: Bool {
+        on && !reduceMotion && model.state.flag(.wandAnimations)
+    }
 
     var body: some View {
         let version = model.state.number(.pointerTrailVersion)
         let reason = model.state.unavailableReason(.trailMix)
-        let locked = !on || reason != nil || version == 1 || version == 2
         let now = reading
         VStack(alignment: .leading, spacing: 14) {
-            if version == 1 || version == 2 { earlierVersion(version) }
-            if reduceMotion {
-                WandSettingNotes(reason: "Reduce Motion is on, so the trail is hidden. Your mix is ready for when you turn it off.", error: nil)
-            }
-            if model.state.flag(.wandAnimations) { preview(playing: !locked) }
-            VStack(alignment: .leading, spacing: 16) {
+            if !on || reason != nil || version == 1 || version == 2 {
+                if version == 1 || version == 2 { earlierVersion(version) }
+                WandSettingDetail(text: "Saved mix · \(now.title) · \(model.state.number(.trailLength))% length")
+            } else {
+                if reduceMotion {
+                    WandSettingNotes(reason: "Reduce Motion is on. The preview stays still and your mix is saved.", error: nil)
+                }
+                if model.state.flag(.wandAnimations) { preview }
                 presets(now)
                 WandSettingSlider(model: model, setting: .trailLength, title: "Trail length", name: "Trail length",
                                   detail: "How long the light stays behind the pointer. Changing presets keeps this length.",
-                                  range: WandTrailMix.lengthRange, step: 10, preview: { liveLength = $0 })
+                                  range: WandTrailMix.lengthRange, step: 10, standard: WandTrailMix().length, preview: { liveLength = $0 })
                 DisclosureGroup(isExpanded: $showsEffects) {
                     rack(now)
                 } label: {
@@ -928,22 +1165,28 @@ private struct WandTrailRack: View {
                 }
                 .disclosureGroupStyle(WandDisclosureStyle(name: "the effect controls"))
             }
-            .disabled(locked)
-            .opacity(locked ? 0.55 : 1)
             WandSettingNotes(reason: reason, error: model.errors[.trailMix])
+        }
+        .onChange(of: canAnimate) { playing in if !playing { run = nil } }
+        .onChange(of: version) { _ in run = nil }
+        .onChange(of: showsEffects) { shown in if !shown { run = nil } }
+        .onChange(of: mix) { current in
+            // Don't undo a newer change made outside this pane.
+            // Found and fixed by GPT-6.3 Astra.
+            if edit?.mix != current { previous = nil; edit = nil; run = nil }
         }
     }
 
     // MARK: Preview
 
-    private func preview(playing: Bool) -> some View {
+    private var preview: some View {
         let level = mix[keyPath: scene.path]
         let length = CGFloat(liveLength ?? model.state.number(.trailLength)) / 100
         let shape = RoundedRectangle(cornerRadius: 12)
         let night = LinearGradient(colors: [Color(red: 0.030, green: 0.052, blue: 0.094), Color(red: 0.010, green: 0.020, blue: 0.036)],
                                    startPoint: .top, endPoint: .bottom)
         return VStack(spacing: 10) {
-            WandTrailPreview(channel: scene, level: level, length: length, playing: playing && !reduceMotion)
+            WandTrailPreview(channel: scene, level: level, length: length, playing: canAnimate)
                 .frame(height: WandTrailPreviewView.space.height)
                 .frame(maxWidth: .infinity)
                 .background(night)
@@ -959,17 +1202,22 @@ private struct WandTrailRack: View {
                     .allowsHitTesting(false)
                 }
                 .clipShape(shape)
-                .overlay(shape.strokeBorder(Color.white.opacity(0.10)))
-                .opacity(playing ? 1 : 0.55)
+                .overlay(shape.strokeBorder(Color.white.opacity(0.10)).allowsHitTesting(false))
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel("\(scene.title) preview")
                 .accessibilityValue("\(Self.levels[level]). \(scene.moment).")
-            Picker("Preview", selection: $scene) {
-                ForEach(WandTrailChannel.allCases) { channel in Text(channel.title).tag(channel) }
+            ViewThatFits(in: .horizontal) {
+                scenePicker.pickerStyle(.segmented).labelsHidden().fixedSize()
+                scenePicker.pickerStyle(.menu)
             }
-            .pickerStyle(.segmented)
-            .labelsHidden()
             .help("Choose which effect to look at. This doesn’t change your trail.")
+            WandSettingDetail(text: "This preview shows the strength of each effect. To try a different look on your Wand, open Try a trail in Debug.")
+        }
+    }
+
+    private var scenePicker: some View {
+        Picker("Preview", selection: $scene) {
+            ForEach(WandTrailChannel.allCases) { channel in Text(channel.title).tag(channel) }
         }
     }
 
@@ -989,12 +1237,12 @@ private struct WandTrailRack: View {
         play(changed, from: before)
     }
     private func undoChange() {
-        guard let last = previous else { return }
+        guard let last = previous, edit?.mix == mix else { return }
         apply(last)
         if mix == last { previous = nil }
     }
     private func play(_ channels: [WandTrailChannel], from old: WandTrailMix) {
-        guard model.state.flag(.wandAnimations), !reduceMotion, !channels.isEmpty else { return }
+        guard canAnimate, showsEffects, !channels.isEmpty else { return }
         let next = WandTrailRun(channels: channels, from: old)
         run = next
         // Ending the run pauses the timeline, so an open window costs nothing.
@@ -1006,12 +1254,8 @@ private struct WandTrailRack: View {
     // MARK: Presets
 
     private func presets(_ now: WandTrailReading) -> some View {
-        Grid(horizontalSpacing: 8, verticalSpacing: 8) {
-            ForEach([0, 3], id: \.self) { first in
-                GridRow {
-                    ForEach(WandTrailPreset.all.dropFirst(first).prefix(3)) { preset in chip(preset, now) }
-                }
-            }
+        LazyVGrid(columns: [GridItem(.adaptive(minimum: 192), spacing: 8)], spacing: 8) {
+            ForEach(WandTrailPreset.all) { preset in chip(preset, now) }
         }
     }
 
@@ -1025,15 +1269,15 @@ private struct WandTrailRack: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(preset.name).font(.system(size: 13, weight: .semibold))
                     Text(preset.detail).font(.system(size: 12)).foregroundStyle(Self.quiet)
-                        .lineLimit(2).fixedSize(horizontal: false, vertical: true)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
                 Spacer(minLength: 0)
             }
             .padding(.horizontal, 12)
             .padding(.vertical, 9)
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+            .frame(maxWidth: .infinity, minHeight: 66, alignment: .leading)
             .background(Color.white.opacity(chosen ? 0.10 : 0.035), in: shape)
-            .overlay(shape.strokeBorder(edge, style: StrokeStyle(lineWidth: chosen ? 1.5 : 1, dash: edited ? [4, 3] : [])))
+            .overlay(shape.strokeBorder(edge, style: StrokeStyle(lineWidth: chosen ? 1.5 : 1, dash: edited ? [4, 3] : [])).allowsHitTesting(false))
             .contentShape(shape)
         }
         .buttonStyle(.plain)
@@ -1063,9 +1307,9 @@ private struct WandTrailRack: View {
         let shape = RoundedRectangle(cornerRadius: 12)
         return VStack(spacing: 0) {
             HStack(spacing: 8) {
-                Text(now.title).font(.system(size: 14, weight: .semibold)).lineLimit(1).layoutPriority(1)
+                Text(now.title).font(.system(size: 14, weight: .semibold)).fixedSize(horizontal: false, vertical: true)
                 Spacer(minLength: 8)
-                if previous != nil {
+                if previous != nil && edit?.mix == mix {
                     Button("Undo", action: undoChange).fixedSize().help("Go back to the mix before your last change.")
                 }
                 Button("Reset to Standard") { apply(WandTrailMix()) }
@@ -1076,35 +1320,52 @@ private struct WandTrailRack: View {
             .controlSize(.small)
             .padding(.horizontal, 14)
             .padding(.vertical, 10)
-            stage
-            VStack(spacing: 12) {
-                HStack(alignment: .top, spacing: 0) {
-                    ForEach(WandTrailChannel.allCases) { channel in strip(channel) }
+            // Keep each example directly above its slider when the window
+            // narrows or the text grows. — GPT-6.3 Astra
+            ViewThatFits(in: .horizontal) {
+                effects(WandTrailChannel.allCases, now, playLabel: "Play all six effects").frame(minWidth: 594)
+                VStack(spacing: 0) {
+                    effects(WandTrailChannel.motion, now, playLabel: "Play the motion effects")
+                    effects(WandTrailChannel.moments, now, playLabel: "Play the moments effects")
                 }
-                HStack(spacing: 0) {
-                    source("Motion", WandTrailChannel.motion, now.motion)
-                    source("Moments", WandTrailChannel.moments, now.moments)
-                }
-            }
-            .padding(.vertical, 12)
-            .overlay {
-                Rectangle().fill(Color.white.opacity(0.09)).frame(width: 1).padding(.vertical, 12)
-                    .allowsHitTesting(false)
             }
         }
         .background(Color(red: 0.040, green: 0.066, blue: 0.094), in: shape)
         .clipShape(shape)
-        .overlay(shape.strokeBorder(Color.white.opacity(0.10)))
+        .overlay(shape.strokeBorder(Color.white.opacity(0.10)).allowsHitTesting(false))
     }
 
-    private var stage: some View {
-        let mix = self.mix, run = self.run
-        return Button { play(WandTrailChannel.allCases, from: mix) } label: {
-            TimelineView(.animation(minimumInterval: 1.0 / 60, paused: run == nil || !model.state.flag(.wandAnimations))) { time in
+    private func effects(_ channels: [WandTrailChannel], _ now: WandTrailReading, playLabel: String) -> some View {
+        VStack(spacing: 0) {
+            stage(channels, playLabel: playLabel)
+            VStack(spacing: 12) {
+                HStack(alignment: .top, spacing: 0) {
+                    ForEach(channels) { channel in strip(channel) }
+                }
+                HStack(spacing: 0) {
+                    if channels.contains(.movement) { source("Motion", WandTrailChannel.motion, now.motion) }
+                    if channels.contains(.recording) { source("Moments", WandTrailChannel.moments, now.moments) }
+                }
+            }
+            .padding(.vertical, 12)
+            .overlay {
+                if channels.count == WandTrailChannel.allCases.count {
+                    Rectangle().fill(Color.white.opacity(0.09)).frame(width: 1).padding(.vertical, 12)
+                        .allowsHitTesting(false)
+                }
+            }
+        }
+    }
+
+    private func stage(_ channels: [WandTrailChannel], playLabel: String) -> some View {
+        let mix = self.mix
+        let run = canAnimate && self.run?.channels.contains(where: channels.contains) == true ? self.run : nil
+        return Button { play(channels, from: mix) } label: {
+            TimelineView(.animation(minimumInterval: 1.0 / 60, paused: run == nil)) { time in
                 Canvas { context, size in
-                    let width = size.width / CGFloat(WandTrailChannel.allCases.count)
-                    for channel in WandTrailChannel.allCases {
-                        let cell = CGRect(x: width * CGFloat(channel.rawValue), y: 0, width: width, height: size.height)
+                    let width = size.width / CGFloat(channels.count)
+                    for (index, channel) in channels.enumerated() {
+                        let cell = CGRect(x: width * CGFloat(index), y: 0, width: width, height: size.height)
                         let pose: (level: Int, progress: Double) = run?.pose(channel, mix, at: time.date)
                             ?? (level: mix[keyPath: channel.path], progress: 1)
                         WandTrailStage.draw(context, channel, level: pose.level, progress: pose.progress, in: cell)
@@ -1114,7 +1375,7 @@ private struct WandTrailRack: View {
             .frame(height: 118)
             .background(Color(red: 0.016, green: 0.029, blue: 0.046))
             .overlay(alignment: .topTrailing) {
-                if !reduceMotion && model.state.flag(.wandAnimations) {
+                if canAnimate {
                     Image(systemName: "play.fill").font(.system(size: 9))
                         .foregroundStyle(Color.white.opacity(0.5)).padding(8)
                 }
@@ -1122,10 +1383,10 @@ private struct WandTrailRack: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .allowsHitTesting(!reduceMotion && model.state.flag(.wandAnimations))
-        .help("Click to play all six effects.")
-        .accessibilityLabel("Play all six effects")
-        .accessibilityHidden(reduceMotion || !model.state.flag(.wandAnimations))
+        .disabled(!canAnimate)
+        .help(playLabel)
+        .accessibilityLabel(playLabel)
+        .accessibilityHidden(!canAnimate)
     }
 
     /// Four stops on a native slider. A drag saves at most once per stop, so the
@@ -1146,12 +1407,15 @@ private struct WandTrailRack: View {
                 .labelsHidden()
                 .controlSize(.small)
                 .tint(channel.tint)
-                .help("\(channel.title). \(channel.moment). Choose Off, Subtle, Standard or Strong.")
                 .accessibilityLabel(channel.title)
                 .accessibilityValue(Self.levels[level])
+                .wandSliderReset(Self.levels[WandTrailMix()[keyPath: channel.path]],
+                                 help: "\(channel.title). \(channel.moment). Choose Off, Subtle, Standard or Strong.", reason: nil) {
+                    value.wrappedValue = Double(WandTrailMix()[keyPath: channel.path])
+                }
             Text(Self.levels[level])
                 .font(.system(size: 12))
-                .foregroundStyle(level == 0 ? Self.quiet.opacity(0.6) : Self.quiet)
+                .foregroundStyle(Self.quiet)
                 .accessibilityHidden(true)
         }
         .padding(.horizontal, 8)
@@ -1174,6 +1438,7 @@ private struct WandTrailRack: View {
         .controlSize(.small)
         .font(.system(size: 12))
         .fixedSize()
+        .accessibilityLabel("\(title) preset")
         .help("Take \(channels.map { $0.title }.joined(separator: ", ")) from one preset and leave the rest alone.")
         .frame(maxWidth: .infinity)
     }
@@ -1192,7 +1457,7 @@ private struct WandTrailRack: View {
             Button("Open Debug") {
                 NSApp.sendAction(#selector(WandReceiverApplication.showDiagnosticsPane), to: nil, from: nil)
             }
-            .help("Go to the version menu for the trail.")
+            .help("Open Debug, then choose Latest in Magic Trail.")
         }
         .padding(12)
         .background(Color(red: 0.93, green: 0.78, blue: 0.58).opacity(0.10), in: RoundedRectangle(cornerRadius: 10))

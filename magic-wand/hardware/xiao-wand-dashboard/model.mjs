@@ -313,7 +313,7 @@ const experiments={
   'recording-preview':'While recording in Agent Flow, click the bolt, flame or leaf to try a trail. Click it again to go back to Auto.',
   'spell-stats':'Try a long spell. The figures update twice a second and clear with the spell. Turn this off to keep the corner clear.',
   'cinematic-spells':'Choose Latest for both settings. Trace a wandering line with several turns. Keep moving to see light travel farther. Turn this off to compare the trail alone.',
-  'nature-trail':'Open the HUD and watch the leaves sway. Try a sharp turn while recording. Turn this off for the plain wheel.',
+  'nature-trail':'Turn the HUD border off. On the latest Magic Trail, the leaves still follow your pointer in the HUD.',
   'trail-transitions':'Try turning while moving quickly. Blue sparks shoot past the turn, while a green trail sheds leaves.',
   'landing-aim':'Sweep towards a small button, then slow your hand to line up the last few points. Turn this off if you prefer the usual sensitivity as you slow down.',
   'free-aim':'Aim at a small button. Move towards it slowly, then change direction slightly. Compare the last few points with this off.',
@@ -322,9 +322,9 @@ const experiments={
   'fine-page':'Start a very slow scroll. The first step should feel as small as the next one. Fast scrolls stay the same.',
   'update-room':'Look for the white room when a new version of Debug View arrives. A normal reload skips it.',
   "hud-follow-up":"Look for the short arc on Select All. Other single actions still close the menu when you release.",
-  "pulse-speed":"Rest your thumb on the pad, then move the pointer faster. Blue gets brighter. Open the HUD to see green. Record a few words to see red change with your voice.",
+  "pulse-speed":"Rest your thumb on the pad, then move the pointer faster. Blue gets brighter. Move between HUD items for a green pulse. Record a few words to see red change with your voice. Blue dims alongside either colour.",
   "better-taps":"Tap twice without moving to centre the pointer. Now sweep, lift and sweep again. The pointer should keep going.",
-  "relative-brake":"Start scrolling down slowly. Flick up hard to slow the page or stop it. Ease off and flick up again to reverse.",
+  "relative-brake":"Start scrolling down slowly. Flick up hard to slow the page or stop it. When the page is barely moving, ease off and flick up again to reverse.",
   'scroll-brake':'After a fast flick down, ease back up gently. The page should keep moving down more slowly. Try it again after a pause. With Reverse gradually or quickly on Latest, ease off and flick up again to reverse. With it off, flick back firmly. A sideways swipe still goes to the app.',
   'direct-scroll':'This is a trial. Scroll a little, then hold your hand still. The page should stop. Turn this off to keep scrolling while you hold the button (Enhanced).',
   'native-curve':'Flick twice in the same direction. The second boost builds over 80 ms. Pause your hand, then move slowly the same way to slow down. Turn this off for the whole boost at once.',
@@ -374,29 +374,29 @@ export function trailStatus(view,settings){
   const saved=settings?.resetValues?.pointerTrail;
   const trial=trail.sessionOnly?' For this session.'+(typeof saved==='boolean'?' Saved choice is '+(saved?'On.':'Off.'):''):'';
   const state=chosen?enabled?'On':'Paused':'Off';
-  const message=!chosen?'Magic Trail is off. Turn it on here for this session.':
+  const message=!enabled&&!chosen?'Power Mode and Magic Trail are off. Turn on Power Mode, then choose Show trail.':
+    !chosen?'Magic Trail is off. Turn it on here for this session.':
     !enabled?'Power Mode is off. Your trail will return when you turn it on.':
     'Magic Trail is on.';
   return {chosen,state,message:message+(chosen?trial:trial.replace(' For this session.',''))};
 }
 // Show each revised control once, then respect any new order Ethan picks.
+const revisionKeys = {
+  'on-pad-double':'pad','held-shortcuts':'pair','pulse-speed':'light','pointer-trail':'trail',
+  'better-taps':'taps','relative-brake':'brake','nature-trail':'ivy','hud-backgrounds':'pictures',
+  'wand-animations':'power',
+};
 export function savePins(order){
-  return {order,pad:updatedAt.get('on-pad-double').time,pair:updatedAt.get('held-shortcuts').time,light:updatedAt.get('pulse-speed').time,trail:updatedAt.get('pointer-trail').time,taps:updatedAt.get('better-taps').time,brake:updatedAt.get('relative-brake').time};
+  const saved={order};
+  for(const [id,key] of Object.entries(revisionKeys)) saved[key]=updatedAt.get(id).time;
+  return saved;
 }
 export function restorePins(saved){
   const order=Array.isArray(saved)?saved:saved?.order;
   if(!Array.isArray(order))return [];
-  return order.filter(id=>{
-    if(id==='on-pad-double')return saved.pad===updatedAt.get(id).time;
-    if(id==='held-shortcuts')return saved.pair===updatedAt.get(id).time;
-    if(id==='pulse-speed')return saved.light===updatedAt.get(id).time;
-    if(id==='relative-brake')return saved.brake===updatedAt.get(id).time;
-    if(id==='better-taps')return saved.taps===updatedAt.get(id).time;
-    if(id==='pointer-trail')return saved.trail===updatedAt.get(id).time;
-    return true;
-  });
+  return order.filter(id=>!Object.hasOwn(revisionKeys,id)||saved[revisionKeys[id]]===updatedAt.get(id).time);
 }
-const revisedPins=new Set(['on-pad-double','held-shortcuts','better-taps','pulse-speed','relative-brake','header-drag','pointer-trail','flow-circling','move-hud','nature-trail']);
+const revisedPins=new Set([...Object.keys(revisionKeys),'header-drag','flow-circling','move-hud']);
 // Keep only visible IDs, once each. New pins keep their default slots.
 // This stores presentation order in this viewer, never a receiver setting.
 export function pinnedOrder(ids,saved){
@@ -419,6 +419,13 @@ const ageUnits=[[365.25*86400,'year'],[365.25*7200,'month'],[604800,'week'],[864
 // Record the most recent change a person can feel or use. A build,
 // reordered pin or copy edit alone is not a new version of a feature.
 const updatedAt=new Map([
+  [1798723775,'relative-brake','The page must already be crawling or stopped before a fresh flick can reverse it. V7 can turn while it’s still moving quickly.'],
+  [1798723774,'wand-animations','Power Mode shows when your trail is off. You can bring it back without resetting your other choices.'],
+  [1798723773,'pointer-trail','Use Try a trail to choose a look for each mode. Electricity builds more gently. V22 keeps the earlier effects.'],
+  [1798723772,'nature-trail','On Latest, switch the ivy around the HUD on or off and keep the moving Realivy trail either way.'],
+  [1798723771,'hud-backgrounds','Home pictures start off. If you already chose to show them, they stay on.'],
+  [1798723770,'pulse-speed','Blue dims alongside red or green. The Wand pulses green when you move to another HUD item with Agentic Mouse 560 or later.'],
+  [1798723769,'better-taps','A small jolt that springs back can count as a tap. V2 rejects more than four points of movement.'],
   [1798678292,'on-pad-double','A jolt of up to 3 points on the second press can still count as a double-click. V1 starts dragging on the first movement.'],
   [1798678201,'held-shortcuts','Hold either button to stay in Current app or keep drawing a screenshot. V3 ends the shortcut when you release the side button.'],
   [1798677368,'better-taps','Moving the pointer on either touch cancels centring. V1 only checks the timing.'],
@@ -457,7 +464,7 @@ const updatedAt=new Map([
   [1798413010,'ink-exit','A quick double-click still closes the page if your hand moves.'],
   [1798413000,'landing-aim','Off by default. You preferred the usual slowdown near a target.'],
   [1798405300,'pointer-trail','Scroll from the leading edge of the pointer. Lightning changes to sparks while recording and leaves with the HUD open.'],
-  [1798333694,'pointer-trail','Two arcs on each side confirm a double click. Three confirm a triple click. With your thumb on the pad, a second press can start a drag instead. Two small brackets close around the pointer before you move. The purple trail follows when you drag. Extra blue waves come in a little later so you can underline text. V19 keeps the previous click and wave effects. A single click keeps the same blue lightning.'],
+  [1798333694, 'landing-aim'],
   [1798330700,'pointer-trail','Keep circling to build a storm, a forest or a solar system. The longer you circle, the longer it takes to fade.'],
   [1798329300,'pointer-trail','Purple dots mark a selection drag over the coloured streams. In Debug the beam follows the same colours.'],
   [1798329300,'free-aim','Small movements count towards a slow drag, even before you pick up speed.'],
@@ -632,10 +639,10 @@ const decisionHistory=Object.freeze({
   'recording-preview':['29 Dec 2026 · Starts on so you can try different trails while talking about them. Your recording and the light on your Wand stay the same.'],
   'spell-stats':['29 Dec 2026 · You wanted larger figures with the name and author of each new effect.', '29 Dec 2026 · A line spell or the first turns of a circle can show the figures too.','27 Dec 2026 · Off by default. Show the frame rate, timing and Receiver CPU in a corner while casting.'],
   'cinematic-spells':['29 Dec 2026 · You wanted the trail to be the centre of a transparent scene and light to travel between screens.', '29 Dec 2026 · You wanted to see elephants and other animals on safari as you cast with the HUD open.', '29 Dec 2026 · You liked the story and wanted something different after the black hole. The storm also moves on sooner.', '28 Dec 2026 · You wanted a different world to form as you keep circling beyond the white room.', '27 Dec 2026 · Now on by default and pinned so you can try it straight away.','27 Dec 2026 · Magic Trail now lights all three worlds. Choose V10 for the original fire spell and simpler storm and forest.','27 Dec 2026 · First released switched off. Give the sun, planets and clouds of dust more depth while you cast.'],
-  'wand-animations':['29 Dec 2026 · Added one switch for the trail, HUD and previews. Start with your usual effects on.'],
-  'hud-backgrounds':['31 Dec 2026 · Home pictures now have their own switch. You can keep the pictures, the ivy, both or neither.'],
+  'wand-animations':['31 Dec 2026 · You wanted a single switch up front. Show trail is now inside Magic Trail in Settings.','29 Dec 2026 · Added one switch for the trail, HUD and previews. Start with your usual effects on.'],
+  'hud-backgrounds':['31 Dec 2026 · The pictures felt too busy. New setups start with plain buttons.','31 Dec 2026 · Home pictures now have their own switch. You can keep the pictures, the ivy, both or neither.'],
   'calm-hud':['29 Dec 2026 · You wanted fewer details behind each label and a way to bring back the full pictures. The ivy stays either way.'],
-  'nature-trail':['29 Dec 2026 · The leaves looked still. You wanted them to move in the wind while you use the HUD.', '27 Dec 2026 · Now on by default and pinned so you can try it straight away.','27 Dec 2026 · First released switched off. See the same green vines on the wheel and the trail.'],
+  'nature-trail':['31 Dec 2026 · You liked the moving leaves and wanted to keep them with the HUD border off.','29 Dec 2026 · The leaves looked still. You wanted them to move in the wind while you use the HUD.', '27 Dec 2026 · Now on by default and pinned so you can try it straight away.','27 Dec 2026 · First released switched off. See the same green vines on the wheel and the trail.'],
   'trail-transitions':['27 Dec 2026 · Now on by default and pinned so you can try it straight away.','27 Dec 2026 · First released switched off. See a change of mode even when the pointer is still.'],
   'landing-aim':['27 Dec 2026 · Off by default again. You noticed the pointer slowed down too quickly.','27 Dec 2026 · Moved to Main and switched on for a trial.','27 Dec 2026 · First released switched off. You wanted smaller steps as you slow down at the end of a move.'],
   'nearest-hud':['27 Dec 2026 · You found the first choice easier and more decisive with the nearest item. Keep it on by default. Turn it off to compare the earlier rule at the same sensitivity.'],
@@ -650,6 +657,7 @@ const decisionHistory=Object.freeze({
   'free-aim':['27 Dec 2026 · Tiny movements were stopping mid-turn. Once you start moving, less motion keeps the pointer going.','26 Dec 2026 · A slow curve could stop partway through. You wanted fine aim to follow your hand around the bend.', "26 Dec 2026 · On for trials. You wanted to steer around a small target without adding back movement in the old direction."],
   'move-hud':['29 Dec 2026 · Drag a card straight away. Reset the HUD on one screen without moving it on the others.', '26 Dec 2026 · Holding a card could scroll instead. You wanted both the first and second press to let you move it.', "25 Dec 2026 · On. Drag the menu out of the way and double-click to reset it."],
   'pointer-trail':[
+    '31 Dec 2026 · You wanted to try a look with the real pointer. The blue electricity also reached full strength too quickly.',
     changeOfMind('29 Dec 2026 · Changing direction cast particle spells in all three modes.',
       '31 Dec 2026 · Circles should stay clear while you point things out. In the HUD, two loose loops now start the illustrated journey. V21 keeps the same gesture everywhere.'),
     '30 Dec 2026 · You wanted more variety as you cast and a clear view when you circle something to point it out. V21 adds two scenes and recognises a rough circle even after a sharp turn.',
@@ -838,9 +846,11 @@ const decisionHistory=Object.freeze({
   "slow-aim":["26 Dec 2026 · Off by default. You often change direction as you line up a small target. Adding distance along the first direction can get in the way.", "25 Dec 2026 · On for trials. Recover a little of a slow start once the direction is clear."],
   "hud-aim":["27 Dec 2026 · You liked the sensitivity at 125% and moved it to More.", "25 Dec 2026 · You needed too much travel to reach the menu. At 125%, the same item takes a fifth less movement. On by default at 125%."],
   "hud-follow-up":["25 Dec 2026 · After selecting everything you often want one more action, such as Space. On by default."],
-  "pulse-speed":["30 Dec 2026 · Blue got bright too quickly during everyday movements. V3 keeps the earlier response.", "27 Dec 2026 · A fainter red light between words makes it easier to see when you speak.", "27 Dec 2026 · You wanted dim blue at rest, brighter blue in motion and a red light that follows speech without pulsing.", "25 Dec 2026 · You wanted the light to tell you how fast you’re scrolling and follow the recording outline. On by default."],
-  "better-taps":["31 Dec 2026 · Lifting your thumb to keep moving was centring the pointer. Latest checks both touches for movement.","25 Dec 2026 · One of your taps lasted 268 ms. The old limit missed it even though you lifted your thumb between taps. On by default."],
-  "relative-brake":[changeOfMind(
+  "pulse-speed":["31 Dec 2026 · Blue overpowered the other lights. You wanted green feedback while choosing an item, before clicking.", "30 Dec 2026 · Blue got bright too quickly during everyday movements. V3 keeps the earlier response.", "27 Dec 2026 · A fainter red light between words makes it easier to see when you speak.", "27 Dec 2026 · You wanted dim blue at rest, brighter blue in motion and a red light that follows speech without pulsing.", "25 Dec 2026 · You wanted the light to tell you how fast you’re scrolling and follow the recording outline. On by default."],
+  "better-taps":["31 Dec 2026 · A tap can knock the Wand and then spring back. V2 counted the full trip both ways.","31 Dec 2026 · Lifting your thumb to keep moving was centring the pointer. Latest checks both touches for movement.","25 Dec 2026 · One of your taps lasted 268 ms. The old limit missed it even though you lifted your thumb between taps. On by default."],
+  "relative-brake":[
+    "31 Dec 2026 · V7 could reverse while the page was still moving quickly. You wanted to brake until the page is barely moving before a new flick can turn it.",
+    changeOfMind(
     "25 Dec 2026 · You wanted to turn as you approached the speed of your first stroke. Choose V3 to try that again.",
     "29 Dec 2026 · A quick brake could send the page backwards. You wanted to ease off and flick again, with a shortcut for a much faster turn."),
     changeOfMind("29 Dec 2026 · V4 could reverse in one much faster flick or with a steady return through a stop.",
@@ -975,10 +985,10 @@ export const FEATURE_PROCESSING_PATHS = {
   'recordingPreview':'Turn on Magic Trail and the recording fire in Agent Flow. During a recording, use the bolt, flame or leaf beside the recorder controls. Only the trail changes. Click the same button again to return to Auto. A new recording always starts on Auto.',
   'spellStats':'With both settings on Latest, the larger display names each effect and its author. Cast a spell to see trail frames per second, average preparation time, the longest frame gap and gaps over 25 ms. Receiver CPU includes all its work and can exceed one core. Metal shows its own frame rate and the last measured GPU time. These figures don’t measure display delay.',
   'cinematicSpells':'Choose Latest here and in Magic Trail. Draw a wandering line with several turns, even slowly. Light travels out from your trail across the desktop. Keep going to see new patterns. Show spell stats names each effect and its author. Choose Magic Trail V18 for the earlier storm, solar system and forest. Cinematic spells V3 keeps the forest before the safari.',
-  'wandAnimations':'Show Magic Trail, spells, click and scroll effects, recording flames and HUD animations. Turn this off for a still HUD. You can still move, click, draw and take screenshots. To keep your trail without ivy, turn off Realivy mode.',
-  'hudBackgrounds':'Show a picture behind each Home label. Realivy mode controls the ivy separately. This works with Magic Trail off too.',
+  'wandAnimations':'Show Magic Trail, spells, click and scroll effects, recording flames and HUD animations. Turn this off for a still HUD. You can still move, click, draw and take screenshots. If Magic Trail is off, use Show trail to bring it back. HUD pictures have their own switch.',
+  'hudBackgrounds':'Show a picture behind each Home label. Realivy mode controls the ivy separately. Pictures start off and work even with Power Mode off.',
   'calmHUDScenes':'With HUD backgrounds on, each Home card shows a close-up of its own picture. Turn this off for the full scene. The ivy, labels, aiming and app menus stay the same.',
-  'natureTrail':'Agentic Mouse grows ivy around the HUD. The leaves sway unless Reduce Motion is on. With Magic Trail on Latest, a recording lights the ivy along your path. The cards stay in place.',
+  'natureTrail':'Agentic Mouse grows ivy around the HUD. The leaves sway unless Reduce Motion is on. On Latest, this changes only the border. Choose Realivy in Try a trail to bring leaves back along your path. V22 links the trail and the border.',
   'trailTransitions':'The new colour starts straight away. The old light breaks into sparks or leaves. This has no effect on when buttons work.',
   "landingAim":"As your hand slows after a faster move, the pointer travels less with each small turn. It uses your speed, so it works anywhere on screen. Starting slowly feels the same. It never waits or adds back earlier movement.",
   "pointerAcceleration": "More work per step. Off gives you the same sensitivity at every speed.",
@@ -1014,14 +1024,14 @@ export const FEATURE_PROCESSING_PATHS = {
   "writingScreenshots":"During Draw to Text, press the mouse and speech buttons together. You can press the mouse first. The shortcut removes the mark from that press. Your pen lifts and your draft stays open. Finish or cancel the screenshot to write again.",
   "writingHistory":"Keep up to five attempts on this Mac for up to a day. Each includes your pen strokes and the text the reader found. Turning this off deletes the saved attempts.",
   "localInkReader":"If a word is missing, the second reader checks groups of strokes on this Mac. Leave a short pause and a clear gap between words. An ellipsis marks a gap in the preview. Add a stroke or undo before submitting.",
-  "activityPulses":"Blue brightens gradually as you move faster. A quick sweep builds up over about a quarter of a second. Scrolling still pulses blue. Green brightens when you start aiming in the HUD or choose an item. With Light up as you speak on, red follows your voice. Choose V1 for the previous recording pulse.",
+  "activityPulses":"Blue brightens gradually as you move faster. A quick sweep builds up over about a quarter of a second. Scrolling still pulses blue. With Agentic Mouse 560 or later, moving to a new HUD item gives a short green pulse. Choosing it gives a longer one. Blue dims while red or green is on. V4 keeps blue at full strength. With Light up as you speak on, red follows your voice. Choose V1 for the previous recording pulse.",
   "freeAimCorrections":"With Holding still detection on, start moving and trace a slow curve. A smaller movement keeps the pointer going once you start. You can turn back without returning to the original direction. If the pointer moves when you hold still, try the previous version.",
   "slowAimRecovery":"Holding still detection can mistake the first part of a slow move for shake. Turn this on to add back up to 8 points as you keep moving in that direction. Leave it off for small corrections near a target. Holding still detection can still filter sideways shake either way. Turning this on switches off Fine aim in any direction.",
   "movableHUD":"Press a card and drag straight away with the Wand or mouse. Each screen remembers its own position. Double-click without moving to reset just that screen on release. Off lets clicks pass through to the app behind it.",
-  "pointerTrail":"Touch the pad for a blue glint by the pointer, a flick of leaves with the HUD open or a spark while recording. V17 keeps the earlier recording response. Click once to draw lightning to the pointer. During recording, a short burst of fire marks the click. Two arcs on each side confirm a double click. Three confirm a triple click. With your thumb on the pad, a second press can start a drag instead. Two small brackets close around the pointer before you move. The purple trail follows when you drag. Extra blue waves come in a little later so you can underline text. V19 keeps the previous click and wave effects. Drag for a stronger trail. After a sweep the light spreads along the path. With the HUD closed, keep changing direction to cast a spell, even slowly. Circles stay clear while you talk. In the HUD, circle twice for a journey through space. Realivy can stay off. Once a spell starts, keep moving to carry it along. Bigger and smaller circles work too. Stop or lift your thumb to finish. With Cinematic spells on Latest, light can travel onto another screen. Keep moving to see eight scenes in a changing order. Watch rings of light meet in Echo Bells and swing past the pointer in Snapline Sling. Choose V20 for six scenes and the earlier response to rough circles. Choose V18 for the storm, solar system or forest on the third circle. The HUD takes priority. With Realivy mode on, fire runs along the ivy while recording. Turn sharply to send forks of lightning past the corner. Stop suddenly to let the light spill ahead. V16 uses quick changes of direction for spells. Scrolling sends out ripples. While recording, the trail turns red. A sharp turn sends a loop of fire out past the sparks. With Realivy mode on, a sharp turn in the HUD sends a leaf floating down. Choose V15 for sparks alone. A small flame stays near the pointer while you aim. Touch the pad for a spark and a slightly brighter flame. Lift to let it settle. Choose V14 to hide it while touching. If you use recording fire with a mouse or trackpad, the flame follows your pointer too. It bends back as you move. Move quickly to blow it sideways or down. It rises again at rest. The blue light crackles briefly, then softens into longer waves. Choose V12 for the taller flame or V11 for the upright flame. Tap, press again and drag. Two purple lines follow the drag even over flames or leaves. The app decides what gets selected. Choose V7 for the earlier trail. Light leaves the edge facing the scroll direction. Lightning turns to sparks while recording and leaves with the HUD open. V10 keeps blue drops on both sides. The speed lines fade when an app reports the end of a scroll area. Without a scroll bar, the Wand looks for content that moved and then stopped. If the app shares neither, the lines can keep going. Adjust the effects in Settings. Reduce Motion hides them.",
+  "pointerTrail":"Choose a look in Try a trail. Set it for this session or save it for one mode. This changes the moving trail. Clicks, gestures and recording cues still follow the actual mode. V22 keeps the previous effects. Touch the pad for a blue glint by the pointer, a flick of leaves with the HUD open or a spark while recording. V17 keeps the earlier recording response. Click once to draw lightning to the pointer. During recording, a short burst of fire marks the click. Two arcs on each side confirm a double click. Three confirm a triple click. With your thumb on the pad, a second press can start a drag instead. Two small brackets close around the pointer before you move. The purple trail follows when you drag. Extra blue waves build up over a longer sweep so you can underline text. V19 keeps the previous click and wave effects. Drag for a stronger trail. After a sweep the light spreads along the path. With the HUD closed, keep changing direction to cast a spell, even slowly. Circles stay clear while you talk. In the HUD, circle twice for a journey through space. Realivy can stay off. Once a spell starts, keep moving to carry it along. Bigger and smaller circles work too. Stop or lift your thumb to finish. With Cinematic spells on Latest, light can travel onto another screen. Keep moving to see eight scenes in a changing order. Watch rings of light meet in Echo Bells and swing past the pointer in Snapline Sling. Choose V20 for six scenes and the earlier response to rough circles. Choose V18 for the storm, solar system or forest on the third circle. The HUD takes priority. The usual HUD trail grows leaves even with the border off. Fire runs along the ivy while recording. Turn sharply to send forks of lightning past the corner. Stop suddenly to let the light spill ahead. V16 uses quick changes of direction for spells. Scrolling sends out ripples. While recording, the trail turns red. A sharp turn sends a loop of fire out past the sparks. A sharp turn in the HUD sends a leaf floating down. Choose V15 for sparks alone. A small flame stays near the pointer while you aim. Touch the pad for a spark and a slightly brighter flame. Lift to let it settle. Choose V14 to hide it while touching. If you use recording fire with a mouse or trackpad, the flame follows your pointer too. It bends back as you move. Move quickly to blow it sideways or down. It rises again at rest. The blue light crackles briefly, then softens into longer waves. Choose V12 for the taller flame or V11 for the upright flame. Tap, press again and drag. Two purple lines follow the drag even over flames or leaves. The app decides what gets selected. Choose V7 for the earlier trail. Light leaves the edge facing the scroll direction. Lightning turns to sparks while recording and leaves with the HUD open. V10 keeps blue drops on both sides. The speed lines fade when an app reports the end of a scroll area. Without a scroll bar, the Wand looks for content that moved and then stopped. If the app shares neither, the lines can keep going. Adjust the effects in Settings. Reduce Motion hides them.",
   "clickAtPress": "Press to mark the spot. Release to click there. A scroll, drag or shortcut still takes over without an extra click. Keep clicks steady helps between taps. This adds no wait.",
-  "betterDoubleTap": "On by default. Off restores the old rule of under 220 ms per touch. The gap stays at 300 ms. Mouse clicks are unchanged.",
-  "relativeScrollBrake": "On by default with Ease back to slow down. On Latest, the first move back slows or stops the page, however fast you move. Hold still to keep a slower speed. To reverse without letting go, ease your hand and flick again in the same direction as the brake. The page must slow first. A lighter second flick can now turn it, even from fine adjustments. V6 takes a firmer second flick. V5 needs a clearer dip in speed. You can also let go and start again. Choose V4 to reverse with one much faster flick or a steady return. Off uses a firm flick instead.",
+  "betterDoubleTap": "Tap twice without clicking. A quick wobble of up to eight points can count if it comes at least halfway back. Sweeps still move the pointer. V2 allows four points of total movement. Off restores the old rule of under 220 ms per touch. The gap stays at 300 ms. Mouse clicks are unchanged.",
+  "relativeScrollBrake": "On by default with Ease back to slow down. On Latest, the first move back slows or stops the page, however fast you move. Hold still to keep a slower speed. To reverse without letting go, ease your hand and flick again in the same direction as the brake. Before that new flick, the page must already be stopped or crawling at four scroll lines a second or less. A flick that starts faster can only brake. V7 can turn after a smaller slowdown. V6 takes a firmer second flick. V5 needs a clearer dip in speed. You can also let go and start again. Choose V4 to reverse with one much faster flick or a steady return. Off uses a firm flick instead.",
   "scrollBrake": "Scrolling down? Ease back up to slow the page, even after a pause. Hold still to keep the slower speed. With Reverse gradually or quickly on Latest, ease off and flick up again to reverse. With it off, one firm flick can reverse. Both directions work the same way. Look for Braking as you ease back. Turn this off to change direction without braking.",
   "directScrolling": "Direct sends small pixel movements as you move the Wand. Twice the distance sends twice the movement. Off uses Enhanced scrolling. Flick to set the speed and hold to keep scrolling, even with your hand still. Both use the same click protection. Your app handles sideways swipes.",
   "nativeScrollCurve": "This only changes speed in the same direction. Moving back uses a separate switch. A second flick adds speed over 80 ms. The first flick is unchanged. For an immediate boost, turn off both this and Smooth scrolling. Both use Wand speed and acceleration. The Wand sends a stream of wheel steps for vertical scrolling and swipe events for sideways motion. The app decides whether a swipe scrolls or goes back. Turning this on switches off Smooth scrolling.",
@@ -1156,7 +1166,7 @@ export function receiverFeatures(actions,ageMs=0){
   const flag=(id,label,value,note='',inactive=false)=>{
     const setting=keys[id],control=facts?.settings,inverted=id==='auto-click';
     const pausedArt=control?.values?.wandAnimations===false &&
-      ['pointer-trail','bedtime-trail','spell-stats','cinematic-spells','trail-transitions','recording-preview','smooth-hud','outer-levels','update-room'].includes(id);
+      ['pointer-trail','bedtime-trail','spell-stats','cinematic-spells','nature-trail','trail-transitions','recording-preview','smooth-hud','outer-levels','update-room'].includes(id);
     if(pausedArt)inactive=true;
     const oldBrake=control?.values?.brakeVersion;
     const legacyBrake=Number.isInteger(oldBrake)&&oldBrake>0&&oldBrake<control?.previews?.scrollBrake?.labels?.length;
@@ -1286,9 +1296,9 @@ export function receiverFeatures(actions,ageMs=0){
     flag("smooth-hud","Smooth HUD selection",facts?.settings?.values?.smoothHUDSelection,"Smooth the way the highlight stretches as you aim. The selected item stays the same.",!sense),
     flag("hud-aim","Custom HUD sensitivity",facts?.settings?.values?.customHUDAim,"Reach a menu item with a smaller wrist movement. Set the percentage in Wand Settings."+(Number.isFinite(facts?.settings?.values?.hudAimSensitivity)?' Saved at '+facts.settings.values.hudAimSensitivity+'%.':''),!sense),
     flag("hud-follow-up","Keep the HUD open after Select All",facts?.settings?.values?.keepFollowUpsOpen,"Hold the HUD key, aim at Select All and release. Move in to Space and press again.",!sense),
-    flag("pulse-speed","Match the light to your speed",facts?.settings?.values?.activityPulses,"Blue brightens gradually as you move faster and pulses as you scroll. Green responds to the menu. Red follows your voice.",!sense),
-    flag("better-taps","Better double tap detection",facts?.settings?.values?.betterDoubleTap,"Touch the pad twice without pressing the switch. Each touch can last up to 300 ms. Keep the pointer still for both.",!sense||!touch||facts?.settings?.values?.touchRecenter!==true),
-    flag("relative-brake","Reverse gradually or quickly",facts?.settings?.values?.relativeScrollBrake,"Scrolling down? Your first move back up slows or stops the page. Once it slows, a lighter flick up can reverse it. You can keep moving slowly between flicks.",!pageScrolling||!touch||smooth||handScroll||facts?.settings?.values?.scrollBrake!==true),
+    flag("pulse-speed","Match the light to your speed",facts?.settings?.values?.activityPulses,"Blue brightens gradually as you move faster and pulses as you scroll. Blue dims when you record or open the HUD. Green pulses when you move to another item. Red follows your voice.",!sense),
+    flag("better-taps","Better double tap detection",facts?.settings?.values?.betterDoubleTap,"Touch the pad twice without pressing the switch. Each touch can last up to 300 ms. A small jolt that springs back is fine.",!sense||!touch||facts?.settings?.values?.touchRecenter!==true),
+    flag("relative-brake","Reverse gradually or quickly",facts?.settings?.values?.relativeScrollBrake,"Scrolling down? Your first move back up slows or stops the page. Only once the page is barely moving or stopped can a new flick up reverse it. You can keep moving slowly between flicks.",!pageScrolling||!touch||smooth||handScroll||facts?.settings?.values?.scrollBrake!==true),
     flag('scroll-brake','Ease back to slow down',facts?.settings?.values?.scrollBrake,'Scrolling down? Keep holding and ease the Wand up. Stop your hand to keep that slower speed. With Reverse gradually or quickly on Latest, ease off and flick up again to reverse.',!pageScrolling||!touch||smooth||handScroll),
     flag('direct-scroll','Direct scrolling',facts?.settings?.values?.directScrolling,'Move the Wand to scroll. Stop your hand to stop the page. Off keeps scrolling after a flick.',!pageScrolling||!touch),
     flag('native-curve','Speed up or slow down in the same direction',facts?.settings?.values?.nativeScrollCurve,'Scrolling down? Flick down again to speed up. To slow down, keep holding, pause your hand, then move slowly down.',!pageScrolling||smooth||handScroll),
@@ -1309,7 +1319,7 @@ export function receiverFeatures(actions,ageMs=0){
     flag('wand-animations','Power Mode',facts?.settings?.values?.wandAnimations,'Saved in Settings. Turn off to pause all Wand animations.'),
     flag('hud-backgrounds','HUD backgrounds',facts?.settings?.values?.hudBackgrounds,'Show Home pictures with or without the ivy. Saved in Settings.',facts?.supportsHUDBackgrounds!==true),
     flag('calm-hud','HUD close-ups',facts?.settings?.values?.calmHUDScenes,'See one detail of each Home picture behind the label.',!!sceneReason),
-    flag('nature-trail','Realivy mode',facts?.settings?.values?.natureTrail,'Watch leaves sway around the HUD and grow along the trail.',noStoryOptions),
+    flag('nature-trail','Realivy mode',facts?.settings?.values?.natureTrail,trailPreview?'Show ivy around the HUD and along the trail.':'Show ivy around the HUD. The moving Realivy trail has its own setting.',trailPreview?noStoryOptions:!sense),
     flag('trail-transitions','Trail transitions',facts?.settings?.values?.trailTransitions,'Watch one trail turn into the next as you switch between the HUD, recording and aiming.',noStoryOptions),
     flag('landing-aim','Slow down near a target',facts?.settings?.values?.landingAim,'Take smaller steps as you slow down after a fast move. Slow starts feel the same.',!direct||facts.pointerFiltering===true||facts.settings?.values?.pointerFiltering===true||facts.settings?.values?.pointerAcceleration!==true),
     flag('free-aim','Fine aim in any direction',facts?.settings?.values?.freeAimCorrections,'Start moving, then slowly circle a target. Small movements keep the pointer going as you turn. Turn it off if you notice more shake.',!direct||!facts?.directPointerStillnessRejection||!!facts?.settings?.values?.stillnessVersion),
@@ -1374,11 +1384,13 @@ export function receiverFeatures(actions,ageMs=0){
     row.note=choice+' preview · '+current+'. '+(row.state==='on'?'':'Applies when active.');
     row.processingPath='This comparison lasts until you choose Latest, reset overrides or restart the Receiver. The On/Off switch is independent.';
     if(row.id==='pulse-speed'){
-      row.experiment=value===1?'Scroll to see blue pulse. Pointer movement alone keeps a steady light.':
+      row.experiment=value===4?'Move between HUD items. V4 keeps the earlier blue level and only pulses green when you start aiming or choose an item.':
+        value===1?'Scroll to see blue pulse. Pointer movement alone keeps a steady light.':
         'Compare a slow movement with a quick sweep. Blue gets bright sooner than on Latest.';
     }
     if(row.id==='relative-brake'){
-      const rule=value===6?'After slowing down, flick more firmly to reverse, especially from fine adjustments.':
+      const rule=value===7?'A new flick can reverse once the page slows, even if it’s still moving quickly.':
+        value===6?'After slowing down, flick more firmly to reverse, especially from fine adjustments.':
         value===5?'Your first return only brakes. Ease to half the return speed or less for at least 45 ms before you flick again.':
         value===4?'A much faster return than your first stroke can reverse straight away. A steady return can move through a stop.':
         value===3?'A rising return can turn the page just before you match the speed of your first stroke.':
@@ -1409,11 +1421,16 @@ export function receiverFeatures(actions,ageMs=0){
         'Release the side button to finish, even if the mouse button is still down.';
       row.experiment='Open Current app with the left and mouse buttons. Release the left button first and compare with Latest.';
     }
+    if(row.id==='better-taps'&&value===2){
+      row.processingPath='V2 counts all movement on each touch, even if the pointer comes back. More than four points cancels centring.';
+      row.experiment='Tap twice. Compare a small jolt that springs back with Latest.';
+    }
     if(row.id==='better-taps'&&value===1){
       row.processingPath='V1 counts two short touches even if you move across the screen.';
       row.experiment='Sweep twice with a quick lift between sweeps. V1 can centre the pointer. Latest keeps it moving.';
     }
 
+    if(row.id==='pointer-trail'&&value===22)row.processingPath='V22 uses the original three trails. Electricity builds up sooner and Realivy mode controls both the moving leaves and the HUD border.';
     if(row.id==='pointer-trail'&&value===21)row.processingPath='V21 casts particle spells with changes of direction in all three modes. Circle twice in the HUD on Latest for an illustrated journey.';
     if(row.id==='pointer-trail'&&value===20)row.processingPath='V20 keeps the six earlier scenes, drag brackets and quieter blue waves. A sharp turn into a rough circle can start a spell more easily. Choose Latest for Echo Bells and Snapline Sling. '+row.processingPath;
     if(row.id==='pointer-trail'&&value===19)row.processingPath='V19 keeps the six earlier scenes and the earlier blue waves. A second press with your thumb on the pad can start a drag without the brackets. '+row.processingPath;

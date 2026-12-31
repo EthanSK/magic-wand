@@ -92,7 +92,7 @@ Building a Mac app? [Mark your existing header for one-press dragging](WINDOW_DR
 | Updating | Blinks orange while loading or updating the device code |
 | Disconnected | Orange while unavailable |
 | Calibrating | Keep it still with no buttons pressed for two seconds |
-| Sleeping | Off after a minute on the desk; pickup restores the light |
+| Sleeping | Off after five minutes on the desk. Press a grip button to wake the Wand. |
 | Scrolling | Cyan |
 | App review | Green for app review; purple for VS Code file staging |
 | HUD | Green |
@@ -211,6 +211,7 @@ Tiny starting nudges and reversals need to cross the angular tolerance; Ethan co
 ## Status
 
 <!-- wand:status -->
+- Receiver 1.3.140 (351) · The Wand waits five minutes before sleeping on the desk. Brake until the page is barely moving, then flick again to reverse. Two light taps can centre the pointer even with a small wobble. Blue dims alongside red or green. With Agentic Mouse 560 or later, green pulses when you move between HUD items. Try a trail with your pointer and save a different look for each mode. Blue waves build more gently. The HUD trail keeps its leaves with the border off. Pictures start off. Settings shows which effects are on and keeps the Wand picker clear as you scroll.
 - Receiver 1.3.139 (350) · Power Mode starts on with a switch at first setup. Hold either button to keep drawing a screenshot or stay in Current app. In Codex, hold the mouse and left buttons, then move sideways and back to cycle speed with Agentic Mouse 559 or later. A small jolt on the second press can still count as a double-click. Two quick sweeps with a lift in between no longer centre the pointer. Try a trail in the app or browser. Show the Home pictures with or without ivy. Circle twice in the HUD to explore space. With the HUD closed, keep changing direction to cast. A brief thumb lift keeps your place if you keep shaking.
 - Receiver 1.3.138 (349) · Press the left and right buttons together and hold for half a second to open Debug. Leave the mouse button up.
 - Receiver 1.3.137 (348) · Double-click on the pad to open an item. Move while holding the second press to drag. Turn off Double-click on the pad in Debug to send the second press straight away. When scrolling, slow the page first. A lighter second flick can then reverse it. In Review changes and Stage files, hold the mouse button and bottom right together to take a screenshot. Small review circles work again after a long straight movement.
@@ -451,7 +452,7 @@ Tiny starting nudges and reversals need to cross the angular tolerance; Ethan co
 - Control V3 replaces circular page scrolling with straight-drag velocity: continue while held still and reverse with another stroke. Automated lifecycle checks pass; physical acceptance is pending.
 - Installed: Wand Receiver 1.2.79 emits plain single-button clicks with no modifier flags. Ordinary clicks cannot accumulate an OS double-click count. Synthetic event checks pass; the reported Codex new-window symptom still needs a physical check.
 - Review navigation uses a redesigned spatial corner detector with learned noise tolerance. Reversible quarters, rough squares, slow motion and simulated device traces pass automated checks; physical acceptance is pending.
-- A minute of confirmed desk rest turns the lights off and keeps low-rate pickup sensing. Pickup or a button restores the light. Rest never stops dictation or dismisses the open HUD.
+- The pointer rests as soon as the Wand settles. After five minutes on the desk, the Wand goes to sleep. Recording, an open HUD or a review keeps it connected with the lights off. Pick it up to wake it while connected.
 - Receiver reconnection now rejects echoed upload requests and failed-runtime ready markers. Updating, disconnected and calibration bridge states use orange; recording alone uses red.
 - Wand-only VS Code shortcuts expose change review and file staging beside Switch App. Automated checks cover their input; physical acceptance is pending. Superseded: they sit beyond the app card in the outer layer.
 - HIGH stop-to-click uses a 200 ms rest interval. Automated timing checks passed; physical acceptance is pending.
@@ -464,7 +465,7 @@ Tiny starting nudges and reversals need to cross the angular tolerance; Ethan co
 - HIGH dwell, held rough circles and VS Code review pass automated checks; physical acceptance is pending.
 - End-to-end latency, accuracy and battery life haven’t been measured.
 
-Receiver 1.3.139 (350) · device code `wand-7e734a872bfe` · bridge `f35a27bd` · updated 31 December 2026.
+Receiver 1.3.140 (351) · device code `wand-7e734a872bfe` · bridge `f35a27bd` · updated 31 December 2026.
 <!-- /wand:status -->
 
 Check [GitHub Releases](https://github.com/EthanSK/magic-wand/releases) for signed Apple silicon builds. See [Receiver updates](RECEIVER_UPDATES.md) for the first install and update settings. [BUILDING.md](BUILDING.md) explains building the receiver and loading the device code.

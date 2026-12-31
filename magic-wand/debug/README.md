@@ -83,12 +83,14 @@ A quiet log likewise doesn't mean the wand disconnected.
 
 ### Sleep
 
-- **Desk idle**: after a minute resting, lights turn off and Bluetooth stays connected.
-  Picking the wand up wakes it.
-- **Deep sleep**: after five minutes resting, the receiver asks the wand to switch off
-  Bluetooth, motion sensing and lights. Only a custom grip button wakes it; pickup alone
-  can't. The disconnect that follows is expected, so the page says Deep Sleep, not
-  Disconnected.
+- The pointer parks as soon as the Receiver confirms the Wand is resting.
+  Connected desk idle and deep sleep share the same five-minute deadline.
+- **Desk idle** means the lights are off but Bluetooth is still connected. An active
+  recording, HUD, review or device update can defer deep sleep. Pick up the Wand
+  while connected to wake it. Ending recording doesn't restart the rest timer.
+- **Deep sleep** turns Bluetooth, motion sensing and lights off after two warning
+  flashes. Press a grip button to wake the Wand. The page shows Deep Sleep for
+  this expected disconnect.
 - If the receiver can't see the wand for another reason, the power state is Unknown. The
   wand's own power policy darkens its lights after a minute offline and turns its radio
   off after five minutes offline.

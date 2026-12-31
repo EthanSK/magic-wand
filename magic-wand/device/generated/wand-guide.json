@@ -180,11 +180,11 @@
     ],
     [
       "Resting on the desk",
-      "The light turns off after a minute; pick the wand up to wake it"
+      "After 5 minutes, the lights flash twice and the Wand sleeps. Press a grip button to wake it."
     ],
     [
-      "Left resting longer",
-      "After 5 minutes, every light flashes twice and the wand sleeps; press any button to wake it"
+      "Recording, using the HUD or reviewing",
+      "The Wand stays connected with the lights off when it's time to sleep. Pick it up to wake it."
     ]
   ],
   "lights": [
@@ -233,7 +233,7 @@
     {
       "mode": "sleep",
       "name": "Sleeping",
-      "detail": "Off after a minute on the desk; pickup restores the light",
+      "detail": "Off after five minutes on the desk. Press a grip button to wake the Wand.",
       "display": "#4a4268"
     }
   ]

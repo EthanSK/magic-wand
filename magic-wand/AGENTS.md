@@ -146,7 +146,7 @@ through their build/check commands; never claim an illustration is physical veri
 ## Current contextual hold and sleep behaviour
 
 - After five minutes of confirmed rest, use deeper button-wake sleep: switch off Bluetooth, motion sensing and lights, then wake on any of the three custom grip buttons. Pickup alone does not wake this deeper state. Preserve the prior mouse-follow choice; newer manual choices win; recording preserves follow. Keep the known calibration in the Mac app per physical wand and restore it automatically after reconnect or power loss, without requiring another manual setup. User-requested — 2026-10-24.
-- Just before that deep sleep, flash all three LED colours together twice as an “I'm going to sleep” cue. Keep the one-minute light-off state unchanged; a grip-button press cancels the warning and pending sleep. User-requested — 2026-10-24.
+- Just before that deep sleep, flash all three LED colours together twice as an “I'm going to sleep” cue. A grip-button press cancels the warning and pending sleep. Use the same five minutes of confirmed rest for connected lights-off and deep sleep. Keep early pointer parking, and defer disconnecting during recording, HUD use, review and transfers. User-requested — 2026-10-24, updated 2026-12-31.
 - mouse-button hold scrolls over a scroll area and drags a confirmed draggable target.
   Unknown or late target detection must never turn scrolling into a surprise
   drag; release and lost telemetry cancel pending target results. Preserve the

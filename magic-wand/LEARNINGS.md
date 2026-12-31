@@ -1547,8 +1547,14 @@ what AppKit receives without posting any input.
 
 ## Desk sleep reuses confirmed rest, without closing the HUD
 
-After 60 seconds of fresh, continuously parked observations, the receiver requests
-LED-off sleep. Gyro and HUD-report timer stop; 1.6 Hz accelerometer pickup sensing
+The original Receiver requested LED-off sleep after 60 seconds of fresh,
+continuously parked observations. This looked like sleep after a short break
+even though the radio stayed on. Since Receiver 351, connected desk sleep and
+standby share one five-minute deadline. The earlier pointer parking remains
+independent. Defer radio shutdown while recording, in the HUD, during review
+or during an update. Ending recording does not start another five minutes.
+
+In connected desk sleep, gyro and HUD-report timer stop; 1.6 Hz accelerometer pickup sensing
 continues. Pickup or a physical grip switch clears sleep, restoring the current
 mode's light and the HUD report timer without resetting its angular origin.
 Recording, explicit HUD visibility and selected review state are not sleep-owned.

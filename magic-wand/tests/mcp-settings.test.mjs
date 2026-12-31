@@ -44,13 +44,42 @@ test("official MCP discovery and reads exclude unknown private fields", async ()
         assert.equal(read.isError, false);
         assert.doesNotMatch(JSON.stringify(read), /must never escape|privateTranscript/);
         assert.equal(JSON.parse(read.content[0].text).directPointerStillnessRejection,undefined);
+        const previous = JSON.parse(read.content[0].text).settings;
+        assert.equal(previous.trailTarget, undefined);
+        assert.equal(previous.trailLooks, undefined);
+        assert.equal(previous.resetValues, undefined);
+        const looks = [{id:"electricity",name:"Electricity"}, {id:"fire",name:"Recording fire"}];
+        Object.assign(state.settings, {
+            values: {hudTrailLook:2, mouseTrailLook:0, recordingTrailLook:0},
+            trailTarget: "hudTrailLook",
+            trailLooks: looks.map(look => ({...look, privateTranscript:"must never escape"})),
+            sessionOnly:["hudTrailLook"],
+            resetValues:{hudTrailLook:1},
+        });
         Object.assign(state,{directPointerStillnessRejection:true,pointerPath:'direct',nativeMouseDrag:true,hasDoubleClickHoldScroll:true,guideVisible:false,
             options:{controlVersion:3,flickScroll:false,quietMouseHold:false,reviewAxisGestures:false,orientationCompensation:true},
             experiment:{sensorHz:416,reportsPerSecond:0,pointerEventsPerSecond:0,manualClickApplied:true,label:'must never escape'}});
         await save();
         const live=await agent.callTool({name:'settings_read',arguments:{}}),flags=JSON.parse(live.content[0].text);
         assert.equal(flags.directPointerStillnessRejection,true);assert.equal(flags.hasDoubleClickHoldScroll,true);assert.equal(flags.options.quietMouseHold,false);assert.equal(flags.experiment.sensorHz,416);
+        assert.equal(flags.settings.trailTarget,"hudTrailLook");
+        assert.deepEqual(flags.settings.trailLooks, looks);
+        assert.equal(flags.settings.values[flags.settings.trailTarget],2);
+        assert.deepEqual(flags.settings.resetValues,{hudTrailLook:1});
         assert.doesNotMatch(JSON.stringify(live),/must never escape|privateTranscript|label/);
+        // Preserve existing settings on unfamiliar metadata. Dropping just the
+        // bad row would assign the wrong trail to every subsequent value.
+        for (const invalid of [looks[0], {id:"not a key",name:"Unknown"}, {id:"blank",name:" "}]) {
+            state.settings.trailLooks = [looks[0], invalid, looks[1]];
+            state.settings.trailTarget = "unknown";
+            state.settings.resetValues = {hudTrailLook:"must never escape"};
+            await save();
+            const fallback = await client.read();
+            assert.equal(fallback.settings.values.hudTrailLook, 2);
+            assert.equal(fallback.settings.trailLooks, undefined);
+            assert.equal(fallback.settings.trailTarget, undefined);
+            assert.equal(fallback.settings.resetValues, undefined);
+        }
         const resources = await agent.listResources();
         assert.equal(resources.resources[0].uri, "wand-receiver://settings/guide");
         assert.match(JSON.stringify(await agent.readResource({ uri: resources.resources[0].uri })), /unknown/);

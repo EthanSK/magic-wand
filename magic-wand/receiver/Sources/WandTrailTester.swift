@@ -5,11 +5,7 @@ import QuartzCore
 
 /// A preview has its own copy of the same renderer, never the live overlay.
 final class WandTrailSample {
-    static let choices = [
-        ["id":"electricity", "name":"Electricity"],
-        ["id":"fire", "name":"Recording fire"],
-        ["id":"nature", "name":"Realivy"]
-    ] + WandTrailLab.catalog
+    static let choices = WandTrailMix.choices
     private var lab = WandTrailLab()
     private var ribbons: WandLightStreams?
     private var choice = ""
@@ -170,6 +166,25 @@ final class WandTrailPad: NSView {
 /// A child of the existing window. Escape, dismissal, navigation or leaving
 /// Diagnostics tears down the preview. There is no secondary desktop overlay.
 final class WandTrailTester: NSView {
+    enum Change { case trial, save, restore }
+    struct Selection {
+        let active: String
+        let value: Int
+        let saved: Int
+        let trial: Bool
+        let reason: String?
+        let power: Bool
+        let visible: Bool
+    }
+    var readSelection: ((String?) -> Selection?)?
+    var changeSelection: ((String, Change, Int) -> String?)?
+    private let mode = NSPopUpButton(frame:.zero,pullsDown:false)
+    private let set = NSButton(title:"Set for session",target:nil,action:nil)
+    private let save = NSButton(title:"Save",target:nil,action:nil)
+    private let restore = NSButton(title:"Restore saved",target:nil,action:nil)
+    private let useDefault = NSButton(title:"Save mode default",target:nil,action:nil)
+    private let current = NSTextField(wrappingLabelWithString:"")
+    private let confirmation = NSTextField(labelWithString:"")
     private let pad = WandTrailPad(frame:.zero)
     private let picker = NSPopUpButton(frame:.zero,pullsDown:false)
     private let timing = NSTextField(labelWithString:"Move here to try the trail.")
@@ -207,6 +222,60 @@ final class WandTrailTester: NSView {
         refreshBounds()
     }
     override var acceptsFirstResponder: Bool { true }
+
+    // Ethan wants to try the preview on the actual pointer. Capture the
+    // target on open, then follow the user’s choice even when the current
+    // mode changes while the preview is open. — GPT-6.3 Astra
+    func refreshSelection(initial: Bool = false) {
+        let key = mode.selectedItem?.representedObject as? String
+        guard let state = readSelection?(initial ? nil : key) else {
+            current.stringValue = "Waiting for Wand Receiver to confirm the available trails."
+            set.isEnabled = false; save.isEnabled = false; restore.isEnabled = false
+            useDefault.isHidden = true
+            return
+        }
+        let active = mode.itemArray.first { ($0.representedObject as? String) == state.active }
+        if initial, let active { mode.select(active) }
+        let value = picker.indexOfSelectedItem + 1
+        let canApply = value > 0 && state.reason == nil && changeSelection != nil
+        set.isEnabled = canApply && state.value != value
+        save.isEnabled = canApply && (state.trial || state.value != value)
+        restore.isEnabled = state.trial && changeSelection != nil
+        useDefault.isHidden = state.saved == 0
+        useDefault.isEnabled = canApply && state.saved != 0
+        func label(_ number: Int) -> String {
+            if number == 0 { return "Mode default" }
+            return picker.item(at:number-1)?.title ?? "Unknown"
+        }
+        let chosen = (mode.titleOfSelectedItem ?? "") + " · " + label(state.value)
+        let saved = state.trial ? " for this session. Saved · " + label(state.saved) + "." : " saved."
+        let hint = state.reason ?? (!state.power ? "Power Mode is off." : state.visible ? "Current mode · " + (active?.title ?? "Unknown") + "." :
+            "Magic Trail is off. Choose Show trail in Debug to see it.")
+        current.stringValue = chosen + saved + " " + hint
+    }
+
+    @objc private func assign(_ sender:NSButton) {
+        guard sender.isEnabled, !sender.isHidden, let key = mode.selectedItem?.representedObject as? String,
+              let changeSelection, picker.indexOfSelectedItem >= 0 else {return}
+        let action: Change = sender === restore ? .restore : sender === set ? .trial : .save
+        let title = mode.titleOfSelectedItem ?? ""
+        let value = sender === useDefault ? 0 : picker.indexOfSelectedItem+1
+        if let error = changeSelection(key, action, value) {
+            confirmation.stringValue = error
+            confirmation.textColor = .systemOrange
+        } else {
+            confirmation.stringValue = sender === useDefault ? "Saved the default trail for " + title + "." :
+                action == .restore ? "Restored the saved trail for " + title + "." :
+                (picker.titleOfSelectedItem ?? "") + (action == .save ? " saved for " : " set for this session in ") + title + "."
+            confirmation.textColor = .secondaryLabelColor
+        }
+        refreshSelection()
+    }
+    @objc private func chooseMode() {
+        confirmation.stringValue = ""
+        refreshSelection()
+    }
+
     override init(frame:NSRect) {
         super.init(frame:frame)
         autoresizingMask = [.width,.height]
@@ -218,10 +287,14 @@ final class WandTrailTester: NSView {
         addSubview(card)
         let title = NSTextField(labelWithString:"Try a trail")
         title.font = .boldSystemFont(ofSize:17)
+        let previous = NSButton(title:"Previous",target:self,action:#selector(previousTrail))
+        let next = NSButton(title:"Next",target:self,action:#selector(nextTrail))
         let shuffle = NSButton(title:"Random",target:self,action:#selector(randomise))
         let close = NSButton(title:"Done",target:self,action:#selector(closePreview))
         close.keyEquivalent = "\u{1b}"
-        close.toolTip = "Close the preview. Your live trail stays the same."
+        close.toolTip = "Close the preview. Any trail you set stays in place."
+        previous.toolTip = "Preview the previous trail."
+        next.toolTip = "Preview the next trail."
         shuffle.toolTip = "Try a different trail at random."
         picker.toolTip = "Choose a trail to try here. Your settings stay the same."
         picker.setAccessibilityLabel("Trail")
@@ -231,13 +304,40 @@ final class WandTrailTester: NSView {
             picker.lastItem?.representedObject = id
         }
         picker.target = self; picker.action = #selector(selectTrail)
+        for (key,label) in [("mouseTrailLook","Mouse"),("recordingTrailLook","Recording"),("hudTrailLook","HUD")] {
+            mode.addItem(withTitle:label)
+            mode.lastItem?.representedObject = key
+        }
+        mode.target = self; mode.action = #selector(chooseMode)
+        mode.setAccessibilityLabel("Set trail for")
+        mode.toolTip = "Choose which mode to change. This won’t switch modes or start a recording."
+        set.toolTip = "Use this look until Wand Receiver restarts, or choose Restore saved to end this trial."
+        save.toolTip = "Keep this look for the selected mode after Wand Receiver restarts."
+        restore.toolTip = "End the trial for this mode only. Keep the other modes and session choices."
+        useDefault.toolTip = "Replace the saved look with this mode’s original trail. Leave the other modes alone."
+        useDefault.isHidden = true
+        for button in [set,save,restore,useDefault] {
+            button.target = self; button.action = #selector(assign(_:)); button.isEnabled = false
+        }
+        current.font = .systemFont(ofSize:12)
+        confirmation.font = .systemFont(ofSize:12)
+        confirmation.lineBreakMode = .byTruncatingTail
+        confirmation.setContentCompressionResistancePriority(.defaultLow,for:.horizontal)
         timing.font = .monospacedDigitSystemFont(ofSize:12,weight:.regular)
         timing.textColor = .secondaryLabelColor
         timing.toolTip = "Preview frames per second and average time spent preparing the layers. This excludes the GPU and your live trail."
         pad.timing = { [weak self] in self?.timing.stringValue = $0 }
-        let row = NSStackView(views:[title, NSView(), picker, shuffle, close])
-        row.orientation = .horizontal; row.spacing = 8
-        for v in [row,pad,timing] { v.translatesAutoresizingMaskIntoConstraints = false; card.addSubview(v) }
+        let row = NSStackView(views:[title, NSView(), close])
+        let controls = NSStackView(views:[previous,picker,next,shuffle])
+        let assignment = NSStackView(views:[NSTextField(labelWithString:"Set for"),mode,NSView(),set,save,restore])
+        let results = NSStackView(views:[confirmation,useDefault])
+        picker.setContentHuggingPriority(.defaultLow,for:.horizontal)
+        for stack in [row,controls,assignment,results] { stack.orientation = .horizontal; stack.spacing = 6 }
+        for v in [row,controls,pad,timing,assignment,current,results] as [NSView] {
+            v.translatesAutoresizingMaskIntoConstraints = false; card.addSubview(v)
+            v.leadingAnchor.constraint(equalTo:card.leadingAnchor,constant:16).isActive = true
+            v.trailingAnchor.constraint(equalTo:card.trailingAnchor,constant:-16).isActive = true
+        }
         let width = card.widthAnchor.constraint(equalToConstant:624)
         width.priority = .defaultHigh
         let height = pad.heightAnchor.constraint(equalToConstant:244)
@@ -248,20 +348,36 @@ final class WandTrailTester: NSView {
             card.widthAnchor.constraint(lessThanOrEqualTo:widthAnchor,constant:-28),
             card.bottomAnchor.constraint(lessThanOrEqualTo:bottomAnchor,constant:-14),
             row.topAnchor.constraint(equalTo:card.topAnchor,constant:14),
-            row.leadingAnchor.constraint(equalTo:card.leadingAnchor,constant:16),
-            row.trailingAnchor.constraint(equalTo:card.trailingAnchor,constant:-16),
-            pad.topAnchor.constraint(equalTo:row.bottomAnchor,constant:12),
-            pad.leadingAnchor.constraint(equalTo:row.leadingAnchor),
-            pad.trailingAnchor.constraint(equalTo:row.trailingAnchor),
-            timing.leadingAnchor.constraint(equalTo:row.leadingAnchor),
-            timing.topAnchor.constraint(equalTo:pad.bottomAnchor,constant:10),
-            timing.bottomAnchor.constraint(equalTo:card.bottomAnchor,constant:-12)
+            controls.topAnchor.constraint(equalTo:row.bottomAnchor,constant:6),
+            pad.topAnchor.constraint(equalTo:controls.bottomAnchor,constant:8),
+            pad.heightAnchor.constraint(greaterThanOrEqualToConstant:64),
+            timing.topAnchor.constraint(equalTo:pad.bottomAnchor,constant:6),
+            assignment.topAnchor.constraint(equalTo:timing.bottomAnchor,constant:10),
+            current.topAnchor.constraint(equalTo:assignment.bottomAnchor,constant:6),
+            results.topAnchor.constraint(equalTo:current.bottomAnchor,constant:4),
+            results.bottomAnchor.constraint(equalTo:card.bottomAnchor,constant:-12)
         ])
     }
     required init?(coder:NSCoder) { nil }
     @objc private func selectTrail() {
         guard let id = picker.selectedItem?.representedObject as? String else { return }
         pad.id = id; timing.stringValue = "Move here to try the trail."
+        chooseMode()
+    }
+    @objc private func previousTrail() { cycle(-1) }
+    @objc private func nextTrail() { cycle(1) }
+    private func cycle(_ delta:Int) {
+        let count=picker.numberOfItems
+        guard count>0 else {return}
+        picker.selectItem(at:(picker.indexOfSelectedItem+count+delta)%count)
+        selectTrail()
+    }
+    override func keyDown(with event:NSEvent) {
+        if event.modifierFlags.intersection([.command,.option,.control,.shift]).isEmpty {
+            if event.keyCode==123 { previousTrail(); return }
+            if event.keyCode==124 { nextTrail(); return }
+        }
+        super.keyDown(with:event)
     }
     @objc private func randomise() {
         let id = WandTrailSample.another(than:pad.id)

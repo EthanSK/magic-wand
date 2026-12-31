@@ -2257,9 +2257,15 @@ for hz in [30,60,120] {
 // The same input reaches the real brush before and after the HUD opens.
 // A clear recording oval must not even trigger a background outburst.
 extension WandPaintedLight {
-    static func checkCasting(_ hz:Int,_ mode:WandTrailElement,loops:Bool,ivy:Bool,recording:Bool) {
+    static func checkCasting(_ hz:Int,_ mode:WandTrailElement,loops:Bool,ivy:Bool,recording:Bool,alternate:Bool = false) {
         let brush=currentTrail(mode), green=mode == .nature
         brush.mix.configureRoamingTrail(version:0)
+        if alternate {
+            brush.mix.customLooks = true
+            brush.mix.mouseLook = 4
+            brush.mix.recordingLook = 3
+            brush.mix.hudLook = 2
+        }
         brush.mix.openSky=true;brush.mix.elementScroll=true;brush.mix.cinematicSpells=true
         brush.mix.natureTrail=ivy
         // The overlay resolves recording + HUD to green before calling the brush.
@@ -2298,6 +2304,9 @@ for hz in [30,60,120] {
         for (mode,ivy,recording) in [(WandTrailElement.electricity,false,false),(.fire,false,true),
             (.nature,false,true),(.nature,true,false)] {
             WandPaintedLight.checkCasting(hz,mode,loops:loops,ivy:ivy,recording:recording)
+            if hz == 60 {
+                WandPaintedLight.checkCasting(hz,mode,loops:loops,ivy:ivy,recording:recording,alternate:true)
+            }
         }
     }
 }
@@ -2710,6 +2719,123 @@ extension WandPointerTrail {
     }
 }
 WandPointerTrail(jet:true,elemental:true,selection:true,stories:true).contactTest()
+
+// V23 live choices. Real input retains its own mode, including a recording
+// under the HUD. Shape feedback must survive every change of artwork. — GPT-6.3 Astra
+extension WandPaintedLight {
+    static func liveChoice(_ mode: WandTrailElement, _ index: Int, voice: Bool = false) {
+        let brush = currentTrail(mode), dt = 1 / CGFloat(60)
+        brush.mix.configureRoamingTrail(version:0)
+        brush.mix.customLooks = true
+        brush.mix.mouseLook = mode == .electricity ? index : 0
+        brush.mix.recordingLook = mode == .fire ? index : 0
+        brush.mix.hudLook = mode == .nature ? index : 0
+        brush.kindleIvy = mode == .nature && voice
+        let name = WandTrailMix.lookID(index)!
+        let native = WandTrailElement(rawValue:name)
+        var shown = 0
+        for j in 0...36 {
+            let p = CGPoint(x:140+CGFloat(j)*11,y:240+48*sin(CGFloat(j)*0.24))
+            brush.eightStep(p,dt,start:j==0)
+            let f = brush.frame()
+            if !f.extent.isNull { shown += 1 }
+            precondition(brush.material == mode && brush.recording == (mode == .fire))
+            if j > 3, let native {
+                let mood: Mood = native == .nature ? .vine : native == .fire ? .fire : .cool
+                precondition(brush.mood == mood && (f.ivyPoints.count > 1) == (native == .nature))
+            } else if j > 3 {
+                precondition(brush.labID == name && brush.labTip != nil && f.serial == 0, name)
+            }
+        }
+        precondition(shown > 28 && brush.journey == nil)
+        let whereNow = CGPoint(x:520,y:240)
+        brush.click(whereNow,kind:mode,count:2)
+        let ink = brush.strikes.last!
+        precondition(ink.click && ink.count == 2 && ink.band == (mode == .nature ? 3 : mode == .fire ? 4 : 1))
+        brush.move(whereNow,strength:0.8,broke:false,dragging:true)
+        precondition(brush.labTip == nil && brush.trail == mode)
+        brush.move(CGPoint(x:-1100,y:-200),strength:0,broke:true,dragging:false)
+        _ = brush.frame()
+        precondition(brush.labTip == nil)
+        brush.status(recording:false,touching:false,at:.zero,emitting:false)
+        for _ in 0..<150 {
+            replayTime += Double(dt); brush.advance(dt); _ = brush.frame()
+        }
+        precondition(brush.empty && brush.frame().extent.isNull)
+    }
+    static func waveTiming() {
+        let newer = currentTrail(.electricity), prior = currentTrail(.electricity)
+        for brush in [newer,prior] {
+            brush.mix.configureRoamingTrail(version:22)
+            brush.mix.mouseLook = 3
+            precondition(brush.trail == .electricity && brush.electricBuild == 1)
+            brush.mix.mouseLook = 0
+            brush.texture = 0
+        }
+        newer.mix.customLooks = true
+        precondition(newer.electricBuild < 0.4)
+        for i in 0...105 {
+            replayTime += 1.0/60
+            for brush in [newer,prior] {
+                brush.advance(1.0/60)
+                brush.move(CGPoint(x:14*i,y:50),strength:1,broke:i==0,dragging:false)
+            }
+            if i == 4 || i == 105 {
+                let a = newer.beads.last!, b = prior.beads.last!
+                precondition(a.girth[0] > 0 && a.girth[0] == b.girth[0])
+                if i == 4 { precondition(a.girth[4] < b.girth[4] && a.zest < b.zest) }
+                else { precondition(a.girth[4] == b.girth[4] && a.zest == b.zest) }
+            }
+        }
+        for mode: WandTrailElement in [.fire,.nature] {
+            let brush = currentTrail(mode)
+            brush.mix.customLooks = true
+            precondition(brush.electricBuild == 1 && brush.trail == mode)
+        }
+    }
+    static func switchLiveLooks() {
+        let brush = currentTrail(.electricity)
+        brush.mix.configureRoamingTrail(version:0)
+        brush.mix.customLooks = true
+        brush.mix.mouseLook = 4
+        brush.mix.recordingLook = 5
+        brush.mix.hudLook = 3
+        let dt = CGFloat(1)/60
+        for i in 0..<30 {
+            brush.eightStep(CGPoint(x:i*10,y:150),dt,start:i==0)
+            _ = brush.frame()
+        }
+        let active = brush.stroke.active
+        precondition(active > 0 && brush.labTip != nil)
+        brush.mix.mouseLook = 6
+        precondition(brush.stroke.active == active && brush.labTip == nil)
+        precondition(brush.frame().serial != 0) // No playback before a new stroke.
+        for i in 30..<46 {
+            brush.eightStep(CGPoint(x:i*10,y:150),dt)
+            _ = brush.frame()
+        }
+        precondition(brush.labTip != nil)
+        for _ in 0..<75 {
+            replayTime += Double(dt); brush.advance(dt); _ = brush.frame()
+        }
+        precondition(brush.empty && brush.frame().extent.isNull)
+        brush.status(recording:true,touching:false,at:.zero,desktop:true)
+        precondition(brush.labID == WandTrailMix.lookID(5) && brush.emitting)
+        brush.status(recording:false,touching:true,at:.zero,hud:true)
+        precondition(brush.trail == .nature && brush.labID == nil)
+        brush.mix.movement = 0
+        brush.status(recording:false,touching:true,at:.zero)
+        brush.move(.zero,strength:0,broke:true,dragging:false)
+        brush.move(CGPoint(x:46,y:20),strength:0,broke:false,dragging:false)
+        precondition(brush.labTip == nil && brush.frame().serial != 0)
+    }
+}
+WandPaintedLight.waveTiming()
+WandPaintedLight.switchLiveLooks()
+for index in 1...WandTrailMix.choices.count {
+    for mode: WandTrailElement in [.electricity,.fire,.nature] { WandPaintedLight.liveChoice(mode,index) }
+    WandPaintedLight.liveChoice(.nature,index,voice:true)
+}
 
 // Debug previews have no access to the overlay, recogniser or mic state.
 let trial = WandTrailSample()

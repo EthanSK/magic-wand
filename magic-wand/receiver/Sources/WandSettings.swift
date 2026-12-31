@@ -18,6 +18,11 @@ struct WandTrailMix: Equatable {
     // Keep the packed value unchanged so old mixes and previews still work.
     static let lengthRange = 50...200
     var length = 100
+    // Ethan wants to try a look on the moving Wand, independently in each
+    // mode. A zero follows that mode's artwork. Changing a six-channel
+    // preset or previewing an older renderer must leave these choices alone.
+    var mouseLook = 0, recordingLook = 0, hudLook = 0
+    var customLooks = false
     // Receiver options and the selected version stay outside the six preset channels.
     var touchGlint = false, roaming = false, openSky = false, dragCue = false
     var expandedOrbit = false, modeCasting = false
@@ -50,6 +55,10 @@ struct WandTrailMix: Equatable {
 extension WandTrailMix {
     init(rawValue bits: Int) {
         self.init()
+        applyPreset(bits)
+    }
+
+    mutating func applyPreset(_ bits: Int) {
         guard Self.valid.contains(bits) else { return }
         movement = bits & 3
         drag = (bits >> 2) & 3
@@ -57,6 +66,42 @@ extension WandTrailMix {
         recording = (bits >> 6) & 3
         puff = (bits >> 8) & 3
         hud = (bits >> 10) & 3
+    }
+
+    // Saved choices are 1-based positions. Append new designs at the end.
+    // The live renderer, native sampler and browser all use this same order.
+    static let choices = [
+        ["id":"electricity", "name":"Electricity"],
+        ["id":"fire", "name":"Recording fire"],
+        ["id":"nature", "name":"Realivy"]
+    ] + LabLook.allCases.map { ["id": $0.rawValue, "name": $0.name] }
+    static func lookID(_ value: Int) -> String? {
+        guard value > 0, value <= choices.count else { return nil }
+        return choices[value - 1]["id"]
+    }
+
+    enum LabLook: String, CaseIterable {
+        case mica, sounding, crease, taut, lattice, caustic, clockwork, shoal
+        case viaduct, binary, quicksilver
+        case eddy, anemone, bubble
+        var name: String {
+            switch self {
+            case .mica: return "Mica"
+            case .sounding: return "Sounding Lines"
+            case .crease: return "Crease"
+            case .taut: return "Taut"
+            case .lattice: return "Crystal Lattice"
+            case .caustic: return "Prism Caustic"
+            case .clockwork: return "Clockwork"
+            case .shoal: return "Shoal"
+            case .viaduct: return "Viaduct"
+            case .binary: return "Twin Stars"
+            case .quicksilver: return "Quicksilver"
+            case .eddy: return "Eddies"
+            case .anemone: return "Anemone"
+            case .bubble: return "Bubble Wand"
+            }
+        }
     }
 }
 
@@ -82,6 +127,7 @@ enum WandSetting: String, CaseIterable {
     static let standardHUDAim = 125
     /// Peak of the red voice pulse, in percent. Other lights keep their brightness.
     case recordingBrightness, screenshotLineColor, trailMix, trailLength
+    case mouseTrailLook, recordingTrailLook, hudTrailLook
     /// The experiment owner's `manualClick` (experiment.json): tap the mouse
     /// button to click instead of the automatic stop-to-click. — Claude Opus 5.5
     case tapToClick
@@ -126,10 +172,10 @@ enum WandSetting: String, CaseIterable {
         .earlyScrollVersion: (.earlyScroll, ["Strong flick only", "Slow strokes and short repeats"]),
         .nativeCurveVersion: (.nativeScrollCurve, ["Ease boosts only", "Ease boosts and slow down"]),
         .padClickVersion: (.onPadDoubleClick, ["Drag from the first point", "Allow a small jolt on the second press"]),
-        .touchTapVersion: (.betterDoubleTap, ["Tap timing only", "Ignore moving touches"]),
+        .touchTapVersion: (.betterDoubleTap, ["Tap timing only", "Ignore moving touches", "Allow a small tap wobble"]),
         .clickVersion: (.buttonJoltGuard, ["200 ms, drag immediately", "300 ms, larger drag", "300 ms, fine drag", "200 ms, fine drag"]),
         .brakeVersion: (.scrollBrake, ["Fast scrolls only", "Allow shorter returns", "Reverse above 45°/s", "Follow return speed"]),
-        .relativeBrakeVersion: (.relativeScrollBrake, ["Original turn through zero", "Turn sooner through zero", "Reverse sooner as you speed up", "Brake first or flick again", "Always brake on the first return", "Turn after fine control", "Easier second flick after slowing"]),
+        .relativeBrakeVersion: (.relativeScrollBrake, ["Original turn through zero", "Turn sooner through zero", "Reverse sooner as you speed up", "Brake first or flick again", "Always brake on the first return", "Turn after fine control", "Easier second flick after slowing", "Reverse only at a crawl"]),
         .autoClickVersion: (.tapToClick, ["Fixed pause", "Recognise a brisk stop", "Check settled aim"]),
         .smoothPageVersion: (.smoothPageScroll, ["Page pixels", "Earlier wheel handoff", "Keep swipe navigation"]),
         .resizeVersion: (.singleHoldResize, ["Accessibility API only", "Resize arrow and Accessibility API"]),
@@ -137,10 +183,10 @@ enum WandSetting: String, CaseIterable {
         .finePageVersion: (.finePageScroll, ["Full first line", "Fine first step"]),
         .controlDragVersion: (.controlDrag, ["Control at the pointer", "Check the whole slider track"]),
         .shortcutVersion: (.heldShortcuts, ["While the mouse is held", "Mouse first within 80 ms", "Until scrolling or dragging starts", "Hold either button until both are up"]),
-        .activityVersion: (.activityPulses, ["Scroll and voice pulses", "Movement, HUD and voice level", "Dim red in quiet moments", "Gradual blue light"]),
+        .activityVersion: (.activityPulses, ["Scroll and voice pulses", "Movement, HUD and voice level", "Dim red in quiet moments", "Gradual blue light", "Dim blue and pulse on selection"]),
         .touchLightVersion: (.touchLight, ["Blue touch", "Green touch", "Cyan touch", "Dim and bright blue"]),
         .cinematicVersion: (.cinematicSpells, ["The first universe", "Beyond the white room", "Changing worlds", "Safari at sunset"]),
-        .pointerTrailVersion: (.pointerTrail, ["Single streak", "Streams and bursts of light", "Anchored trails and recording embers", "Circles, lava and scroll limits", "Expanding circle trails", "Lift for flames", "Elemental trails", "Highlight selections", "Circle spells", "Double and triple clicks", "Figure eights and longer spells", "Fire bends with movement", "Forked lightning and a smaller flame", "Clear circles and wild spells", "A spark on touch", "Solar flares on turns", "Loop spells and forked lightning", "A glint on touch", "Spells across screens", "Drag start and calmer blue waves", "Echo Bells and Snapline Sling", "Circle in the HUD and change direction elsewhere"]),
+        .pointerTrailVersion: (.pointerTrail, ["Single streak", "Streams and bursts of light", "Anchored trails and recording embers", "Circles, lava and scroll limits", "Expanding circle trails", "Lift for flames", "Elemental trails", "Highlight selections", "Circle spells", "Double and triple clicks", "Figure eights and longer spells", "Fire bends with movement", "Forked lightning and a smaller flame", "Clear circles and wild spells", "A spark on touch", "Solar flares on turns", "Loop spells and forked lightning", "A glint on touch", "Spells across screens", "Drag start and calmer blue waves", "Echo Bells and Snapline Sling", "Circle in the HUD and change direction elsewhere", "Choose a trail for each mode"]),
         .circlingVersion: (.agentFlowCircling, ["Two and a half loops", "First clear loop", "Circles and repeated sweeps", "Whole subject"]),
         .rainbowVersion: (.rainbowScreenshot, ["Colour by point count", "Colour by distance"]),
     ]
@@ -152,6 +198,9 @@ enum WandSetting: String, CaseIterable {
     /// when requested from Debug. Other feature switches are session trials.
     var defaultFlag: Bool {
         switch self {
+        // Ethan prefers a plain HUD. Only inherit this when no one has
+        // already chosen backgrounds. Power Mode and ivy stay independent.
+        case .hudBackgrounds: return false
         // The original HUD palette is the default. The colour trial only affects the menu.
         // Ethan prefers immediate boosts. The opposite-direction brake
         // works independently and remains available without this curve.
@@ -174,13 +223,43 @@ enum WandSetting: String, CaseIterable {
     /// Only independent, immediately applicable flags have session switches.
     /// Each trial restores its existing saved owner on reset. — GPT-6.1 Sol
     var supportsSession: Bool {
-        if Self.previews[self] != nil {return true}
+        if Self.previews[self] != nil || trailLook != nil {return true}
         switch self {
         case .swapBottomKeys, .verticalInversion, .touchRecenter, .touchLight, .layeredRecording, .hudRightClick, .automaticCalibration, .singleHoldResize, .op1Aim, .nativeTripleClick, .screenshotTripleClick, .pointerPlayback, .nativeScrollCurve,.scrollDirectionLock,.smoothPageScroll, .finePageScroll, .circleScreenshot, .rainbowScreenshot, .gyroRotation, .upwardAim, .headerDrag, .controlDrag, .notificationDrag, .debugBeamDrag, .earlyScroll, .elevationGain, .debugShortcut, .appGestures, .onPadDoubleClick, .padFreeDoubleClick, .screenshotCursor, .screenshotPreview, .movableHUD, .writingScreenshots, .smoothHUDSelection, .nearestHUDSelection, .wandAnimations, .hudBackgrounds, .calmHUDScenes, .heldShortcuts, .landingAim, .outerLevels, .cinematicSpells, .bedtimeTrail, .recordingPreview, .agentFlowCircling, .calibrationNotice, .spellStats, .natureTrail, .trailTransitions, .writingDoubleClickExit, .writingHistory, .localInkReader, .recordingLevel, .speechUnavailable, .freeAimCorrections, .slowAimRecovery, .customHUDAim, .keepFollowUpsOpen, .activityPulses, .updateRoom, .betterDoubleTap, .relativeScrollBrake, .clickAtPress, .pointerTrail, .hudColours, .parkedHUDTouch, .pointerDuringHUD, .sustainedScroll, .fractionalPointer, .longGapProtection, .buttonJoltGuard, .dropJoltGuard, .resumeHUDSelection, .directScrolling, .scrollBrake, .maximumPointerStepMilliseconds, .sensorRate,
              .touchToMove, .nativeDragging, .heldScrolling, .pointerAcceleration, .heldScrollSmoothing, .quietMouseHold, .tapToClick,
              .pointerSmoothing, .pointerCatchup, .pointerOutputInterpolation, .holdingStillDetection, .touchToAimHUD, .pointerFiltering,
              .flickScroll, .orientationCompensation, .reviewAxisGestures, .wandGuide: return true
         default: return false
+        }
+    }
+
+    var trailLook: WritableKeyPath<WandTrailMix, Int>? {
+        switch self {
+        case .mouseTrailLook: return \.mouseLook
+        case .recordingTrailLook: return \.recordingLook
+        case .hudTrailLook: return \.hudLook
+        default: return nil
+        }
+    }
+}
+
+extension WandTrailMix {
+    // The sampler targets the actual mode, even while Agent Flow previews
+    // another look. A muted channel leaves the next visible brush in charge.
+    func trailTarget(_ mode: (hud: Bool, recording: Bool)) -> WandSetting {
+        if mode.hud && hud > 0 { return .hudTrailLook }
+        if mode.recording && recording > 0 { return .recordingTrailLook }
+        return .mouseTrailLook
+    }
+
+    mutating func configureLooks(from saved: [String: Any], settings: WandSettingsController) {
+        for key in [WandSetting.mouseTrailLook, .recordingTrailLook, .hudTrailLook] {
+            guard let path = key.trailLook else { continue }
+            let raw = saved[key.rawValue].flatMap { try? WandSettingsState.parse(key, json: $0) }
+            let choice: Int
+            if case .number(let value) = raw { choice = value }
+            else { choice = 0 }
+            self[keyPath: path] = settings.sessionNumber(key, otherwise: choice)
         }
     }
 }
@@ -265,8 +344,8 @@ struct WandSettingsFacts: Equatable {
     var touchToMove = true, nativeDragging = true, heldScrolling = true
     var pointerAcceleration = true, heldScrollSmoothing = WandSetting.heldScrollSmoothing.defaultFlag, quietMouseHold = false
     var controlFlags: [WandSetting:Bool] = [:]
-    var trailMix = WandTrailMix().rawValue
-    var trailLength = WandTrailMix().length
+    var trailMix = WandTrailMix()
+    var trailTarget: WandSetting = .mouseTrailLook
     var screenshotLineColor = WandLineColour.cyan.rawValue
     var hudAimSensitivity = WandSetting.standardHUDAim
     var recordingBrightness = WandRecordingLight.defaultPeak
@@ -312,8 +391,11 @@ struct WandSettingsState: Equatable {
         case .heldScrollSmoothing: return .flag(facts.heldScrollSmoothing)
         case .quietMouseHold: return .flag(facts.quietMouseHold)
         case .controlVersion: return .number(facts.controlVersion.rawValue)
-        case .trailMix: return .number(facts.trailMix)
-        case .trailLength: return .number(facts.trailLength)
+        case .trailMix: return .number(facts.trailMix.rawValue)
+        case .trailLength: return .number(facts.trailMix.length)
+        case .mouseTrailLook: return .number(facts.trailMix.mouseLook)
+        case .recordingTrailLook: return .number(facts.trailMix.recordingLook)
+        case .hudTrailLook: return .number(facts.trailMix.hudLook)
         case .screenshotLineColor: return .number(facts.screenshotLineColor)
         case .hudAimSensitivity: return .number(facts.hudAimSensitivity)
         case .recordingBrightness: return .number(facts.recordingBrightness)
@@ -344,7 +426,7 @@ struct WandSettingsState: Equatable {
 
     /// Agent Flow can show the recording fire with no Wand at all, so the choices that
     /// shape that fire can't ask for one. Every other trail choice still does. — Claude Opus 5.6
-    private static let fireSettings: Set<WandSetting> = [.pointerTrail, .trailMix, .trailLength, .cinematicSpells, .bedtimeTrail, .recordingPreview]
+    private static let fireSettings: Set<WandSetting> = [.pointerTrail, .trailMix, .trailLength, .recordingTrailLook, .cinematicSpells, .bedtimeTrail, .recordingPreview]
     private func worksWithoutWand(_ setting: WandSetting) -> Bool {
         setting == .wandAnimations || (facts.recordingFire && Self.fireSettings.contains(setting))
     }
@@ -352,10 +434,15 @@ struct WandSettingsState: Equatable {
     /// Why a setting can't change right now, in words shown under its control.
     /// nil means it can. These choices keep their saved value while unavailable. — Claude Opus 5.5
     func unavailableReason(_ setting: WandSetting) -> String? {
+        if setting.trailLook != nil && number(.pointerTrailVersion) != 0 {
+            return "Choose Latest in Magic Trail to set a trail for this mode."
+        }
         if worksWithoutWand(setting) { return nil }
         switch setting {
         case .stillnessVersion, .freeAimVersion, .filteringVersion, .upwardAimVersion, .releaseVersion, .earlyScrollVersion, .nativeCurveVersion, .clickVersion, .brakeVersion, .relativeBrakeVersion, .autoClickVersion, .smoothPageVersion, .resizeVersion, .notificationVersion, .finePageVersion, .controlDragVersion, .shortcutVersion, .activityVersion, .touchLightVersion, .rainbowVersion, .circlingVersion, .touchTapVersion, .padClickVersion, .pointerTrailVersion, .cinematicVersion: return "Use the version menu in Debug."
         case .sensorRate: return "Use the session buttons in Debug."
+        case .mouseTrailLook, .recordingTrailLook, .hudTrailLook:
+            return facts.isSense ? nil : "Needs a Sense wand."
         case .swapBottomKeys:
             if facts.roleButtonHeld { return "Release both bottom keys first." }
             return facts.isSense && facts.touchOnly == true ? nil : "Needs a touch-pad Sense wand."
@@ -395,6 +482,7 @@ struct WandSettingsState: Equatable {
     /// Inactive choices can still be selected for comparison. Their effective
     /// mode stays explicitly inactive until its owning path is active.
     func sessionUnavailableReason(_ setting: WandSetting) -> String? {
+        if setting.trailLook != nil { return unavailableReason(setting) }
         if let preview=WandSetting.previews[setting] {
             if facts.mouseHoldActive || facts.roleButtonHeld {return "Release the buttons first."}
             return sessionUnavailableReason(preview.owner)
@@ -429,6 +517,8 @@ struct WandSettingsState: Equatable {
             guard WandTrailMix.lengthRange.contains(length) else {throw WandSettingError.invalid(setting)}
         case (.trailMix, .number(let bits)):
             guard WandTrailMix.valid.contains(bits) else {throw WandSettingError.invalid(setting)}
+        case (.mouseTrailLook, .number(let look)), (.recordingTrailLook, .number(let look)), (.hudTrailLook, .number(let look)):
+            guard look == 0 || WandTrailMix.lookID(look) != nil else { throw WandSettingError.invalid(setting) }
         case (.screenshotLineColor, .number(let rgb)):
             guard WandLineColour(rawValue:rgb) != nil else {throw WandSettingError.invalid(setting)}
         case (.recordingBrightness, .number(let percent)):
@@ -452,6 +542,11 @@ struct WandSettingsState: Equatable {
         guard let number = json as? NSNumber else { throw WandSettingError.invalid(setting) }
         let isBoolean = CFGetTypeID(number) == CFBooleanGetTypeID()
         switch setting {
+        case .mouseTrailLook, .recordingTrailLook, .hudTrailLook:
+            guard !isBoolean, let look = Int(exactly: number), look == 0 || WandTrailMix.lookID(look) != nil else {
+                throw WandSettingError.invalid(setting)
+            }
+            return .number(look)
         case .controlVersion, .hudAimSensitivity, .pointerSensitivity, .recordingBrightness, .trailMix, .trailLength, .screenshotLineColor, .maximumPointerStepMilliseconds, .sensorRate, .stillnessVersion, .freeAimVersion, .filteringVersion, .upwardAimVersion, .releaseVersion, .earlyScrollVersion, .nativeCurveVersion, .clickVersion, .brakeVersion, .relativeBrakeVersion, .autoClickVersion, .smoothPageVersion, .resizeVersion, .notificationVersion, .finePageVersion, .controlDragVersion, .shortcutVersion, .activityVersion, .touchLightVersion, .rainbowVersion, .circlingVersion, .touchTapVersion, .padClickVersion, .pointerTrailVersion, .cinematicVersion:
             guard !isBoolean, number.doubleValue.isFinite, number.doubleValue == number.doubleValue.rounded(),
                   abs(number.doubleValue) <= 1000 else { throw WandSettingError.invalid(setting) }
@@ -473,6 +568,7 @@ struct WandSettingsState: Equatable {
             if let reason = unavailableReason(setting) { unavailable[setting.rawValue] = reason }
         }
         return ["previews":WandSetting.previewMenus,"sensorRates": WandExperimentConfiguration.comparisonRates, "values": values, "unavailable": unavailable, "defaults": defaults,
+                "trailLooks": WandTrailMix.choices, "trailTarget": facts.trailTarget.rawValue,
                 "sessionSupported": WandSetting.allCases.filter(\.supportsSession).map(\.rawValue),
                 "sessionSelectable": WandSetting.allCases.filter {$0.supportsSession && sessionUnavailableReason($0)==nil}.map(\.rawValue),
                 "resetValues": Dictionary(uniqueKeysWithValues: resetValues.compactMap { key,value -> (String,Any)? in
@@ -492,6 +588,7 @@ struct WandSettingsState: Equatable {
             case .pointerSensitivity: value=100
             case .trailMix: value=WandTrailMix().rawValue
             case .trailLength: value=WandTrailMix().length
+            case .mouseTrailLook, .recordingTrailLook, .hudTrailLook: value=0
             case .screenshotLineColor: value=WandLineColour.cyan.rawValue
             case .recordingBrightness: value=WandRecordingLight.defaultPeak
             case .stillnessVersion, .freeAimVersion, .filteringVersion, .upwardAimVersion, .releaseVersion, .earlyScrollVersion, .nativeCurveVersion, .clickVersion, .brakeVersion, .relativeBrakeVersion, .autoClickVersion, .smoothPageVersion, .resizeVersion, .notificationVersion, .finePageVersion, .controlDragVersion, .shortcutVersion, .activityVersion, .touchLightVersion, .rainbowVersion, .circlingVersion, .touchTapVersion, .padClickVersion, .pointerTrailVersion, .cinematicVersion: value=0
@@ -508,7 +605,7 @@ struct WandSettingsState: Equatable {
     /// A compact change key for status.json's write-once-per-change guard. — Claude Opus 5.5
     var signature: String {
         WandSetting.allCases.map { "\(value($0))\(unavailableReason($0) ?? "")" }.joined(separator: "|")
-            + "|\(facts.picker)|\(facts.calibrationSummary ?? "")|\(facts.connection)|\(facts.touchOnly.map(String.init) ?? "")|\(WandSetting.allCases.filter { sessionValues[$0] != nil }.map(\.rawValue))"
+            + "|\(facts.trailTarget.rawValue)|\(facts.picker)|\(facts.calibrationSummary ?? "")|\(facts.connection)|\(facts.touchOnly.map(String.init) ?? "")|\(WandSetting.allCases.filter { sessionValues[$0] != nil }.map(\.rawValue))"
     }
 }
 
@@ -546,6 +643,8 @@ final class WandSettingsController {
     /// The same news for the first-setup card. The Settings window owns `onChange`
     /// and can open while the card is up. Set and called on the main thread.
     var onChangeForCard: (() -> Void)?
+    /// Keep the open sampler in sync when the live mode or a browser choice changes.
+    var onChangeForTrail: (() -> Void)?
     /// Test seam for that later turn. — Claude Opus 5.5
     var schedule: (@escaping () -> Void) -> Void = { DispatchQueue.main.async(execute: $0) }
     private var published: WandSettingsState?
@@ -637,8 +736,25 @@ final class WandSettingsController {
         stateMayHaveChanged()
     }
 
-    /// Apply an agent request in catalogue order. Each key succeeds or fails on
-    /// its own; failures leave that setting's last working value unchanged. — Claude Opus 5.5
+    /// Ethan wants to undo one temporary trail without giving up the other
+    /// modes or session comparisons. Zero is itself a valid temporary choice.
+    func restoreTrailLook(_ setting: WandSetting) throws {
+        if !WandInputLane.shared.isCurrent {
+            return try WandInputLane.shared.syncThrowing { try self.restoreTrailLook(setting) }
+        }
+        guard setting.trailLook != nil else { throw WandSettingError.invalid(setting) }
+        guard let previous = sessionValues[setting], let saved = displaced[setting] else { return }
+        sessionValues[setting] = nil
+        displaced[setting] = nil
+        do { try owner.applyForSession(setting, saved) }
+        catch {
+            sessionValues[setting] = previous
+            displaced[setting] = saved
+            throw error
+        }
+        stateMayHaveChanged()
+    }
+
     /// Clear temporary trials together, then reload their normal saved owners. — GPT-6.1 Sol
     func resetSession() throws {
         guard !owner.settingsFacts.mouseHoldActive else { throw WandSettingError.unavailable(.nativeDragging,"Release the mouse button first.") }
@@ -649,6 +765,8 @@ final class WandSettingsController {
         stateMayHaveChanged()
     }
 
+    /// Apply an agent request in catalogue order. Each key succeeds or fails on
+    /// its own; failures leave that setting's last working value unchanged. — Claude Opus 5.5
     func apply(_ request: WandSettingsRequest) {
         if !WandInputLane.shared.isCurrent { return WandInputLane.shared.sync { self.apply(request) } }
         if request.resetSession {
@@ -660,7 +778,11 @@ final class WandSettingsController {
         for entry in request.settings {
             guard let setting = WandSetting(rawValue: entry.key) else { errors[entry.key] = "Unknown setting."; continue }
             do {
-                try change(setting, try WandSettingsState.parse(setting, json: entry.value), scope: request.scope)
+                if request.scope == .session, setting.trailLook != nil, entry.value is NSNull {
+                    try restoreTrailLook(setting)
+                } else {
+                    try change(setting, try WandSettingsState.parse(setting, json: entry.value), scope: request.scope)
+                }
                 applied.append(entry.key)
             } catch let error as WandSettingError {
                 errors[entry.key] = error.message
@@ -688,6 +810,7 @@ final class WandSettingsController {
             self.notificationLock.lock(); self.notificationScheduled = false; self.notificationLock.unlock()
             self.onChange?()
             self.onChangeForCard?()
+            self.onChangeForTrail?()
         }
     }
 }
@@ -709,6 +832,7 @@ enum WandSettingError: Error, Equatable {
             case .maximumPointerStepMilliseconds: return "Use a whole number from 1 to 50 ms."
             case .trailLength: return "Choose a trail length from 50% to 200%."
             case .trailMix: return "Choose a trail preset or adjust the effects in Settings."
+            case .mouseTrailLook, .recordingTrailLook, .hudTrailLook: return "Choose a trail from the list."
             case .screenshotLineColor: return "Choose a screenshot line colour from Settings."
             case .recordingBrightness:
                 return "Choose a brightness from \(WandRecordingLight.range.lowerBound)% to \(WandRecordingLight.range.upperBound)%."

@@ -183,11 +183,15 @@
     var meter, reactive = false, steadyVoice = false, quietRed = false;
     var pace = 0, paceUntil = 0, menuUntil = 0, menuCue = "", menuNext = 0;
     var gradualBlue = false;
-    function activityLight(enabled, steady, dimSilence, gradual) {
-      if (dead || (reactive === !!enabled && steadyVoice === !!steady && quietRed === !!dimSilence && gradualBlue === !!gradual)) return;
-      gradualBlue = !!gradual;
+    // Latest only: a mouse light that gives way in a mix, and a green pulse
+    // for each newly highlighted item. Absent keeps every earlier version.
+    var balanced = false, blueShare = 1, blipUntil = 0, sweepUntil = 0;
+    function activityLight(enabled, steady, dimSilence, gradual, mixed) {
+      mixed = !!enabled && !!mixed;
+      if (dead || (reactive === !!enabled && steadyVoice === !!steady && quietRed === !!dimSilence && gradualBlue === !!gradual && balanced === mixed)) return;
+      gradualBlue = !!gradual; balanced = mixed;
       reactive = !!enabled; steadyVoice = !!steady; quietRed = !!dimSilence;
-      pace = paceUntil = menuUntil = menuNext = 0;
+      pace = paceUntil = menuUntil = menuNext = sweepUntil = 0;
       if (voiceStarted !== undefined) sampleVoice();
       sync();
     }
@@ -206,13 +210,32 @@
       paceUntil = now + 0.09;
       sync();
     }
+    function menuLit() { return G.hudOpen || (G.wandAppMode && !G.wandReviewFiles); }
+    // Ethan wants "a little pulse" as he moves between items, "not just when
+    // I click things". One new item gives one short green blip. Items under a
+    // quarter second apart share a softer glow instead, so a sweep never
+    // strobes. A cue shows as it arrives or not at all. None are replayed.
     function hudLight(kind) {
       if (!reactive || !feedbackAllowed()) return;
       var now = native.now(), chosen = kind === "choose" || kind === "activate" || kind === "release";
+      if (kind === "selection") {
+        // The click owns the light. A highlight it moves is not a new choice.
+        if (!balanced || !menuLit() || (menuCue === "choose" && now < menuNext)) return;
+        var sweeping = now < sweepUntil;
+        if (!sweeping) blipUntil = now + 0.085;
+        menuCue = kind;
+        menuUntil = sweeping ? now + 0.25 : blipUntil;
+        menuNext = sweepUntil = now + 0.25;
+        sync();
+        return;
+      }
       if (!chosen && kind !== "hover" && kind !== "navigate") return;
       if (now < menuNext && (!chosen || menuCue === "choose")) return;
       menuCue = chosen ? "choose" : "hover";
-      menuUntil = now + (chosen ? 0.14 : 0.085); menuNext = now + 0.18;
+      // A click is the longest and brightest cue. In Latest its press and
+      // ordinary release count as one, so it never flashes twice.
+      menuUntil = now + (chosen ? (balanced ? 0.18 : 0.14) : 0.085);
+      menuNext = now + (chosen && balanced ? 0.26 : 0.18);
       sync();
     }
     function recordingLevel(level) {
@@ -299,7 +322,7 @@
       for (var i = 0; i < 3; i++) {
         var value = Math.round(levels[i] * 255) / 255, fade = fades[i];
         var wave = i === 0 && voiceStarted !== undefined ? "voice"+voicePeak :
-                   i === 2 && scrollStarted !== undefined ? "scroll" :
+                   i === 2 && scrollStarted !== undefined ? "scroll" + blueShare :
                    i === 2 && voiceStarted !== undefined && !layered && !cue ? "mix" : "";
         var state = wave || value;
         if (!fade || state !== fade.state) {
@@ -340,7 +363,7 @@
     // confirmed menu and recording states earn bright green or pulsing red.
     function inputLights(voice, scrolling, fallback) {
       var now = native.now(), left = CORNER_LIGHT["bottom-left"][1];
-      var menu = G.hudOpen || (G.wandAppMode && !G.wandReviewFiles);
+      var menu = menuLit(), dim = TOUCH_LIGHT.touch[2] * 0.55;
       var pending = (previousMask & 2) || corner === "bottom-left" || now < hudUntil;
       var request = (previousMask & 4) || corner === "bottom-right" || now < speechUntil;
       var click = (previousMask & 1) || now < mouseUntil;
@@ -349,14 +372,22 @@
       var blue = scrolling ? scrollBlue : touchLightEnabled ?
         (click ? TOUCH_LIGHT.press[2] : padTouched ? TOUCH_LIGHT.touch[2] : 0) : fallback;
       if (reactive) {
-        if (menu) green = left * (now >= menuUntil ? .53 : menuCue === "choose" ? 1 : .77);
+        if (menu) green = left * (now >= menuUntil ? .53 : menuCue === "choose" ? 1 :
+          menuCue !== "selection" ? .77 : now < blipUntil ? .85 : .70);
         if (!scrolling && touchLightEnabled && !priorTouch) {
           if (!click && !padTouched) paceUntil = 0;
-          else if (now >= mouseUntil) {
-            var dim = TOUCH_LIGHT.touch[2] * 0.55;
+          else if (now >= mouseUntil)
             blue = dim + (TOUCH_LIGHT.press[2] - dim) * (now < paceUntil ? pace : 0);
-          }
         }
+      }
+      // Ethan: "the blue overpowers the other lights". On its own the mouse
+      // light keeps its full range. Beside an open menu it gets a quarter.
+      // Beside a recording, a resting finger is only as bright as quiet red,
+      // at any recording brightness. Touch, speed, clicks and the scroll pulse
+      // share one multiplier, so their contrast and timing stay the same.
+      if (balanced && (voice || menu) && !priorTouch && (scrolling || touchLightEnabled)) {
+        blueShare = voice ? capped(VOICE_PULSE.quietRatio) / dim : .25;
+        blue = Math.round(255 * blue * blueShare) / 255;
       }
       // The optional upper keys retain their own acknowledgements. Drawing
       // owns the tip colour. During voice capture red always keeps its phase.
@@ -432,6 +463,7 @@
     }
     function sync() {
       if (dead) return;
+      blueShare = 1; // inputLights lowers it again for a mix.
       var mode = G.wandLastLightState;
       // The shared Puck bridge also calls an unconfirmed physical speech
       // press "recording". Only the actual Agent Flow signal earns red here.
@@ -444,8 +476,8 @@
       var scrolling = mode === "scroll" && feedbackAllowed() && lightDemoTimer === undefined;
       if (scrolling && scrollStarted === undefined) { scrollStarted = native.now(); startBeat(blueBeat, scrollStarted); sampleScroll(); }
       if (!scrolling) scrollStarted = undefined;
-      if (!feedbackAllowed()) mouseUntil = hudUntil = speechUntil = paceUntil = menuUntil = 0;
-      if (!G.hudOpen && !G.wandAppMode) menuUntil = menuNext = 0;
+      if (!feedbackAllowed()) mouseUntil = hudUntil = speechUntil = paceUntil = menuUntil = sweepUntil = 0;
+      if (!G.hudOpen && !G.wandAppMode) menuUntil = menuNext = sweepUntil = 0;
       if (voice) {
         if (voiceStarted === undefined) {
           stopClickLight();

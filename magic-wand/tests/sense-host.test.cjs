@@ -952,6 +952,118 @@ test("Activity V4 keeps everyday movement dimmer and builds blue over a sustaine
   assert.deepEqual(...states);
 });
 
+// The fifth argument is Latest. Leaving it out is the version before it.
+function activity(...latest) {
+  const s=padSense(true);
+  s.api.activityLight(true,true,true,true,...latest);
+  s.advance(.25);
+  return s;
+}
+const menuGreen=f=>Math.round(lights.cornerLight["bottom-left"][1]*f);
+
+test("Latest dims the mouse light only beside an open menu or a recording", () => {
+  const old=activity(), s=activity(true), both=[old,s];
+  const {touch,press}=lights.touchLight, rest=Math.round(touch[2]*.55);
+  for(const x of both){
+    x.frames(8,1);x.frames(30,0);
+    for(let i=0;i<8;i++){x.api.pointerPace(5000);x.advance(.04)}
+    x.advance(.3);
+  }
+  assert.deepEqual(s.lights,old.lights,"the mouse light alone is unchanged");
+  const peak=x=>{const n=x.lights.length;x.frames(8,1);x.frames(30,0);return Math.max(...x.lights.slice(n).map(v=>Math.round(v[2]*255)))};
+  for(const x of both){x.api.repl("setHUDOpen(true);");x.advance(.3)}
+  assert.deepEqual(rgb(old),[0,menuGreen(.53),rest]);
+  assert.deepEqual(rgb(s),[0,menuGreen(.53),Math.round(rest/4)]);
+  assert.equal(peak(old),press[2]);
+  assert.equal(peak(s),Math.round(press[2]/4),"a click still shows, under the green");
+  for(const x of both){x.api.repl("setHUDOpen(false);");x.advance(.3)}
+  assert.deepEqual(rgb(s),[0,0,rest],"full mouse light returns with the menu closed");
+  for(const percent of [10,65,100]){
+    for(const x of both){x.api.recordingBrightness(percent);x.api.repl("setWandRecording(true);");x.advance(.5)}
+    assert.equal(rgb(s)[2],rgb(s)[0],"a resting finger is no brighter than quiet red");
+    assert.equal(rgb(s)[0],rgb(old)[0]);
+    // The same click on both also lines up their light clocks for the speech.
+    assert.equal(peak(old),press[2]);
+    assert(peak(s)>rgb(s)[2],"a click still shows");
+    for(let i=0;i<20;i++){
+      for(const x of both){x.api.recordingLevel(.5+.5*Math.sin(i));x.advance(.1)}
+      assert.equal(rgb(s)[0],rgb(old)[0],"speech keeps its exact red");
+    }
+    for(const x of both){x.api.repl("setWandRecording(false);");x.advance(.3)}
+    assert.deepEqual(rgb(s),rgb(old));
+  }
+});
+
+test("Latest keeps the scroll pulse's timing in a mix and never jumps when the mix ends", () => {
+  const old=activity(), s=activity(true), both=[old,s];
+  for(const x of both){x.api.repl("setHUDOpen(true);global.wandCircleScrolling=true;updateLights();");x.advance(.3)}
+  const seen=[];
+  for(let i=0;i<30;i++){
+    for(const x of both)x.advance(.05);
+    assert(Math.abs(rgb(s)[2]-rgb(old)[2]/4)<=2,rgb(s)+" "+rgb(old));
+    seen.push(rgb(s)[2]);
+  }
+  assert(Math.max(...seen)>Math.min(...seen)*3,"still a clear pulse");
+  const before=rgb(s)[2];
+  s.api.repl("setHUDOpen(false);");
+  assert(rgb(s)[2]<=before*1.5+1,"it fades up to full strength");
+  s.advance(.8);
+  assert(Math.max(...s.lights.slice(-20).map(v=>v[2]*255))>100);
+});
+
+test("Latest gives one green pulse per highlighted item and one steady glow for a sweep", () => {
+  const s=activity(true);
+  s.api.repl("setHUDOpen(true);");s.advance(.3);
+  const quiet=rgb(s), rest=menuGreen(.53), green=()=>rgb(s)[1];
+  assert.equal(quiet[1],rest);
+  for(let i=0;i<4;i++){
+    s.api.hudLight("selection");s.advance(.065);
+    assert.deepEqual(rgb(s),[quiet[0],menuGreen(.85),quiet[2]],"green alone");
+    s.advance(.195);
+    assert.deepEqual(rgb(s),quiet,"settled before the next item");
+  }
+  s.advance(.3);
+  let settled;
+  for(let i=0;i<12;i++){
+    if(i===2)settled=s.lights.length;
+    s.api.hudLight("selection");s.advance(.12);
+    if(i>=1)assert.equal(green(),menuGreen(.70));
+  }
+  assert.equal(s.lights.length,settled,"a sweep holds one glow without more light commands");
+  s.advance(.38);
+  assert.deepEqual(rgb(s),quiet);assert.equal(clocks(s),0);
+});
+
+test("Latest: a click outranks the selection pulse and nothing is replayed", () => {
+  const s=activity(true);
+  s.api.repl("setHUDOpen(true);");s.advance(.3);
+  const quiet=rgb(s), green=()=>rgb(s)[1];
+  s.api.hudLight("selection");s.advance(.03);
+  s.api.hudLight("choose");s.advance(.07);
+  assert.equal(green(),menuGreen(1));
+  s.api.hudLight("selection");s.advance(.05);
+  assert.equal(green(),menuGreen(1),"a highlight moved by the click cannot dim it");
+  s.advance(.08);s.api.hudLight("release");
+  const n=s.lights.length;s.advance(.4);
+  const after=s.lights.slice(n).map(v=>v[1]);
+  assert(after.every((v,i)=>!i||v<=after[i-1]),"the release is not a second flash");
+  assert.deepEqual(rgb(s),quiet);
+  s.api.hudLight("selection");
+  s.api.repl("setHUDOpen(false);");s.advance(.3);
+  const closed=s.lights.length;
+  s.api.hudLight("selection");s.advance(.3);
+  assert.equal(s.lights.length,closed,"a late item cannot light a closed menu");
+  s.api.repl("setHUDOpen(true);");s.advance(.3);
+  assert.equal(Math.max(...s.lights.slice(closed).map(v=>Math.round(v[1]*255))),quiet[1]);
+  const old=activity();
+  old.api.repl("setHUDOpen(true);");old.advance(.3);
+  const before=old.lights.length;
+  old.api.hudLight("selection");old.advance(.3);
+  assert.equal(old.lights.length,before,"earlier versions ignore the new cue");
+  old.api.hudLight("hover");old.advance(.065);
+  assert.equal(rgb(old)[1],menuGreen(.77));
+});
+
 test("Activity V3 lowers quiet red alone, follows the same meter and does not resend a held level", () => {
   for (const peak of [voicePulse.minimumPercent,65,100]) {
     const sent=[];

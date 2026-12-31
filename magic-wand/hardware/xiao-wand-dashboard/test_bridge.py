@@ -1,7 +1,7 @@
 # Test the local observer and read-only state without connecting to hardware. — GPT-6.1 Sol
 import unittest,json
 from types import SimpleNamespace
-from bridge import accepted_usage,Store,Framer,validate,matching_port,ReceiverObserver,ActionControl,parse_action_post,parse_feature_post,ACTION_REQUEST,parse_input_report,ReceiverInputs,r58_battery
+from bridge import accepted_usage,Store,Framer,validate,matching_port,ReceiverObserver,ActionControl,parse_action_post,parse_feature_post,parse_trail_post,ACTION_REQUEST,parse_input_report,ReceiverInputs,r58_battery
 import calendar,time
 import os,tempfile,socket,threading,subprocess,sys
 from pathlib import Path
@@ -368,6 +368,95 @@ class BridgeTests(unittest.TestCase):
   self.assertNotIn('hours',json.dumps(a.state()),'no runtime is invented')
  def trial_status(self):
   return {'pid':4242,'actionsPaused':False,'ready':True,'connected':True,'recording':False,'updatedAt':'2026-12-10T20:00:00Z','settings':{'sessionSupported':['pointerSmoothing'],'values':{'pointerSmoothing':True,'private':'secret'},'unavailable':{},'sessionOnly':[]}}
+ def trail_status(self):
+  status=self.trial_status()
+  status['recording']=True
+  values=dict(mouseTrailLook=0,hudTrailLook=1,recordingTrailLook=2,natureTrail=False,agentFlowCircling=False,pointerTrail=True)
+  status['settings'].update(values=values,sessionSupported=list(values),sessionSelectable=list(values),
+    sessionOnly=['natureTrail','agentFlowCircling','pointerTrail'],resetValues=dict(natureTrail=True,agentFlowCircling=True,pointerTrail=False),
+    trailTarget='recordingTrailLook',trailLooks=[dict(id='electricity',name='Electricity'),dict(id='fire',name='Recording fire'),dict(id='nature',name='Realivy')])
+  return status
+ def test_trail_projection_and_local_write_contract(self):
+  status=self.trail_status()
+  status['settings']['trailLooks'][0]['private']='not-for-debug'
+  _,a=self.actions(status)
+  controls=a.state()['features']['settings']
+  self.assertNotIn('not-for-debug',json.dumps(controls))
+  self.assertEqual(controls['trailTarget'],'recordingTrailLook')
+  self.assertEqual(len(controls['trailLooks']),3)
+  status['settings']['trailLooks'][1]['id']='electricity'
+  self.assertNotIn('trailLooks',a.features(status)['settings'])
+  headers={'Host':'127.0.0.1:8872','Origin':'http://127.0.0.1:8872','Content-Type':'application/json'}
+  body=dict(setting='hudTrailLook',scope='saved',value=0)
+  post=lambda values,origin=headers:parse_trail_post(origin,json.dumps(values).encode(),8872)[0]
+  self.assertEqual(post(body),200)
+  self.assertEqual(post(dict(setting='hudTrailLook',scope='restore')),200)
+  for patch in [dict(value=v) for v in (None,True,-1,1.0,'2',33)]+[dict(setting='unknown'),dict(scope='restore'),dict(scope='other'),dict(resetSession=True)]:
+   self.assertEqual(post({**body,**patch}),400)
+  self.assertEqual(post(body,{**headers,'Origin':'http://example.com'}),403)
+  self.assertEqual(parse_feature_post(headers,b'{"setting":"mouseTrailLook","enabled":true}',8872)[0],400)
+ def test_trail_scoped_save_and_restore_preserve_other_trials(self):
+  status=self.trail_status();settings=status['settings']
+  previous=settings['sessionOnly'][:]
+  def receiver(root):
+   path=root/'settings.request'
+   request=json.loads(path.read_text());path.unlink()
+   self.assertEqual(set(request),{'id','settings','scope','version'})
+   [(key,value)]=request['settings'].items()
+   if request['scope']=='saved':
+    settings['values'][key]=value
+   elif value is not None:
+    settings['resetValues'].setdefault(key,settings['values'][key])
+    settings['values'][key]=value
+    if key not in settings['sessionOnly']:settings['sessionOnly'].append(key)
+   else:
+    settings['values'][key]=settings['resetValues'].pop(key)
+   if value is None or request['scope']=='saved':
+    if key in settings['sessionOnly']:settings['sessionOnly'].remove(key)
+    settings['resetValues'].pop(key,None)
+   status['settingsRequest']={'id':request['id'],'applied':[key],'errors':{}}
+   (root/'status.json').write_text(json.dumps(status))
+  root,a=self.actions(status,receiver=receiver)
+  for invalid in (True,-1,1.0,'1',4):
+   self.assertEqual(a.set_trail_look('mouseTrailLook','session',invalid)[0],400)
+  self.assertEqual(a.set_trail_look('mouseTrailLook','restore')[0],409)
+  self.assertEqual(a.trial('mouseTrailLook',True)[0],409)
+  self.assertFalse((root/'settings.request').exists())
+  for key,scope,value in [('mouseTrailLook','session',3),('hudTrailLook','session',2),('mouseTrailLook','session',1)]:
+   self.assertEqual(a.set_trail_look(key,scope,value)[0],200)
+  settings['sessionSelectable'].remove('mouseTrailLook')
+  (root/'status.json').write_text(json.dumps(status))
+  self.assertEqual(a.set_trail_look('mouseTrailLook','saved',3)[0],409)
+  self.assertEqual(a.set_trail_look('mouseTrailLook','restore')[0],200)
+  self.assertEqual(settings['values']['mouseTrailLook'],0)
+  self.assertEqual(settings['sessionOnly'],previous+['hudTrailLook'])
+  self.assertEqual(a.set_trail_look('hudTrailLook','saved',2)[0],200)
+  self.assertEqual(a.set_trail_look('hudTrailLook','saved',0)[0],200)
+  self.assertEqual(settings['sessionOnly'],previous)
+  self.assertEqual(settings['values']['recordingTrailLook'],2)
+  self.assertTrue(status['recording'])
+ def test_trail_receipt_must_confirm_value_and_scope(self):
+  for mismatch in ('value','scope','reset','restore'):
+   status=self.trail_status()
+   key='hudTrailLook'
+   s=status['settings']
+   if mismatch=='restore':
+    s['sessionOnly'].append(key)
+    s['resetValues'][key]=2
+   def receiver(root):
+    path=root/'settings.request'
+    request=json.loads(path.read_text());path.unlink()
+    status['settingsRequest']={'id':request['id'],'applied':[key],'errors':{}}
+    if mismatch=='restore':s['sessionOnly'].remove(key)
+    else:
+     if mismatch!='value':s['values'][key]=3
+     if mismatch!='scope':s['sessionOnly'].append(key)
+     s['resetValues'][key]=0 if mismatch=='reset' else 1
+    (root/'status.json').write_text(json.dumps(status))
+   root,a=self.actions(status,receiver=receiver)
+   code,response=a.set_trail_look(key,'restore') if mismatch=='restore' else a.set_trail_look(key,'session',3)
+   self.assertEqual((code,response['outcome']),(504,'unknown'))
+   self.assertFalse((root/'settings.request').exists())
  def test_preview_menu_from_running_controller_only(self):
   status=self.trial_status()
   keys=['pointerFiltering','filteringVersion']

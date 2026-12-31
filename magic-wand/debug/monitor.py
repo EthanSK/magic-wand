@@ -489,7 +489,7 @@ _FALLBACK_LIGHTS = [
     {"mode": "update", "name": "Updating", "display": "#ff8a20", "detail": "Receiver is updating the device code"},
     {"mode": "disconnected", "name": "Disconnected", "display": "#ff8a20", "detail": "Orange while unavailable"},
     {"mode": "calibration", "name": "Calibrating", "display": "#ff8a20", "detail": "Keep it still with no buttons pressed for two seconds"},
-    {"mode": "sleep", "name": "Sleeping", "display": "#4a4268", "detail": "Off after a minute on the desk; pickup restores the light"},
+    {"mode": "sleep", "name": "Sleeping", "display": "#4a4268", "detail": "Off after five minutes on the desk. Press a grip button to wake the Wand."},
     {"mode": "scroll", "name": "Scrolling", "display": "#19e3f0", "detail": "Cyan"},
     {"mode": "app", "name": "App review", "display": "#22e871", "detail": "Green for app review; purple for VS Code file staging",
      "variants": [{"name": "File staging", "levels": [1, 0, 1], "display": "#c96bff"}]},
@@ -946,13 +946,13 @@ def build_snapshot(now: float, status: dict, process: dict, model: LogModel, fol
                  "since": conn["since"]}
     elif ready and (fields.get("deskSleeping") is True or (dbg_power or {}).get("deskSleeping") is True):
         power = {"state": "desk-idle", "label": "Desk idle", "basis": "status",
-                 "detail": "Lights off and still connected. Picking it up wakes it. Deep sleep follows after five minutes resting.",
+                 "detail": "Lights off and still connected. Pick up the Wand to wake it before deep sleep.",
                  "since": desk_fact["t"] if desk_fact and desk_fact["value"] else None}
     elif ready:
         rest_fact = model.fact("rest")
         resting = (rest_fact or {}).get("value") is True
         power = {"state": "awake", "label": "Awake", "basis": "status",
-                 "detail": "Resting on the desk; lights turn off after a minute." if resting else None,
+                 "detail": "Resting on the desk. The Wand sleeps after five minutes." if resting else None,
                  # The duration beside resting refers to this rest, not receiver uptime.
                  "since": rest_fact["t"] if resting else
                           desk_fact["t"] if desk_fact and desk_fact["value"] is False else ready_at}

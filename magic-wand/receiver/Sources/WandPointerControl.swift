@@ -631,12 +631,11 @@ final class WandRestDetection {
     }
 }
 
-/// Ethan's "go to sleep after a minute": dark LEDs and low-rate pickup sensing,
-/// never a dictation stop or an explicit HUD/review dismissal. The existing rest
-/// detector owns the desk classification; this policy only times confirmed rest.
+/// Ethan wants a five-minute break before the Wand appears asleep. Start
+/// both kinds of sleep at the same deadline. The rest detector can still park
+/// the pointer immediately, and protected sessions can still defer radio-off.
 struct WandDeskSleep {
-    static let seconds = 60.0
-    static let deepSeconds = 300.0
+    static let seconds = 300.0
     private(set) var sleeping = false
     private(set) var deepSleeping = false
     private var restSince:Double?,lastSeen:Double?
@@ -649,7 +648,7 @@ struct WandDeskSleep {
         updateWorkUntil=until;deepSleeping=false
         // Ending work starts a fresh deep-sleep grace period without turning
         // the idle LED back on or disturbing the learned rest position.
-        deepNotBefore=(until ?? now)+Self.deepSeconds
+        deepNotBefore=(until ?? now)+Self.seconds
     }
     mutating func reset(){sleeping=false;deepSleeping=false;restSince=nil;lastSeen=nil}
     /// Reuse the existing confirmed parked/pickup state. Isolated sensor noise
@@ -663,7 +662,10 @@ struct WandDeskSleep {
         if buttons || !parked {sleeping=false;deepSleeping=false;restSince=nil}
         else {
             if restSince==nil {restSince=now}
-            if let since=restSince {sleeping=now-since>=Self.seconds;deepSleeping=updateWorkUntil==nil && now>=deepNotBefore && now-since>=Self.deepSeconds}
+            if let since=restSince {
+                sleeping=now-since>=Self.seconds
+                deepSleeping=sleeping && updateWorkUntil==nil && now>=deepNotBefore
+            }
         }
         return was==sleeping ? nil:sleeping
     }
@@ -2193,8 +2195,62 @@ final class WandRecenterGesture {
         didSet { if oldValue != ignoreMovingTouches { cancel() } }
     }
     private var travel=0.0
-    func acceptedTravel(dx:Int,dy:Int) {
+    // Ethan: a tap "jolts" and the mouse "kind of like comes back", but "it's
+    // not clean". Latest only. This judges the finished touch and never the
+    // pointer, which has already moved.
+    var allowTapRebound=false {
+        didSet { if oldValue != allowTapRebound { cancel() } }
+    }
+    /// One touch, measured from where it landed. A knock is a single small
+    /// trip out that has at least half undone itself by the lift. Position
+    /// decides, not speed, so 104 and 416 Hz reports agree. Requested travel
+    /// counts in full even when a display edge would clip it.
+    private struct Jolt {
+        /// Farthest a knock may push the pointer from the landing, in points.
+        static let reach=8.0
+        /// Moving for over half of the longest tap is a drag. A pause between
+        /// the knock down and the spring back at the lift is not movement.
+        static let movingSeconds=0.15,pause=0.06
+        private var x=0.0,y=0.0,path=0.0
+        /// Farthest distance so far, and the nearest one since then.
+        private var far=0.0,near=0.0
+        private var moving=0.0,lastStep:Double?
+        /// False once this touch can no longer end as a tap.
+        mutating func add(dx:Double,dy:Double,at now:Double?)->Bool {
+            let step=hypot(dx,dy)
+            guard step>0 else{return true}
+            if let now {
+                if let lastStep,now>lastStep,now-lastStep<=Self.pause {moving+=now-lastStep}
+                lastStep=max(now,lastStep ?? now)
+            }
+            // Use the closest point along the step. One coarse report that
+            // crosses the landing then reads the same as many fine ones.
+            let along=min(1,max(0,-(x*dx+y*dy)/(step*step)))
+            near=min(near,hypot(x+along*dx,y+along*dy))
+            x+=dx;y+=dy;path+=step
+            let out=hypot(x,y)
+            // Heading out again after coming back is a second stroke, not a
+            // small wobble or overshoot of the first one.
+            let single=min(out,far)-near<=max(1.5,far/2)
+            if out>far {far=out;near=out}
+            return single && out<=Self.reach
+        }
+        /// V2's four points of any movement still pass. Two full round trips
+        /// are always longer than 3.5 times the reach they achieved.
+        var isTap:Bool {
+            path<=4 || (hypot(x,y)<=far/2 && path<=3.5*far && moving<=Self.movingSeconds)
+        }
+    }
+    private var jolt=Jolt()
+    /// `now` is optional and only spaces one step from the next. It is never
+    /// compared with a touch edge. Prefer the motion reading's own time, since
+    /// a late batch shares one arrival time. Without it only distance decides.
+    func acceptedTravel(dx:Int,dy:Int,at now:Double?=nil) {
         guard ignoreMovingTouches, pressedAt != nil else { return }
+        if allowTapRebound {
+            if !jolt.add(dx:Double(dx),dy:Double(dy),at:now) { cancel() }
+            return
+        }
         travel += hypot(Double(dx),Double(dy))
         if travel > 4 { cancel() }
     }
@@ -2228,13 +2284,14 @@ final class WandRecenterGesture {
         guard eligible else{cancel();return false}
         if down {
             guard pressedAt==nil else{return false}
-            travel=0
+            travel=0;jolt=Jolt()
             second=awaitingSecondPress(at:now)
             pressedAt=now;return false
         }
         guard let start=pressedAt else{return false}
         pressedAt=nil
         guard now>=start && (touchOnly ? now<=start+0.3+1e-9 : now-start<0.22) else{lastRelease=nil;tapAt=nil;second=false;return false}
+        if ignoreMovingTouches && allowTapRebound && !jolt.isTap {cancel();return false}
         tapAt=now
         if second {lastRelease=nil;second=false;return true}
         lastRelease=now;return false
@@ -2905,6 +2962,10 @@ final class WandSustainedScroll {
     // V7: Ethan wants an easier second flick, but only AFTER the page
     // actually slowed. Keep the old rule available without a timing change.
     private var easierSecondFlick:Bool {turnsAfterControl && relativeBrakeVersion != 6}
+    // Ethan only wants a new flick to turn if the scroll was already
+    // creeping. Use the brake's existing four lines/sec, before any pixel
+    // conversion. A third of a fast scroll can still be much too fast.
+    private var needsCrawl:Bool {easierSecondFlick && relativeBrakeVersion != 7}
     // Page speed the last accepted stroke set, before any braking.
     private var brakeStart=0.0
     private var counterstroke=Counterstroke()
@@ -2954,7 +3015,7 @@ final class WandSustainedScroll {
         // rise against recent hand motion even after slow fine adjustments,
         // independent of the starting speed or remaining page speed. — GPT-6.3 Astra
         // `pageShare` is what is left of the page's speed. V5 passes nil.
-        mutating func secondFlick(_ rate:Double,dt:Double,braking:Bool,pageShare:Double?,easier:Bool)->Bool {
+        mutating func secondFlick(_ rate:Double,dt:Double,braking:Bool,pageShare:Double?,easier:Bool,canTurn:Bool)->Bool {
             defer {last=rate}
             if braking {paid=true}
             let supported=min(rate,last)
@@ -2983,6 +3044,14 @@ final class WandSustainedScroll {
                     threshold=renewed ? max(8,1.5*valley,valley+5):Double.infinity
                     threshold=min(threshold,afterBraking(rate,dt:dt,share:pageShare))
                 } else {threshold=min(threshold,surgeThreshold(rate,dt:dt,pageShare:pageShare))}
+            }
+            if !canTurn {
+                // Keep the braking history, but spend neither a prior lull
+                // nor a surge that itself takes us down to a crawl. Both
+                // routes must earn fresh evidence at the slower speed.
+                renewed=false;low=0;controlled=false;settled=0;controlPace=0;easingFor=0
+                countPulse(false,rate:rate,dt:dt)
+                return false
             }
             let starting=rate>=threshold && pulseSeconds==0
             countPulse(rate>=threshold,rate:rate,dt:dt)
@@ -3164,7 +3233,9 @@ final class WandSustainedScroll {
             if (back && abs(x)<=(directionLocked ? rate:tuning.axisSnap*rate)) || hypot(x,y)<tuning.restSpeed || easing {
                 if needsSecondFlick {
                     let share:Double?=turnsAfterControl ? (brakeStart>0 ? abs(velocityY)/brakeStart:1):nil
-                    if counterstroke.secondFlick(back ? rate:0,dt:dt,braking:isBraking,pageShare:share,easier:easierSecondFlick) {moving=false}
+                    let canTurn = !needsCrawl || abs(velocityY) <= Self.creepSpeed
+                    if counterstroke.secondFlick(back ? rate:0,dt:dt,braking:isBraking,pageShare:share,
+                                                easier:easierSecondFlick,canTurn:canTurn) {moving=false}
                 } else {
                     let newPush=counterstroke.renewed
                     counterstroke.observe(back ? rate:0,dt:dt,reference:buildingReverse ? turnReference:referenceSpeed,braking:isBraking)

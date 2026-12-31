@@ -43,7 +43,7 @@ final class Harness {
  // The passive click test is off. Any attempt to show its feedback is a failure.
  struct Feedback {func showClickAim(_ text:String){preconditionFailure("Unexpected click feedback")}}
  let aimFeedback=Feedback()
- let touchRecenter=WandRecenterGesture()
+ let touchRecenter=WandRecenterGesture(),rawLastSample=0.0
  var nativeClicks=WandNativeClicks()
  // Passive experiment counting has no input effect in this inert harness.
  struct Experiment {func postedPointerEvent(){}}

@@ -125,7 +125,7 @@ Use the name your Puck advertises (the Espruino Web IDE’s device list shows it
 
 ## 5. Run it
 
-1. Open `build.noindex/Wand Receiver.app` once. Its window opens on **Settings**:
+1. Open `build.noindex/Wand Receiver.app` once. Its window opens on **Diagnostics**. Choose **Settings** for
    pointer sensitivity, click style, control version, filtering, rotation, review gestures and
    the Wand Guide. Changes save automatically through their existing private configuration
    owners and apply to the running receiver. Unavailable choices explain which profile or

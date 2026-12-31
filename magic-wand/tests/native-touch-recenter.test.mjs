@@ -107,6 +107,107 @@ for moving in [0,1,2,3] {
   precondition(pad.centers == (current && moving != 0 ? 1 : 2))
  }
 }
+// Latest: a small knock that springs roughly back is still a tap. Each case
+// lists accepted pointer steps for both contacts, spread over some seconds.
+typealias Steps=[(Int,Int)]
+func taps(_ first:Steps,_ second:Steps,over seconds:Double=0.04,rebound:Bool=true,timed:Bool=true)->Int {
+ let pad=Rig()
+ pad.pointerInputPolicy.requiresTouch=true
+ pad.touchRecenter.ignoreMovingTouches=true
+ pad.touchRecenter.allowTapRebound=rebound
+ pad.touch(false,0)
+ for (i,steps) in [first,second].enumerated() {
+  let start=1+0.4*Double(i)
+  pad.touch(true,start)
+  for (n,step) in steps.enumerated() {
+   let at=start+0.01+seconds*Double(n)/Double(max(1,steps.count-1))
+   pad.touchRecenter.acceptedTravel(dx:step.0,dy:step.1,at:timed ? at:nil)
+  }
+  pad.touch(false,start+0.28)
+ }
+ return pad.centers
+}
+let still:Steps=[(1,0)]
+let knocks:[Steps]=[
+ [(3,0),(-3,0)],
+ [(3,1),(-2,-2)],
+ [(5,0),(-6,1)],
+ [(1,0),(-1,0),(4,2),(-3,-1)]
+]
+for knock in knocks {
+ for timed in [false,true] {
+  precondition(taps(knock,still,timed:timed)==1 && taps(still,knock,timed:timed)==1 && taps(knock,knock,timed:timed)==1,"a knock on either contact \\(knock)")
+ }
+ precondition(taps(knock,knock,rebound:false)==0,"V2 keeps its own rule")
+}
+let strokes:[Steps]=[
+ [(6,0)],                              // one regrip stroke
+ [(5,0),(-1,0)],                       // a stroke that barely gives way
+ Array(repeating:(1,0),count:8),       // the same stroke in fine steps
+ [(12,0),(-12,0)],                     // a drag out and back
+ [(3,0),(-3,0),(3,0),(-3,0)],          // two short strokes
+ [(2,0),(-2,0),(2,0),(-2,0)],
+ [(3,0),(-6,0),(3,0)],                 // the same, across the landing
+ [(1,0),(-1,0),(1,0),(-1,0),(1,0),(-1,0)]
+]
+for stroke in strokes {
+ for timed in [false,true] {
+  precondition(taps(stroke,still,timed:timed)==0 && taps(still,stroke,timed:timed)==0 && taps(stroke,stroke,timed:timed)==0,"travel on either contact \\(stroke)")
+ }
+}
+// The same hand movement in whole points at every report rate.
+func trace(_ hz:Double,_ seconds:Double,_ at:(Double)->(Double,Double))->Steps {
+ var x=0,y=0,steps=Steps()
+ let count=Int(hz*seconds)
+ for n in 1...count {
+  let p=at(Double(n)/Double(count)),nx=Int(p.0.rounded()),ny=Int(p.1.rounded())
+  steps.append((nx-x,ny-y));x=nx;y=ny
+ }
+ return steps
+}
+func imperfect(_ u:Double)->(Double,Double) {
+ if u<0.4 {return (12.5*u,5*u)}
+ let back=(u-0.4)/0.6
+ return (5-4*back,2-2*back)
+}
+func contactAndLift(_ u:Double)->(Double,Double) {
+ if u<0.1 {return (40*u,0)}
+ return (u<0.9 ? 4 : 40*(1-u),0)
+}
+func outAndBack(_ points:Double)->(Double)->(Double,Double) {
+ return {u in (2*points*min(u,1-u),0)}
+}
+func twoStrokes(_ u:Double)->(Double,Double) {
+ let wave=sin(2*Double.pi*u)
+ return (3*abs(wave),0)
+}
+for hz in [104.0,167,208,416] {
+ func both(_ seconds:Double,_ at:(Double)->(Double,Double))->Int {
+  let steps=trace(hz,seconds,at)
+  let first=taps(steps,still,over:seconds),second=taps(still,steps,over:seconds)
+  precondition(first==second,"both contacts agree at \\(hz)")
+  return first
+ }
+ precondition(both(0.06,imperfect)==1,"imperfect return")
+ precondition(both(0.24,contactAndLift)==1,"knocked at contact, sprung back at the lift")
+ precondition(both(0.26,outAndBack(5))==0,"a slow small drag out and back")
+ precondition(both(0.12,outAndBack(20))==0,"a quick drag out and back")
+ precondition(both(0.12,twoStrokes)==0,"two short strokes")
+ precondition(both(0.05){u in (6*u,0)}==0,"a quick regrip")
+}
+do {
+ // A stroke never leaves a half-finished pair behind for the next tap.
+ let pad=Rig()
+ pad.pointerInputPolicy.requiresTouch=true
+ pad.touchRecenter.ignoreMovingTouches=true;pad.touchRecenter.allowTapRebound=true
+ pad.touch(false,0)
+ pad.touch(true,1);pad.touch(false,1.1)
+ pad.touch(true,1.2);pad.touchRecenter.acceptedTravel(dx:5,dy:0,at:1.22);pad.touch(false,1.3)
+ pad.touch(true,1.4);pad.touch(false,1.5)
+ precondition(pad.centers==0)
+ pad.touch(true,1.6);pad.touch(false,1.7)
+ precondition(pad.centers==1)
+}
 let r=Rig();r.pointerInputPolicy.requiresTouch=true
 r.touch(false,0);r.touch(true,1);r.touch(true,1.05);r.touch(false,1.1);r.touch(true,1.2);r.touch(false,1.3)
 precondition(r.centers==1 && !r.dwell.following,"double tap is discrete and ends with touch released")

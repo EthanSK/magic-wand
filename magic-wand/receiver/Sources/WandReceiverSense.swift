@@ -16,9 +16,7 @@ extension WandReceiver {
     // A switch must not carry a held control, drawing, recording or update
     // into another device's session. Check again on the input lane at commit.
     var canSwitchWand:Bool {
-        guard !selectionLocked,!buttonCheck.active,!deskCalibration.sampling,!recording.isRecording,
-              !hudSession,!hudButtonHeld,!screenshotActive,!screenshot.ownsPointer,handwriting == nil,
-              !heldScroll.active,!pointerRouter.mouseButtonHeld,!senseRoleRouter.hasHeldControls else{return false}
+        guard switchRestriction == nil else{return false}
         if senseTransport == nil {return true}
         guard ready,!restoring else{return false}
         // No mapped outputs can cross a transport change in diagnostics.
@@ -32,6 +30,24 @@ extension WandReceiver {
         // missed heartbeat, not seven seconds of every resting interval.
         return deskInputsAtRest && pointerInputPolicy.touched != true &&
             WandPicker.currentReport(senseLatestInput?.time,now:ProcessInfo.processInfo.systemUptime)
+    }
+
+    // The picker explains the same restrictions that protect the actual switch.
+    private var switchRestriction:String? {
+        if selectionLocked {return "Finish the update before changing Wands."}
+        if buttonCheck.active {
+            return buttonCheck.learning != nil ? "Button setup is open. Actions are paused." :
+                "Finish checking the buttons to switch Wands."
+        }
+        if deskCalibration.sampling {return "Wait for calibration to finish before switching Wands."}
+        if recording.isRecording {return "Finish recording to switch Wands."}
+        if hudSession || hudButtonHeld {return "Close the HUD to switch Wands."}
+        if screenshotActive || screenshot.ownsPointer {return "Finish the screenshot to switch Wands."}
+        if handwriting != nil {return "Finish drawing to switch Wands."}
+        if heldScroll.active || pointerRouter.mouseButtonHeld || senseRoleRouter.hasHeldControls {
+            return "Release the controls to switch Wands."
+        }
+        return nil
     }
 
     var wandPicker:WandPicker {
@@ -69,10 +85,9 @@ extension WandReceiver {
         }
         picker.options.sort{$0.name.localizedStandardCompare($1.name) == .orderedAscending}
         if link.fixedID != nil {picker.note="The Receiver is configured for one specific Wand."}
-        else if selectionLocked {picker.note="Finish the update before changing Wands."}
+        else if let reason=switchRestriction {picker.note=reason}
         else if link.switching {picker.note="Checking the selected Wand…"}
-        else if buttonCheck.active && buttonCheck.learning != nil {picker.note="Button setup is open. Actions are paused."}
-        else if flexibleWiring && senseRoleRouter.layout==nil {picker.note="Connected. Set up buttons to start."}
+        else if senseTransport != nil && flexibleWiring && senseRoleRouter.layout==nil {picker.note="Connected. Set up buttons to start."}
         else if waitingForRelease {picker.note="Release the buttons and touchpad to start."}
         else if link.switchFailed {picker.note="Couldn’t connect. Restored your previous selection."}
         else if link.unavailablePorts>0 {picker.note="Checking USB. A busy or unidentified Wand can’t be selected."}

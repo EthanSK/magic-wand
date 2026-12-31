@@ -12,7 +12,7 @@ test("a Wand’s badge and input ownership survive connection changes independen
   const picker=source("WandSettings").match(/struct WandPicker:[\s\S]*?\n}/)[0];
   const roster=source("WandSenseLink").match(/struct WandSenseRoster:[\s\S]*?\n}/)[0];
   const sense=source("WandReceiverSense");
-  const choices=sense.slice(sense.indexOf("    var wandPicker:"),sense.indexOf("    private func saveRoster("));
+  const choices=sense.slice(sense.indexOf("    private var switchRestriction:"),sense.indexOf("    private func saveRoster("));
   const fixture=readFileSync(new URL("./fixtures/wand-picker.swift",import.meta.url),"utf8");
   try {
     const path=join(dir,"main.swift");

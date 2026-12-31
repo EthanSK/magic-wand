@@ -127,6 +127,22 @@ final class WandControlTransport {
 
     private var persistentID = UUID().uuidString
     private var persistentSequence=0
+    // The Mouse owns the actual highlighted cell. Match its one-shot echo
+    // to a delivered aim report, without another packet on the input path.
+    // 64 covers 120 ms at the highest 416 Hz sensor rate.
+    private var sentMotion = Array(repeating: (id: "", sequence: 0, time: 0.0), count: 64)
+    private var throughHighlight = 0
+    var selectionLight = false {
+        didSet { if !selectionLight { throughHighlight = persistentSequence } }
+    }
+    func acceptHighlight(_ id:String, sequence:Int) -> Bool {
+        guard selectionLight, !suspended, hudApplicationBuild >= 560,
+              id == persistentID, sequence > throughHighlight, sequence <= persistentSequence else { return false }
+        let record = sentMotion[sequence % sentMotion.count]
+        guard record.id == id, record.sequence == sequence, (0...0.12).contains(monotonicNow() - record.time) else { return false }
+        throughHighlight = sequence
+        return true
+    }
     // Associate the reply with this physical release only. Old Mouse builds
     // send no reply and retain the original touch-to-aim behaviour.
     var resumesAfterAdjustment=false { didSet { if !resumesAfterAdjustment { resetAdjustment() } } }
@@ -150,6 +166,7 @@ final class WandControlTransport {
     var monotonicNow:()->TimeInterval = {ProcessInfo.processInfo.systemUptime}
     private func cleanup(_ packet:[String:Any])->Bool { ["dismiss","park"].contains(packet["phase"] as? String ?? "") }
     func discardPendingPersistent(keepingCleanup:Bool=false) {
+        throughHighlight = persistentSequence
         let before=outbox.count
         outbox=keepingCleanup ? outbox.filter{cleanup($0.packet)} : []
         droppedPackets+=before-outbox.count
@@ -180,6 +197,7 @@ final class WandControlTransport {
     func hudApplicationChanged(build: Int?) {
         let next = build ?? 0
         guard next != hudApplicationBuild else { return }
+        throughHighlight = persistentSequence
         hudApplicationBuild = next
         if next > 0 { sendAppearance() }
     }
@@ -249,7 +267,7 @@ final class WandControlTransport {
         // A dismiss ends the journey; no older refused selection may precede it.
         if phase == "dismiss" || phase == "appSpecific" {discardPendingPersistent()}
         if phase == "open" || phase == "appSpecific" { sendAppearance() }
-        if ["open","appSpecific","hover","navigate","press","activate","choose","dismiss","toggleReview"].contains(phase) {persistentID=UUID().uuidString;persistentSequence=0}
+        if ["open","appSpecific","hover","navigate","press","activate","choose","dismiss","toggleReview"].contains(phase) {persistentID=UUID().uuidString;persistentSequence=0;throughHighlight=0}
         if phase != "hover" && phase != "motion" && phase != "park" {
             resetAdjustment()
             if resumesAfterAdjustment && (phase=="choose" || phase=="activate") {
@@ -272,9 +290,14 @@ final class WandControlTransport {
         }
         if phase=="motion",let mouseX,mouseX.isFinite,abs(mouseX)<=7_200_000 {packet["mouseX"]=mouseX}
         if phase == "motion" {
-            if outbox.isEmpty, !send(packet,path:agenticPath,limit:512) {droppedPackets += 1}
+            guard outbox.isEmpty else { return }
+            if !send(packet,path:agenticPath,limit:512) { droppedPackets += 1 }
+            else if selectionLight && hudApplicationBuild >= 560 {
+                sentMotion[persistentSequence % sentMotion.count] = (persistentID, persistentSequence, monotonicNow())
+            }
             return
         }
+        if phase != "qualify" { throughHighlight = persistentSequence }
         guard outbox.count<64 else {discardPendingPersistent();droppedPackets+=1;return}
         outbox.append(Pending(packet:packet,queuedAt:monotonicNow()))
         flushOutbox()

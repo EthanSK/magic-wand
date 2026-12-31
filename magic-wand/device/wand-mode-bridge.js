@@ -185,7 +185,7 @@ delete global.wr;delete global.wc;delete global.wk;delete global.wv;
       if(!moveLatched&&digitalRead(MOVE_PIN)&&!hudOpen&&!scrollHeld&&!global.wandReviewTracking&&!global.wandShot)global.wandPowerDownGyro();
     },1000);
   });
-  // A minute of confirmed desk rest is timed by the existing Mac detector.
+  // The Mac detector owns the shared desk-rest deadline.
   // Preserve the logical modes, recording and calibration. The accelerometer
   // stays at 1.6 Hz so pickup can wake it; this is not a Bluetooth disconnect.
   global.setWandDeskSleeping=function(on){

@@ -12,12 +12,15 @@ final class Link {
     func radioEligible(_ id:String)->Bool {id==a || id==b}
     func choose(_ id:String)->Bool {calls.append(id);return true}
 }
-struct State {var active=false, learning:Bool?, layout:Bool?=true}
+struct State {var sampling=false,isRecording=false,ownsPointer=false,mouseButtonHeld=false,hasHeldControls=false;var active=false, learning:Bool?, layout:Bool?=true}
 final class Test {
     var senseLink:Link?=Link()
     var isSense=true,selectionLocked=false,canSwitchWand=true,flexibleWiring=false,waitingForRelease=false
     struct Pause {var paused=false}
     var actionPause=Pause(),ready=true,restoring=false
+    var senseTransport:Bool?=true,handwriting:Bool?
+    var hudSession=false,hudButtonHeld=false,screenshotActive=false
+    var deskCalibration=State(),recording=State(),screenshot=State(),heldScroll=State(),pointerRouter=State()
     var buttonCheck=State(),senseRoleRouter=State()
     func saveRoster(_ value:WandSenseRoster)->Bool {senseLink?.roster=value;return true}
     // Receiver methods
@@ -36,7 +39,25 @@ precondition(item("a").state=="Needs setup" && !item("a").label.contains("In use
 t.actionPause.paused=true
 precondition(item("a").state=="Paused")
 t.buttonCheck.active=true;t.buttonCheck.learning=true
-precondition(item("a").state=="Setting up")
+precondition(item("a").state=="Setting up" && t.wandPicker.note.contains("setup"))
+t.buttonCheck.learning=nil
+precondition(t.wandPicker.note.contains("checking"))
+t.buttonCheck.active=false
+t.recording.isRecording=true
+precondition(t.wandPicker.note.contains("recording"))
+t.recording.isRecording=false
+t.hudSession=true
+precondition(t.wandPicker.note.contains("HUD"))
+t.hudSession=false
+t.deskCalibration.sampling=true
+precondition(t.wandPicker.note.contains("calibration"))
+t.deskCalibration.sampling=false
+t.screenshot.ownsPointer=true
+precondition(t.wandPicker.note.contains("screenshot"))
+t.screenshot.ownsPointer=false
+t.senseTransport=nil
+precondition(!t.wandPicker.note.contains("Connected."))
+t.senseTransport=true
 t.actionPause.paused=false;t.waitingForRelease=false;t.flexibleWiring=false;t.buttonCheck=State()
 t.senseRoleRouter=State()
 precondition(!older.isEmpty && !newer.isEmpty && older != newer)

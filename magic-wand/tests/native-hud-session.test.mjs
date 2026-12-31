@@ -75,7 +75,7 @@ ${source.includes('var restFollow=WandRestFollowMemory()')?' var restFollow=Wand
  var buttonCheck=WandButtonCheck(),restoredButtonChecks=0
  func restoreAfterButtonCheck(){restoredButtonChecks+=1}
  var ready=true,restoring=false,scrollActive=false,acceptHUDContext=true
- let touchRecenter=WandRecenterGesture()
+ let touchRecenter=WandRecenterGesture(),rawLastSample=0.0
  var nativeClicks=WandNativeClicks()
  func commitPadPress(releasing:Bool,at:CGPoint)->Bool {fatalError("ordinary HUD movement cannot commit a deferred press")}
  var buttons=0,movementCount=0,pointerDisplays=[CGRect(x:0,y:0,width:1000,height:1000)]
@@ -416,7 +416,7 @@ submenu.context.onModeChange?("vsCode")
 precondition(submenu.appMode=="vsCode" && submenu.hudSession && submenu.hudActive)
 precondition(submenu.controls.phases.filter{$0=="navigate"}.count==navigationStarts,"app-specific submenu must retain one navigation owner")
 let asleep=Harness();asleep.hudSession=true;asleep.resumeHUDNavigation()
-for i in 0...60 {_=asleep.deskSleep.sample(parked:true,buttons:false,now:100+Double(i))}
+for i in 0...300 {_=asleep.deskSleep.sample(parked:true,buttons:false,now:100+Double(i))}
 asleep.hudLastUpdate=Date.distantPast;settle(1)
 precondition(asleep.hudSession && asleep.hudActive,"sleep stops NAV heartbeat without closing the HUD")
 asleep.deskSleep.reset();asleep.closeHUD(reason:"test done")
@@ -608,6 +608,20 @@ precondition(hud.hudSession && hud.entered==0 && !hud.restDetection.sawButtons)
 precondition(hud.controls.speechEvents==0 && hud.recording.isRecording)
 precondition(!hud.queued.contains{$0.contains("wandEnterDeepStandby")},"an explicit HUD blocks radio-off sleep")
 precondition(hud.deskSleep.sleeping && hud.queued.contains{ $0.contains("setWandDeskSleeping(true)") },"desk sleep preserves HUD and recording")
+hud.recording.isRecording=false
+hud.handleIMU("0,0,8192,0,0,0,0")
+precondition(hud.hudSession && hud.standbyResume==nil,"HUD alone keeps connection")
+h.recording.isRecording=false
+h.selectedReviewMode="files"
+h.handleIMU("0,0,8192,0,0,0,0")
+precondition(h.standbyResume==nil && h.selectedReviewMode=="files")
+h.selectedReviewMode=nil
+h.powerPolicyReady=false
+h.handleIMU("0,0,8192,0,0,0,0")
+precondition(h.standbyResume==nil,"no deep sleep command on unsupported board")
+h.powerPolicyReady=true
+for _ in 0..<3 {h.handleIMU("0,0,8192,0,0,0,0")}
+precondition(h.queued.filter{$0.contains("wandEnterDeepStandby")}.count==1,"one request when protection ends")
 print("PASS: table rest cannot stop recording or dismiss open HUD")
 `;
  const dir=mkdtempSync(join(tmpdir(),'wand-rest-'));
@@ -761,6 +775,43 @@ for build in [558,559,560,558] {
         transport.persistent("motion",x:15,y:-1.5)
         precondition(packets.last!["gestureRun"] == nil && packets.last!["gestureSent"] == nil)
     }
+}
+
+// A selection is an echo of a real motion, never a menu heartbeat.
+// Stale, out-of-order and duplicate messages may never replay a flash.
+var instant = 1000.0
+transport.monotonicNow = { instant }
+transport.hudApplicationChanged(build:560)
+transport.selectionLight = true
+for phase in ["navigate","hover"] {
+    transport.persistent(phase)
+    let id = packets.last!["id"] as! String
+    transport.persistent("motion",x:1)
+    transport.persistent("motion",x:5)
+    precondition(!transport.acceptHighlight(id, sequence:1))
+    precondition(!transport.acceptHighlight("stale", sequence:3))
+    precondition(transport.acceptHighlight(id, sequence:3))
+    precondition(!transport.acceptHighlight(id, sequence:2))
+    precondition(!transport.acceptHighlight(id, sequence:3))
+    transport.persistent("motion",x:6)
+    instant += 0.125
+    precondition(!transport.acceptHighlight(id, sequence:4))
+    transport.persistent("motion",x:8)
+    transport.persistent("park")
+    precondition(!transport.acceptHighlight(id, sequence:5))
+}
+for stop in ["dismiss","choose","activate","park","open","off","suspend","replace","build"] {
+    transport.persistent("hover")
+    let id = packets.last!["id"] as! String
+    transport.persistent("motion", x:22)
+    switch stop {
+    case "off": transport.selectionLight = false; transport.selectionLight = true
+    case "suspend": transport.suspended = true; transport.suspended = false
+    case "replace": transport.discardPendingPersistent()
+    case "build": transport.hudApplicationChanged(build:559);transport.hudApplicationChanged(build:560)
+    default: transport.persistent(stop)
+    }
+    precondition(!transport.acceptHighlight(id, sequence:2))
 }
 
 `;

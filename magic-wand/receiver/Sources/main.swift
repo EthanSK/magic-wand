@@ -501,6 +501,12 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
                   self.debugControlFlags[.appGestures] == true else { return nil }
             return self.senseRoleRouter.gestureRun
         }
+        context.onHighlight = { [weak self] id, sequence in
+            guard let self, self.ready, !self.restoring, !self.actionPause.paused, !self.screenshotActive,
+                  !self.screenshot.ownsPointer, self.handwriting == nil,
+                  self.controls.acceptHighlight(id, sequence: sequence) else { return }
+            self.senseVirtual?.hudLight("selection")
+        }
         controls.onHUDLight = { [weak self] phase in self?.senseVirtual?.hudLight(phase) }
         controls.onHUDAction = { (WandPointerEffects.sink as? WandPointerTrail)?.hudAction() }
         // Only an actual foreground change triggers the puff. Don't poll
@@ -656,6 +662,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
     func refreshPointerTrials(_ saved: [String:Any]? = nil) {
         let saved=saved ?? options.read()
         trailMix = WandTrailMix(rawValue: saved[WandSetting.trailMix.rawValue] as? Int ?? WandTrailMix().rawValue)
+        trailMix.configureLooks(from: saved, settings: settings)
         if let length=saved[WandSetting.trailLength.rawValue] as? Int, WandTrailMix.lengthRange.contains(length) {
             trailMix.length=length
         }
@@ -702,7 +709,9 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         pointerInputPolicy.hasVerticalInversion=debugControlFlags[.verticalInversion] == true
         hasTouchRecenter=debugControlFlags[.touchRecenter] == true
         hasBetterDoubleTap=debugControlFlags[.betterDoubleTap] == true
-        touchRecenter.ignoreMovingTouches = hasBetterDoubleTap && settings.sessionNumber(.touchTapVersion,otherwise:0) != 1
+        let taps = settings.sessionNumber(.touchTapVersion,otherwise:0)
+        touchRecenter.ignoreMovingTouches = hasBetterDoubleTap && taps != 1
+        touchRecenter.allowTapRebound = hasBetterDoubleTap && taps == 0
         // Read only from this Receiver session. Always write zero on
         // reset as well as startup, even for a switch that is currently off.
         // Switching a flag never chooses a historical implementation.
@@ -727,6 +736,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         heldScroll.finePageVersion=settings.sessionNumber(.finePageVersion,otherwise:0)
         shortcutVersion=settings.sessionNumber(.shortcutVersion,otherwise:0)
         activityVersion=settings.sessionNumber(.activityVersion,otherwise:0)
+        controls.selectionLight = activityVersion == 0 && debugControlFlags[.activityPulses] == true
         touchLightVersion=settings.sessionNumber(.touchLightVersion,otherwise:0)
         circleOverlay.rainbowVersion=settings.sessionNumber(.rainbowVersion,otherwise:0)
         if previousDwell != dwell.autoClickVersion {scheduleDwell()}
@@ -1051,7 +1061,8 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
                                 animations: animationsEnabled,
                                 backgrounds: isSense && debugControlFlags[.hudBackgrounds] == true,
                                 calmScenes: isSense && debugControlFlags[.calmHUDScenes] == true,
-                                natureTrail: enabled && trailMix.hud > 0 && debugControlFlags[.natureTrail] == true && (preview == 0 || preview >= 10))
+                                natureTrail: debugControlFlags[.natureTrail] == true &&
+                                    (preview == 0 ? isSense && animationsEnabled : enabled && trailMix.hud > 0 && preview >= 10))
         let selected: WandPointerTrail? = shows ? (preview == 1 ? singleTrail : preview == 2 ? travellingTrail : preview == 3 ? anchoredTrail : preview == 4 ? figureTrail : preview == 5 ? lapTrail : preview == 6 ? trail : preview == 7 ? elementTrail : preview == 8 ? selectionTrail : preview == 9 ? previousStoryTrail : storyTrail) : nil
         if WandPointerEffects.sink !== selected {
             WandPointerEffects.sink?.reset()
@@ -1065,6 +1076,13 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
             DispatchQueue.main.async { selected.setBedtimeIntensity(level) }
         }
         refreshTrailPresence()
+    }
+
+    // “Set for this mode” follows the real controls, even during an
+    // Agent Flow appearance preview or while the trail is hidden.
+    var liveTrailMode: (hud: Bool, recording: Bool) {
+        ((!desktopFire || trailAllowed) && (hudSession || context.isActive),
+         recordingFire.enabled ? recordingFire.capturing : recording.isRecording)
     }
 
     private func refreshTrailPresence() {
@@ -1095,7 +1113,10 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         mix.openSky = mix.roaming && film == 0
         if preview == 0 || preview >= 10 {
             mix.cinematicSpells = debugControlFlags[.cinematicSpells] == true
-            mix.natureTrail = debugControlFlags[.natureTrail] == true
+            // Ethan likes the Realivy trail even with the HUD border off.
+            // Only earlier versions tie the moving leaves to the frame.
+            mix.customLooks = preview == 0
+            mix.natureTrail = mix.customLooks || debugControlFlags[.natureTrail] == true
             mix.trailTransitions = debugControlFlags[.trailTransitions] == true
         }
         // With the switch on, the fire follows Agent Flow's microphone, so a paused
@@ -1105,8 +1126,9 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         let touching = (desktop || mix.touchFlame) ? allowed && pointerInputPolicy.isTouching(at:ProcessInfo.processInfo.systemUptime)
                                : pointerInputPolicy.touched == true
         let look = desktop && debugControlFlags[.recordingPreview] == true ? recordingFire.appearance : nil
-        let lit = look.map { $0 == .fire } ?? (recordingFire.enabled ? recordingFire.capturing : recording.isRecording)
-        let leaves = look.map { $0 == .nature } ?? ((!desktop || allowed) && (hudSession || context.isActive))
+        let real = liveTrailMode
+        let lit = look.map { $0 == .fire } ?? real.recording
+        let leaves = look.map { $0 == .nature } ?? real.hud
         active.configure(allowed:allowed, recording:lit,
                         touching:touching, mix:mix, liftedUntil:until,
                         hud:leaves, showStats:debugControlFlags[.spellStats] == true, desktop:desktop, previewing:look != nil)
@@ -3336,7 +3358,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
             dx=travel.dx;dy=travel.dy
         }
         // After ordinary aim and jolt checks, before coalescing or clipping.
-        touchRecenter.acceptedTravel(dx:dx,dy:dy)
+        touchRecenter.acceptedTravel(dx:dx,dy:dy,at:rawLastSample)
         let delivery=catchUpPointerMove(dx:dx,dy:dy,from:point)
         if delivery.handled {return delivery.point}
         let point=delivery.point

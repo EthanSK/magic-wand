@@ -1,33 +1,12 @@
 import Foundation
 import CoreGraphics
 
-/// Ethan's “little test trail thing”. The header and native sampler use the
+/// Ethan's “little test trail thing”. The live brush and native sampler use the
 /// same catalogue. Nothing in here reads a real pointer or sets a preference.
 /// Feed a point in the preview's coordinate space each frame, nil on exit.
 /// Give every visible preview its own sampler; reset on hide or discontinuity.
 struct WandTrailLab {
-    private enum Look: String, CaseIterable {
-        case mica
-        case sounding
-        case crease
-        case taut
-        case lattice
-        case caustic
-        case clockwork
-        case shoal
-        var name: String {
-            switch self {
-            case .mica: return "Mica"
-            case .sounding: return "Sounding Lines"
-            case .crease: return "Crease"
-            case .taut: return "Taut"
-            case .lattice: return "Crystal Lattice"
-            case .caustic: return "Prism Caustic"
-            case .clockwork: return "Clockwork"
-            case .shoal: return "Shoal"
-            }
-        }
-    }
+    private typealias Look = WandTrailMix.LabLook
     static let catalog = Look.allCases.map { ["id": $0.rawValue, "name": $0.name] }
 
     private struct Knot {
@@ -91,8 +70,8 @@ struct WandTrailLab {
     /// frame or one already carrying the native brush, before presenting it.
     @discardableResult
     mutating func draw(id: String, point: CGPoint?, at time: Double,
-                       in frame: inout WandLightStreams.Frame) -> Bool {
-        guard let choice = Look(rawValue: id), time.isFinite else { reset(); return false }
+                       in frame: inout WandLightStreams.Frame, gain: CGFloat = 1) -> Bool {
+        guard let choice = Look(rawValue: id), time.isFinite, gain.isFinite, gain > 0 else { reset(); return false }
         if choice != look || time < stamp || time - stamp > 0.25 {
             reset()
             origin = time
@@ -109,7 +88,7 @@ struct WandTrailLab {
         for k in knots {
             let age = max(0, min(1, CGFloat((time - k.born) / 0.70)))
             let clearance = last.map { hypot($0.x - k.p.x, $0.y - k.p.y) } ?? 30
-            let alpha = (1 - age) * min(1, max(0, (clearance - 9) / 12))
+            let alpha = min(1.4, gain) * (1 - age) * min(1, max(0, (clearance - 9) / 12))
             samples.append(.init(p:k.p, dx:k.dx, dy:k.dy, age:age, speed:k.speed,
                                  turn:k.turn, alpha:alpha, id:k.id))
         }
@@ -128,6 +107,12 @@ struct WandTrailLab {
         case .caustic: Self.caustic(samples, t, &frame)
         case .clockwork: Self.clockwork(samples, t, &frame)
         case .shoal: Self.shoal(samples, t, &frame)
+        case .viaduct: Self.viaduct(samples, t, &frame)
+        case .binary: Self.binary(samples, t, &frame)
+        case .quicksilver: Self.quicksilver(samples, t, &frame)
+        case .eddy: Self.eddy(samples, t, &frame)
+        case .anemone: Self.anemone(samples, t, &frame)
+        case .bubble: Self.bubble(samples, t, &frame)
         }
         return true
     }
@@ -462,6 +447,424 @@ private extension WandTrailLab {
             // Their sides catch the light as they bolt.
             if fright > 0.25 && s.id % 2 == 0 {
                 line(fish(-2.5, 0), fish(4, 0), 0.9 * z * fright, 0, frame, core: true)
+            }
+        }
+    }
+}
+
+private extension WandTrailLab {
+    // Each span rises from a straight deck, then folds flat as the light fades.
+    // Bank the arch to the outside of a turn. Distance along the real stroke
+    // fixes the piers in place even when the oldest knot expires.
+    private static func viaduct(_ samples: [Sample], _ time: CGFloat, _ frame: inout WandLightStreams.Frame) {
+        guard let tip = samples.last?.p else { return }
+        var prior: (deck: CGPoint, arch: CGPoint, alpha: CGFloat)?
+        var bend: CGFloat = 0
+        for s in samples {
+            bend = min(1, max(-1, bend * 0.77 + s.turn))
+            let room = hypot(s.p.x - tip.x, s.p.y - tip.y) - 19
+            guard room > 1, s.alpha > 0.05 else { prior = nil; continue }
+            let lane = s.id % 8
+            let u = CGFloat(lane) / 8
+            let spring = 1 - exp(-12 * s.age) * cos(15 * s.age)
+            let height = (6 + 11 * s.speed) * spring * 4 * u * (1 - u)
+            let reach = min(room, height * s.alpha * (1 + 0.35 * abs(bend)))
+            let side: CGFloat = (s.id / 8).isMultiple(of: 2) ? 1 : -1
+            let arch = s.at(0, reach * (side - 0.40 * bend) / 1.4)
+            if let a = prior {
+                let light = min(a.alpha, s.alpha)
+                line(a.deck, s.p, 0.87 * light, 2, frame)
+                line(a.arch, arch, 1.18 * light, 6, frame, core: true)
+            }
+            if lane == 0 {
+                dot(s.p, 1.95 * s.alpha, 5, frame)
+            } else if lane.isMultiple(of: 2) {
+                line(s.p, arch, 0.54 * s.alpha, 0, frame)
+            }
+            prior = (s.p, arch, s.alpha)
+        }
+    }
+
+    // Small pairs of suns orbit their common centre. Foreshortening makes
+    // one pass in front of the other. The outside sun trails a longer arc
+    // when a corner flings the pair away from the path.
+    private static func binary(_ samples: [Sample], _ time: CGFloat, _ frame: inout WandLightStreams.Frame) {
+        guard let tip = samples.last?.p else { return }
+        var bend: CGFloat = 0
+        for s in samples {
+            bend = min(1, max(-1, bend * 0.71 + s.turn))
+            let room = hypot(s.p.x - tip.x, s.p.y - tip.y) - 17
+            guard room > 2, s.alpha > 0.05 else { continue }
+            let seed = CGFloat(s.id) * 2.39996
+            if !s.id.isMultiple(of: 5) {
+                let offset = sin(seed) * (2 + 12 * s.speed) * s.age
+                dot(s.at(0, min(room, max(-room, offset))), s.alpha * (0.8 + 0.35 * cos(seed + time * 6)), 1, frame)
+                continue
+            }
+            let phase = seed + s.age * (5 + 4 * s.speed)
+            let scale = min(room / 1.55, (5 + 9 * s.speed) * s.alpha)
+            let kick = -0.55 * bend * (1 - exp(-8 * s.age))
+            let tilt = 0.42 + 0.22 * cos(seed)
+            for side: CGFloat in [-1, 1] {
+                let band = side > 0 ? 6 : 0
+                let angle = phase + (side > 0 ? 0 : CGFloat.pi)
+                let radius = scale * (0.17 + 0.066 * sin(angle))
+                func position(_ a: CGFloat) -> CGPoint {
+                    s.at(scale * tilt * sin(a), scale * (kick + cos(a)))
+                }
+                let star = position(angle)
+                let arc = 1.15 + 0.9 * s.speed + 0.65 * kick * cos(angle)
+                var start = star
+                for j in 1...5 {
+                    let end = position(angle - arc * CGFloat(j) / 5)
+                    line(start, end, radius * CGFloat(6 - j) * 0.078, band, frame, core: j == 1)
+                    start = end
+                }
+                dot(star, radius, band, frame)
+                if radius > 1.35 {
+                    let ray = 1.85 * radius
+                    line(CGPoint(x: star.x, y: star.y - ray), CGPoint(x: star.x, y: star.y + ray),
+                         0.31 * radius, band, frame, core: true)
+                }
+            }
+        }
+    }
+
+    // Quicksilver beads skip twice against the stroke. Each impact flattens
+    // the droplet and spreads a little contact shadow. At bends the heavier
+    // drops keep more forward momentum. Both bounces share the same gravity.
+    private static func quicksilver(_ samples: [Sample], _ time: CGFloat, _ frame: inout WandLightStreams.Frame) {
+        guard let tip = samples.last?.p else { return }
+        var bend: CGFloat = 0
+        for s in samples {
+            bend = min(1, max(-1, bend * 0.60 + s.turn))
+            guard s.alpha > 0.05, s.id.isMultiple(of: 2) else { continue }
+            let seed = CGFloat(s.id) * 2.39996
+            let weight = 0.75 + 0.25 * cos(seed)
+            let launch = s.speed * weight + 0.42 * abs(bend)
+            let period = 0.33 + 0.16 * launch
+            let flight = s.age / period
+            let bounce: CGFloat = flight < 1 ? 1 : 0.52
+            let u = min(1, flight < 1 ? flight : (flight - 1) / bounce)
+            let side: CGFloat = abs(bend) > 0.24 ? (bend < 0 ? 1 : -1) : (sin(seed) < 0 ? 1 : -1)
+            let h = 280 * period * period * bounce * bounce * u * (1 - u)
+            let drift = (7 + 14 * launch) * s.age
+            let centre = s.at(drift, side * h)
+            let room = hypot(centre.x - tip.x, centre.y - tip.y) - 16
+            let r = min(room / 2, (2.0 + 2.5 * weight) * s.alpha)
+            guard r > 0.18 else { continue }
+            let squash = 1 + 0.58 * max(0, 1 - h / 3)
+            let x = squash * r, y = r / squash
+            let transform = CGAffineTransform(a: s.dx, b: s.dy, c: -s.dy, d: s.dx,
+                                              tx: centre.x, ty: centre.y)
+            let tube = frame.tube(1)
+            let bead = CGRect(x: -x, y: -y, width: x * 2, height: y * 2)
+            tube.edge.addEllipse(in: bead.insetBy(dx: -0.38 * r, dy: -0.38 * r), transform: transform)
+            tube.body.addEllipse(in: bead, transform: transform)
+            tube.core.addEllipse(in: CGRect(x: -x * 0.6, y: -y * 0.72, width: x * 0.93, height: y * 0.55),
+                                 transform: transform)
+            let contact = s.at(drift, 0)
+            if hypot(contact.x - tip.x, contact.y - tip.y) > 22 {
+                line(s.at(drift - x, 0), s.at(drift + x, 0), 0.58 * squash * s.alpha, 2, frame)
+            }
+        }
+    }
+}
+
+// Eddies, Anemone and Bubble Wand. — Claude Fable 5.2
+private extension WandTrailLab {
+    /// One tapered stroke through several points, each with its own radius. It is a single
+    /// outline per layer, wound like `line`, so a curl has no steps along it.
+    private static func strand(_ pts: [(p: CGPoint, r: CGFloat)], _ band: Int,
+                               _ frame: WandLightStreams.Frame, core: Bool = false) {
+        let n: Int = pts.count
+        guard n > 1 else { return }
+        func rim(_ i: Int, _ m: CGFloat) -> CGPoint {
+            let a: CGPoint = pts[max(0, i - 1)].p, b: CGPoint = pts[min(n - 1, i + 1)].p
+            let x: CGFloat = b.x - a.x, y: CGFloat = b.y - a.y
+            let w: CGFloat = pts[i].r * m / max(0.001, hypot(x, y))
+            return CGPoint(x: pts[i].p.x + y * w, y: pts[i].p.y - x * w)
+        }
+        func skin(_ path: CGMutablePath, _ m: CGFloat) {
+            path.move(to: rim(0, m))
+            for i in 1..<n { path.addLine(to: rim(i, m)) }
+            for i in stride(from: n - 1, through: 0, by: -1) { path.addLine(to: rim(i, -m)) }
+            path.closeSubpath()
+        }
+        let tube = frame.tube(band)
+        skin(tube.edge, 2.5); skin(tube.body, 1)
+        if core { skin(tube.core, 0.38) }
+    }
+
+    /// The stroke itself as unbroken strands. It starts again at a gap and bridges a sharp
+    /// corner with a plain `line`, so no outline ever folds back over itself.
+    private static func spine(_ samples: [Sample], _ band: Int, _ frame: WandLightStreams.Frame,
+                              _ shape: (Sample) -> (p: CGPoint, r: CGFloat)) {
+        var run = [(p: CGPoint, r: CGFloat)]()
+        run.reserveCapacity(samples.count)
+        for s in samples {
+            guard s.alpha >= 0.05 else {
+                strand(run, band, frame)
+                run.removeAll(keepingCapacity: true)
+                continue
+            }
+            let joint: (p: CGPoint, r: CGFloat) = shape(s)
+            if abs(s.turn) >= 0.5, let before = run.last {
+                strand(run, band, frame)
+                run.removeAll(keepingCapacity: true)
+                line(before.p, joint.p, before.r, band, frame)
+            }
+            run.append(joint)
+        }
+        strand(run, band, frame)
+    }
+
+    /// Eddies. The stroke is a wake that cannot stay straight. A little way behind the pointer
+    /// it starts to snake, and rolls up into curls on alternate sides that wind tighter as they
+    /// age. Speed sheds wider ones. A corner throws one large curl off its outside. After a stop
+    /// the newest clear water turns as a whirlpool and spins down. — Claude Fable 5.2
+    private static func eddy(_ samples: [Sample], _ time: CGFloat, _ frame: inout WandLightStreams.Frame) {
+        guard let tip: CGPoint = samples.last?.p, samples.count >= 2 else { return }
+        let sixth: CGFloat = CGFloat.pi / 3
+        // The wake leans towards each curl in turn: six knots to one wavelength.
+        let sway: (Sample) -> CGFloat = { s in
+            let grown: CGFloat = 1 - exp(-5 * s.age)
+            return cos(CGFloat(s.id % 6) * sixth) * (1.2 + 2.6 * s.speed) * grown
+        }
+        spine(samples, 1, frame) { s in (s.at(0, sway(s)), (0.55 + 0.75 * s.speed) * s.alpha) }
+        var arm = [(p: CGPoint, r: CGFloat)]()
+        arm.reserveCapacity(16)
+        var glows: Int = 0
+        for (i, s) in samples.enumerated() where s.id % 3 == 0 && s.alpha >= 0.05 {
+            // Each curl answers for the corner on either side of it.
+            var hit: Sample = s
+            if i > 0, abs(samples[i - 1].turn) > abs(hit.turn) { hit = samples[i - 1] }
+            if i + 1 < samples.count, abs(samples[i + 1].turn) > abs(hit.turn) { hit = samples[i + 1] }
+            let thrown: CGFloat = min(1, max(0, (abs(hit.turn) - 0.18) / 0.5))
+            let lane: CGFloat = ((s.id / 3) & 1) == 0 ? 1 : -1
+            let side: CGFloat = thrown > 0.15 ? (hit.turn > 0 ? -1 : 1) : lane
+            let grown: CGFloat = 1 - exp(-5 * s.age)
+            let shed: CGFloat = 4 + 6 * s.speed + 9 * thrown
+            let wide: CGFloat = shed * (0.35 + 0.65 * grown) * (1 + 0.3 * s.age)
+            // A curl never opens into the space the pointer is using.
+            let room: CGFloat = (hypot(s.p.x - tip.x, s.p.y - tip.y) - 9) * 0.5
+            let reach: CGFloat = min(20, min(wide, room))
+            guard reach > 1.2 else { continue }
+            let wind: CGFloat = CGFloat.pi * (0.8 + 1.9 * grown + 0.4 * s.speed)
+            let steps: Int = min(14, max(5, Int(wind / 0.55)))
+            let root: CGFloat = sway(s), stretch: CGFloat = 1 + 0.45 * s.speed
+            let thick: CGFloat = (1.1 + 0.6 * thrown) * s.alpha
+            arm.removeAll(keepingCapacity: true)
+            for k in 0...steps {
+                let u: CGFloat = CGFloat(k) / CGFloat(steps)
+                // It leaves the wake heading forwards, as the water nearest the pointer does.
+                let angle: CGFloat = side * (wind * u - CGFloat.pi / 2)
+                let out: CGFloat = reach * (1 - 0.84 * u)
+                let along: CGFloat = cos(angle) * out * stretch
+                let across: CGFloat = root + side * reach + sin(angle) * out
+                arm.append((s.at(along, across), thick * (1 - 0.72 * u)))
+            }
+            let band: Int = side > 0 ? 0 : 3
+            strand(arm, band, frame, core: thrown > 0.4)
+            if let eye = arm.last { dot(eye.p, (0.55 + 0.5 * thrown) * s.alpha * grown, band, frame) }
+            if thrown > 0.5 && glows < 2 && frame.glows.count < 3 {
+                frame.glows.append((s.at(0, root + side * reach), reach * 1.5, 0.4 * s.alpha * thrown, band))
+                glows += 1
+            }
+        }
+        // Only a real stop: 0.2 of a lifetime with no new knot. Slow aiming never reaches it.
+        let rest: CGFloat = samples.last?.age ?? 0
+        let open: CGFloat = min(1, (rest - 0.2) * 5)
+        guard open > 0, let h: Sample = samples.last(where: { $0.alpha >= 0.05 && $0.alpha >= 0.75 * (1 - $0.age) }) else { return }
+        let size: CGFloat = 9.5 * open, spin: CGFloat = 11 * sqrt(rest - 0.2)
+        for half in 0..<2 {
+            arm.removeAll(keepingCapacity: true)
+            for k in 0...6 {
+                let u: CGFloat = CGFloat(k) / 6
+                let angle: CGFloat = spin + CGFloat(half) * CGFloat.pi - 3.4 * u
+                arm.append((h.at(cos(angle) * size * u, sin(angle) * size * u), 1.3 * h.alpha * open * (1 - 0.75 * u)))
+            }
+            strand(arm, half == 0 ? 0 : 3, frame, core: true)
+        }
+        if frame.glows.count < 3 { frame.glows.append((h.p, 15 * open, 0.42 * h.alpha * open, 0)) }
+    }
+}
+
+private extension WandTrailLab {
+    /// Anemone. Soft arms grow from the stroke a moment after the pointer has passed, and a
+    /// slow pulse of light runs out along their tips. They are shy while it moves: speed combs
+    /// them flat along the wake, and they stand up again as the water settles. A corner opens a
+    /// gold-tipped fan on its outside. When the pointer rests, the nearest arms cup towards it
+    /// and stop a fingertip short. — Claude Fable 5.2
+    private static func anemone(_ samples: [Sample], _ time: CGFloat, _ frame: inout WandLightStreams.Frame) {
+        guard let tip: CGPoint = samples.last?.p else { return }
+        let rest: CGFloat = samples.last?.age ?? 0
+        // The same dead zone as Taut, so slow aiming never makes them twitch.
+        let calm: CGFloat = min(1, max(0, (rest - 0.14) * 3.5))
+        spine(samples, 2, frame) { s in (s.p, (0.7 + 0.5 * s.speed) * s.alpha) }
+        var arm = [(p: CGPoint, r: CGFloat)]()
+        arm.reserveCapacity(5)
+        var fans: Int = 0
+        for s in samples where s.alpha >= 0.05 {
+            let away: CGFloat = hypot(tip.x - s.p.x, tip.y - s.p.y)
+            let room: CGFloat = away - 13
+            guard room > 2 else { continue }
+            let n: CGFloat = CGFloat(s.id)
+            let vary: CGFloat = 0.618034 * n - floor(0.618034 * n)
+            let bend: CGFloat = abs(s.turn)
+            let fan: Bool = bend >= 0.3 && fans < 8
+            if fan { fans += 1 }
+            // Where the pointer is, in this knot's own along and across.
+            let ox: CGFloat = (tip.x - s.p.x) / away, oy: CGFloat = (tip.y - s.p.y) / away
+            let toAlong: CGFloat = ox * s.dx + oy * s.dy, toAcross: CGFloat = oy * s.dx - ox * s.dy
+            let lean: CGFloat = 0.8 * calm * min(1, max(0, (96 - away) / 60))
+            let sprout: CGFloat = (1 - exp(-7 * s.age)) * min(1, 1.8 * s.alpha)
+            let comb: CGFloat = (0.2 + s.speed) * (1 - 0.45 * s.age) * (1 - calm)
+            let swing: CGFloat = 0.42 - 0.26 * s.speed
+            // The crest runs away from the pointer, down the wake.
+            let phase: CGFloat = 3.4 * time + 0.55 * n
+            let pulse: CGFloat = max(0, sin(phase))
+            for j in 0..<(fan ? 3 : 1) {
+                let own: CGFloat = (s.id & 1) == 0 ? 1 : -1, outside: CGFloat = s.turn > 0 ? -1 : 1
+                let wing: CGFloat = j == 0 ? own : outside
+                let splay: CGFloat = j == 0 ? 0 : (j == 1 ? -0.55 : 0.55)
+                let natural: CGFloat = j == 0 ? (8 + 8 * s.speed) * (0.75 + 0.4 * vary) : 14 + 7 * bend
+                let length: CGFloat = min(natural * sprout, room)
+                guard length > 2 else { continue }
+                let girth: CGFloat = (j == 0 ? 1.15 + 0.4 * vary : 1.5) * s.alpha
+                arm.removeAll(keepingCapacity: true)
+                arm.append((s.p, girth))
+                var x: CGFloat = 0, y: CGFloat = 0
+                for k in 1...4 {
+                    let u: CGFloat = CGFloat(k) / 4
+                    // Tilt is measured back from square to the stroke. It grows towards the tip.
+                    let wave: CGFloat = swing * u * sin(phase - 1.3 * u)
+                    let tilt: CGFloat = comb * (0.55 + 0.45 * u) + splay + wave
+                    var ax: CGFloat = -sin(tilt), ay: CGFloat = wing * cos(tilt)
+                    ax += (toAlong - ax) * lean * u
+                    ay += (toAcross - ay) * lean * u
+                    x += ax * length / 4
+                    y += ay * length / 4
+                    arm.append((s.at(x, y), girth * (1 - 0.74 * u)))
+                }
+                let band: Int = j > 0 || vary <= 0.62 ? 2 : 1
+                strand(arm, band, frame, core: j > 0)
+                if let end = arm.last {
+                    let bead: CGFloat = j > 0 ? 1.1 : 0.5 + 0.7 * pulse
+                    dot(end.p, bead * s.alpha, j > 0 ? 6 : 0, frame)
+                }
+            }
+            if fan && frame.glows.count < 2 { frame.glows.append((s.p, 15 * s.alpha, 0.35 * s.alpha, 2)) }
+        }
+    }
+}
+
+private extension WandTrailLab {
+    /// Part of an elliptical hoop as one outline, wound like `face`. The hole is real geometry,
+    /// so it never depends on a fill rule.
+    private static func hoop(_ c: CGPoint, _ rx: CGFloat, _ ry: CGFloat, _ width: CGFloat, _ from: CGFloat,
+                             _ sweep: CGFloat, _ steps: Int, _ path: CGMutablePath) {
+        guard steps > 0, rx > width, ry > width else { return }
+        for k in 0...steps {
+            let a: CGFloat = from + sweep * CGFloat(k) / CGFloat(steps)
+            let p = CGPoint(x: c.x + cos(a) * rx, y: c.y + sin(a) * ry)
+            if k == 0 { path.move(to: p) } else { path.addLine(to: p) }
+        }
+        for k in stride(from: steps, through: 0, by: -1) {
+            let a: CGFloat = from + sweep * CGFloat(k) / CGFloat(steps)
+            path.addLine(to: CGPoint(x: c.x + cos(a) * (rx - width), y: c.y + sin(a) * (ry - width)))
+        }
+        path.closeSubpath()
+    }
+
+    /// One soap bubble: a thin film in three colours that chase each other round the rim, and
+    /// the window's reflection, which stays upper left however the film turns.
+    private static func soap(_ c: CGPoint, _ rx: CGFloat, _ ry: CGFloat, _ film: CGFloat,
+                             _ spin: CGFloat, _ frame: WandLightStreams.Frame) {
+        let third: CGFloat = 2 * CGFloat.pi / 3
+        let steps: Int = rx > 7 ? 6 : 4
+        for j in 0..<3 {
+            let tube = frame.tube(j == 0 ? 0 : (j == 1 ? 2 : 3))
+            let from: CGFloat = spin + CGFloat(j) * third
+            hoop(c, rx, ry, film, from, third + 0.06, steps, tube.body)
+            hoop(c, rx + 0.75 * film, ry + 0.75 * film, 2.5 * film, from, third + 0.06, steps, tube.edge)
+        }
+        guard rx > 2.6 else { return }
+        line(CGPoint(x: c.x - 0.58 * rx, y: c.y - 0.22 * ry), CGPoint(x: c.x - 0.2 * rx, y: c.y - 0.6 * ry),
+             0.11 * rx + 0.2, 1, frame, core: true)
+    }
+
+    /// Bubble Wand. The stroke blows soap bubbles. They leave to either side, rise, wobble and
+    /// burst one at a time, never fading. Slow strokes blow a few large ones. Speed blows small
+    /// ones with a fine spray between. A corner puffs out one big bubble with a twin stuck to it.
+    /// When the pointer rests, the last few go on swelling until they pop. — Claude Fable 5.2
+    private static func bubble(_ samples: [Sample], _ time: CGFloat, _ frame: inout WandLightStreams.Frame) {
+        guard let tip: CGPoint = samples.last?.p else { return }
+        let rest: CGFloat = samples.last?.age ?? 0
+        let calm: CGFloat = min(1, max(0, (rest - 0.14) * 3.5))
+        var glows: Int = 0
+        for (i, s) in samples.enumerated() {
+            let n: CGFloat = CGFloat(s.id)
+            let h1: CGFloat = 0.618034 * n - floor(0.618034 * n)
+            let h2: CGFloat = 0.754878 * n - floor(0.754878 * n)
+            let h3: CGFloat = 0.569840 * n - floor(0.569840 * n)
+            let puff: CGFloat = min(1, max(0, (abs(s.turn) - 0.25) / 0.4))
+            let eased: CGFloat = 1 - exp(-4 * s.age)
+            guard s.id % 2 == 0 || puff > 0 else {
+                // Spray. Only a fast stroke has breath to spare for it.
+                let fizz: CGFloat = min(1, (s.speed - 0.45) / 0.3) * s.alpha
+                guard fizz > 0.05 else { continue }
+                let from: CGPoint = s.at(5 * eased, (2 * h1 - 1) * (3 + 8 * eased))
+                let bead = CGPoint(x: from.x + 1.5 * sin(6 * time + n), y: from.y - 26 * s.age)
+                dot(bead, (0.6 + 0.7 * h2) * fizz, h3 > 0.5 ? 0 : 3, frame)
+                continue
+            }
+            // Up is up on the display, whichever way the stroke was heading.
+            let outside: CGFloat = s.turn > 0 ? -1 : 1
+            let lane: CGFloat = puff > 0 ? outside * (0.5 + 0.5 * puff) : 2 * h1 - 1
+            let carried: CGFloat = 8 * s.speed * eased, aside: CGFloat = lane * (2 + 7 * eased + 9 * puff * eased)
+            let home: CGPoint = s.at(carried, aside)
+            // Large ones are lazier on the way up.
+            let sway: CGFloat = 2.4 * s.age * sin(4 * time + 1.7 * n)
+            let lift: CGFloat = (24 - 13 * h2) * pow(s.age, 1.4)
+            let c = CGPoint(x: home.x + sway, y: home.y - lift)
+            let newest: CGFloat = CGFloat(samples.count - 1 - i)
+            let swell: CGFloat = 1 + 0.6 * calm * max(0, 1 - newest / 6)
+            let breath: CGFloat = (1.25 - 0.6 * s.speed) * (1 + 0.7 * puff) * swell
+            let full: CGFloat = min(13, (2.4 + 4.6 * h2) * breath)
+            // A bubble is as large as the clear space beside the pointer allows, and no larger.
+            let room: CGFloat = hypot(c.x - tip.x, c.y - tip.y) - 14
+            let size: CGFloat = min(full * min(1, 8 * s.age), room)
+            guard size > 1.2 else { continue }
+            let spin: CGFloat = 1.3 * time + 2.4 * n
+            // Each has its own moment. All of them are gone before the stroke itself is.
+            let burst: CGFloat = (s.age - 0.46 - 0.38 * h3) / 0.14
+            guard burst < 1 else { continue }
+            if burst > 0 {
+                let inner: CGFloat = size * (1 + 0.45 * burst), outer: CGFloat = inner + 0.6 + 2.6 * (1 - burst)
+                guard room + 6 > outer else { continue }
+                for j in 0..<6 {
+                    let a: CGFloat = spin + CGFloat(j) * CGFloat.pi / 3
+                    let ux: CGFloat = cos(a), uy: CGFloat = sin(a)
+                    let head = CGPoint(x: c.x + ux * outer, y: c.y + uy * outer)
+                    let tail = CGPoint(x: c.x + ux * inner, y: c.y + uy * inner)
+                    line(head, tail, 0.8 * (1 - burst), j % 3 == 0 ? 0 : (j % 3 == 1 ? 2 : 3), frame, core: j % 2 == 0)
+                }
+                if puff > 0.4 && glows < 2 && frame.glows.count < 3 {
+                    frame.glows.append((c, size * 2, 0.45 * (1 - burst), 0))
+                    glows += 1
+                }
+                continue
+            }
+            // Freshly blown film still trembles. The film thins as its moment comes.
+            let wobble: CGFloat = 0.13 * sin(9 * time + 2.3 * n) * (1 - 0.6 * s.age)
+            let film: CGFloat = min(0.34 * size, 0.5 + 0.6 * min(1, 2.2 * (1 - s.age)))
+            soap(c, size * (1 + wobble), size * (1 - wobble), film, spin, frame)
+            let small: CGFloat = 0.38 * size
+            if puff > 0.4 && small > 1.3 && room >= size + 2 * small {
+                let a: CGFloat = 0.6 * time + n
+                let twin = CGPoint(x: c.x + cos(a) * (size + small), y: c.y + sin(a) * (size + small))
+                soap(twin, small, small, min(0.34 * small, film), -spin, frame)
             }
         }
     }

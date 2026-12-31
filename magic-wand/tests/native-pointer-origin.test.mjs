@@ -77,7 +77,7 @@ final class Harness {
  var pointerEventsPosted=0
  static func mouseMovementEvent(buttons:Int,from:CGPoint,to:CGPoint)->Posted? {Posted(to:to)}
  ${method('currentPointerOrigin')}
- let touchRecenter=WandRecenterGesture()
+ let touchRecenter=WandRecenterGesture(),rawLastSample=0.0
  var nativeClicks=WandNativeClicks()
  func commitPadPress(releasing:Bool,at:CGPoint)->Bool {fatalError("unexpected repeat")}
  ${method('postPointerMove')}

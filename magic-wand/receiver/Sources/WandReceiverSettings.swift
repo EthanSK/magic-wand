@@ -26,7 +26,8 @@ extension WandReceiver: WandSettingsOwner {
             touchToMove: pointerInputPolicy.touchGateEnabled, nativeDragging: hasNativeDragging, heldScrolling: hasHeldScrolling,
             pointerAcceleration: motionFilter.hasPointerAcceleration, heldScrollSmoothing: heldScroll.sustained.hasSmoothing,
             quietMouseHold: quietMouseHoldChoice, controlFlags:debugControlFlags,
-            trailMix: trailMix.rawValue, trailLength: trailMix.length, screenshotLineColor: screenshotLineColor, hudAimSensitivity: hudAimSensitivity, recordingBrightness: recordingBrightness,
+            trailMix: trailMix, trailTarget: trailMix.trailTarget(liveTrailMode),
+            screenshotLineColor: screenshotLineColor, hudAimSensitivity: hudAimSensitivity, recordingBrightness: recordingBrightness,
             maximumPointerStepMilliseconds:Int((motionFilter.maximumPointerStep*1000).rounded()),
             batteryHistory: batteryHistory.enabled, sensorRateBaseline:experiment.baselineHz,canSetSensorRate:ready && !restoring && experiment.canChangeRate && !senseUpdate.flow.busy && !senseUpdate.preparation.busy,
             roleButtonHeld:senseRoleRouter.hasHeldControls, mouseHoldActive: heldScroll.active || pointerRouter.mouseButtonHeld,
@@ -60,9 +61,7 @@ extension WandReceiver: WandSettingsOwner {
             try options.setValue(setting.rawValue, milliseconds);refreshFeatureFlags()
         case (.trailMix,.number(let bits)):
             try options.setValue(setting.rawValue, bits)
-            var next = WandTrailMix(rawValue: bits)
-            next.length = trailMix.length
-            trailMix = next
+            trailMix.applyPreset(bits)
             refreshTrail()
         case (.trailLength,.number(let length)):
             try options.setValue(setting.rawValue, length)
@@ -105,6 +104,11 @@ extension WandReceiver: WandSettingsOwner {
                 throw WandSettingError.unavailable(setting, "Wand Guide content is missing from this build.")
             }
             log("OPTION_CHANGED", "wandGuide", visible)
+        case (_, .number(let look)):
+            guard let path = setting.trailLook else { throw WandSettingError.invalid(setting) }
+            try options.setValue(setting.rawValue, look)
+            trailMix[keyPath: path] = look
+            refreshTrail()
         default:
             throw WandSettingError.invalid(setting)
         }
@@ -115,7 +119,12 @@ extension WandReceiver: WandSettingsOwner {
     /// options with the controller's process-lifetime overlay. — GPT-6.1 Sol
     func applyForSession(_ setting: WandSetting, _ value: WandSettingValue) throws {
         guard setting.supportsSession else { throw WandSettingError.unavailable(setting, "This setting needs a saved change.") }
-        if case (.sensorRate,.number(let hz)) = (setting,value) {
+        if let path = setting.trailLook, case .number(let look) = value {
+            // Switching or restoring just the artwork must not reapply
+            // input settings, wake the device or change the actual mode.
+            trailMix[keyPath: path] = look
+            refreshTrail()
+        } else if case (.sensorRate,.number(let hz)) = (setting,value) {
             experiment.setRateTrial(hz)
         } else if case (.wandGuide,.flag(let visible)) = (setting,value) {
             guard let guide,guide.setForSession(visible) else {throw WandSettingError.unavailable(setting,"Wand Guide content is missing from this build.")}

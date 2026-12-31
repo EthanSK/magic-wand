@@ -31,7 +31,7 @@ final class Harness {
  // The passive click test is off. Any attempt to show its feedback is a failure.
  struct Feedback {func showClickAim(_ text:String){preconditionFailure("Unexpected click feedback")}}
  let aimFeedback=Feedback()
- let touchRecenter=WandRecenterGesture()
+ let touchRecenter=WandRecenterGesture(),rawLastSample=0.0
  var nativeClicks=WandNativeClicks()
  static var events:[Posted]=[],counts:[Int64]=[]
  static var testsCounts=false, failNextButton=false

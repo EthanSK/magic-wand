@@ -1,13 +1,18 @@
 // Ethan wants Try a trail in the app and in a browser. The app owns freehand
 // drawing. The browser plays the same renderer's samples locally, without
-// sending pointer positions or changing live or session settings. — GPT-6.3 Astra
-export function installTrailPreview({page,localMode,native,controlHint,setBlocked}){
+// sending pointer positions. Only Set, Save and Restore can change a
+// mode. Browsing, playing and closing leave every choice alone. — GPT-6.3 Astra
+export function installTrailPreview({page,localMode,native,controlHint,setBlocked,readSettings,applyLook}){
   const host=page.defaultView, get=id=>page.getElementById(id);
   const button=get('try-trail'),note=get('trail-location'),panel=get('trail-lab');
   const choice=get('trail-choice'),random=get('trail-random'),done=get('trail-done');
+  const previous=get('trail-previous'),next=get('trail-next');
+  const assignment=get('trail-assignment'),target=get('trail-target'),current=get('trail-current');
+  const set=get('trail-set'),save=get('trail-save'),restore=get('trail-restore'),receipt=get('trail-receipt');
+  const useDefault=get('trail-default');
   const canvas=get('trail-pad'),position=get('trail-position'),play=get('trail-play');
   const reduced=host.matchMedia('(prefers-reduced-motion: reduce)');
-  let blocked='',opening=false,request,album,sheet,animation,observer;
+  let blocked='',opening=false,request,album,sheet,animation,observer,pending=false;
 
   if(native){
     button.removeAttribute('aria-expanded');
@@ -22,9 +27,25 @@ export function installTrailPreview({page,localMode,native,controlHint,setBlocke
     else if(panel.hidden)openSamples();
     else close();
   });
+  controlHint(choice,'Preview a trail without setting it.');
+  controlHint(previous,'Preview the previous trail.');
+  controlHint(next,'Preview the next trail.');
   controlHint(random,'Try a different trail at random.');
-  controlHint(done,'Close the preview. Your live trail stays the same.');
+  controlHint(done,'Close the preview. Any trail you set stays in place.');
   controlHint(play,()=>play.textContent==='Pause'?'Pause this sample.':'Play this sample.');
+  controlHint(position,'Move through the sample at your own pace.');
+  controlHint(target,'Choose which mode to change. This won’t switch modes or start a recording.');
+  controlHint(set,'Use this look until Wand Receiver restarts, or choose Restore saved to end this trial.');
+  controlHint(save,'Keep this look for the selected mode after Wand Receiver restarts.');
+  controlHint(restore,'End the trial for this mode only. Keep the other modes and session choices.');
+  controlHint(useDefault,'Replace the saved look with this mode’s original trail. Leave the other modes alone.');
+  previous.addEventListener('click',()=>step(-1));
+  next.addEventListener('click',()=>step(1));
+  target.addEventListener('change',()=>{receipt.hidden=true;showAssignment();});
+  set.addEventListener('click',()=>assign('session'));
+  save.addEventListener('click',()=>assign('saved'));
+  restore.addEventListener('click',()=>assign('restore'));
+  useDefault.addEventListener('click',()=>assign('saved',true));
   done.addEventListener('click',()=>close(true));
   panel.addEventListener('keydown',event=>{
     if(event.key==='Escape'&&!event.defaultPrevented)close(true);
@@ -59,6 +80,53 @@ export function installTrailPreview({page,localMode,native,controlHint,setBlocke
       status(blocked);
     }
     setBlocked(button,!!blocked||opening);
+    if(!panel.hidden)showAssignment();
+  }
+  function step(direction){
+    if(!album||panel.hidden)return;
+    const list=album.choices,index=list.findIndex(entry=>entry.id===choice.value);
+    choice.value=list[(index+list.length+direction)%list.length].id;
+    load();
+  }
+  function showAssignment(){
+    assignment.hidden=!localMode||!readSettings||!applyLook;
+    if(assignment.hidden||panel.hidden||!album)return;
+    const {settings,busy,problem}=readSettings();
+    const state=trailAssignment(settings,album.choices,target.value,choice.value);
+    const wait=pending||busy||!!problem||!!blocked;
+    target.disabled=pending;
+    set.disabled=wait||!sheet||!state.canSet;
+    save.disabled=wait||!sheet||!state.canSave;
+    restore.disabled=wait||!state.canRestore;
+    useDefault.hidden=!state.custom;
+    useDefault.disabled=wait||!state.canDefault;
+    const text=problem||state.message;
+    if(current.textContent!==text)current.textContent=text;
+    return state;
+  }
+  async function assign(scope,reset=false){
+    const button=reset?useDefault:scope==='session'?set:scope==='saved'?save:restore;
+    const state=showAssignment();
+    if(!state||button.disabled||page.hidden)return;
+    const setting=target.value,trail=choice.value;
+    const request={setting,scope};
+    if(scope!=='restore')request.value=reset?0:state.value;
+    const confirmation=reset?'Saved the default trail for '+state.mode+'.':
+      scope==='restore'?'Restored the saved trail for '+state.mode+'.':
+      state.name+(scope==='session'?' set for this session in ':' saved for ')+state.mode+'.';
+    pending=true;
+    receipt.hidden=true;
+    showAssignment();
+    try{
+      const result=await applyLook(request,state.mode+' trail',confirmation);
+      if(panel.hidden||target.value!==setting||choice.value!==trail)return;
+      receipt.textContent=result?.message||'Check the current trail before trying again.';
+      receipt.toggleAttribute('data-problem',!result||result.problem);
+      receipt.hidden=false;
+    }finally{
+      pending=false;
+      showAssignment();
+    }
   }
   function status(message){
     note.textContent=message;
@@ -87,7 +155,11 @@ export function installTrailPreview({page,localMode,native,controlHint,setBlocke
     const task=request=new AbortController();
     panel.hidden=false;
     button.setAttribute('aria-expanded','true');
-    choice.disabled=random.disabled=true;
+    choice.disabled=random.disabled=previous.disabled=next.disabled=true;
+    position.disabled=play.disabled=true;
+    assignment.hidden=receipt.hidden=true;
+    const active=readSettings?.().settings?.trailTarget;
+    target.value=Object.hasOwn(modes,active)?active:'mouseTrailLook';
     canvas.hidden=true;
     play.hidden=reduced.matches;
     status('Loading the trail samples…');
@@ -109,7 +181,7 @@ export function installTrailPreview({page,localMode,native,controlHint,setBlocke
         position.max=String(album.frames-1);
       }
       choice.disabled=false;
-      random.disabled=album.choices.length<2;
+      previous.disabled=next.disabled=random.disabled=album.choices.length<2;
       if(host.IntersectionObserver){
         observer=new host.IntersectionObserver(entries=>{
           if(!entries.at(-1).isIntersecting)pause();
@@ -128,6 +200,8 @@ export function installTrailPreview({page,localMode,native,controlHint,setBlocke
     const item=album.choices.find(entry=>entry.id===choice.value);
     if(!item)return;
     clear();
+    receipt.hidden=true;
+    showAssignment();
     const task=request=new AbortController();
     canvas.hidden=false;
     canvas.setAttribute('aria-label',item.name+' sample');
@@ -142,12 +216,14 @@ export function installTrailPreview({page,localMode,native,controlHint,setBlocke
       if(sheet.width!==album.width*album.columns||sheet.height!==album.height*Math.ceil(album.frames/album.columns))
         throw new Error('Incorrect trail sample size');
       position.disabled=play.disabled=false;
+      showAssignment();
       status('');
       draw(0);
       start();
     }catch{
       if(task!==request)return;
       clear();
+      showAssignment();
       canvas.hidden=true;
       status('Couldn’t load '+item.name+'. Choose another trail or try again.');
     }
@@ -206,6 +282,32 @@ export function installTrailPreview({page,localMode,native,controlHint,setBlocke
     status('');
     if(restore)button.focus({preventScroll:true});
   }
+}
+
+const modes={mouseTrailLook:'Mouse',recordingTrailLook:'Recording',hudTrailLook:'HUD'};
+
+// Pin the selected target while the preview is open. Entering or leaving
+// the HUD mid-preview must never redirect a save to another mode. — GPT-6.3 Astra
+export function trailAssignment(settings,choices,setting,id){
+  const looks=settings?.trailLooks,mode=modes[setting],value=choices.findIndex(row=>row.id===id)+1;
+  const selected=settings?.values?.[setting],trial=settings?.sessionOnly?.includes(setting);
+  const saved=trial?settings?.resetValues?.[setting]:selected;
+  const valid=n=>Number.isInteger(n)&&n>=0&&n<=choices.length;
+  const name=n=>n===0?'Mode default':choices[n-1].name;
+  if(!mode||!value||!Array.isArray(looks)||looks.length!==choices.length||
+     looks.some((item,i)=>item?.id!==choices[i].id||item.name!==choices[i].name)||
+     !valid(selected)||!valid(saved))
+    return {message:'Waiting for Wand Receiver to confirm the available trails.'};
+  const reason=!settings.sessionSelectable?.includes(setting)
+    ?settings.unavailable?.[setting]||'This mode can’t change trails right now.':'';
+  const active=modes[settings.trailTarget];
+  const notice=settings.values.wandAnimations===false?'Power Mode is off.':
+    settings.values.pointerTrail===false?'Magic Trail is off. Choose Show trail to see it.':
+    active?'Current mode · '+active+'.':'';
+  const text=mode+' · '+name(selected)+(trial?' for this session. Saved · '+name(saved)+'.':' saved.');
+  return {mode,name:name(value),value,canSet:!reason&&selected!==value,
+    canSave:!reason&&(trial||selected!==value),canRestore:trial,custom:saved!==0,canDefault:!reason&&saved!==0,
+    message:[text,reason||notice].filter(Boolean).join(' ')};
 }
 
 function validAlbum(data){
