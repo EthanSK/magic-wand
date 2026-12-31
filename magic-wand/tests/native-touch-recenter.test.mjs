@@ -107,7 +107,7 @@ for moving in [0,1,2,3] {
   precondition(pad.centers == (current && moving != 0 ? 1 : 2))
  }
 }
-// Latest: a small knock that springs roughly back is still a tap. Each case
+// V3: a small knock that springs roughly back is still a tap. Each case
 // lists accepted pointer steps for both contacts, spread over some seconds.
 typealias Steps=[(Int,Int)]
 func taps(_ first:Steps,_ second:Steps,over seconds:Double=0.04,rebound:Bool=true,timed:Bool=true)->Int {
@@ -226,6 +226,64 @@ precondition(!r.recognizeMouseButtonRecenter(down:false,now:6.1))
 precondition(!r.recognizeMouseButtonRecenter(down:true,now:6.2))
 precondition(!r.recognizeMouseButtonRecenter(down:false,now:6.3))
 precondition(r.pendingRecenter==nil,"mouse-button double click is no longer recenter on this Sense")
+// D7 edges arrive separately from travel. Replay the same gestures with
+// normal spacing and with consecutive reports delivered in one batch.
+do {
+func pair(_ timing:[Int], _ latest:Bool, _ samples:[(Int,Int)], _ span:Double, _ which:Int=3,_ blocked:Int=0,_ batched:Bool=false)->Int {
+ let pad=Rig();pad.pointerInputPolicy.requiresTouch=true
+ pad.pointerInputPolicy.touchPin="D7"
+ pad.touchRecenter.ignoreMovingTouches=true; pad.touchRecenter.allowTapRebound=true
+ pad.touchRecenter.recognizesTapPair=latest
+ func edge(_ n:Int) {
+   let ms=n==0 ? timing[0]-700 : timing[n-1]
+   let t=batched ? 1.0+Double(n)*0.0001 : Double(ms)/1000
+   let line="in D2=0:0 D7=\\(n%2):\\(n) D9=1:0 t7=\\(ms)"
+   pad.handleSenseTouchEvent(line,at:t)
+   pad.handleSenseTouchEvent(line,at:t+0.00001)
+ }
+ edge(0)
+ for i in 0..<2 {
+   edge(1+i*2)
+   if which & (1<<i) != 0 {
+    let start=Double(timing[2*i])/1000
+    for (n,v) in samples.enumerated(){
+     let t=start+Double(n+1)/Double(samples.count+1)*min(span,Double(timing[2*i+1]-timing[2*i])/1000)
+     pad.touchRecenter.acceptedTravel(dx:v.0,dy:v.1,at:t)
+    }
+   }
+   if blocked>0 && i==1 {
+    pad.pointerRouter.mouseButtonHeld=blocked==1;pad.hudSession=blocked==2;pad.actionPause.paused=blocked==3
+    pad.screenshot.ownsPointer=blocked==4;pad.handwriting=blocked==5 ? true:nil;pad.senseRoleRouter.mouseClaimed=blocked==6
+    pad.heldScroll.active=blocked==7
+   }
+   if blocked==8 && i==1 {pad.touchRecenter.cancel()}
+   edge(2+i*2)
+ }
+ return pad.centers
+}
+
+ for times in [[1000,1121,1195,1302],[1000,1076,1181,1274],[1000,1090,1164,1257]] {
+  let diagonal:Steps=[(3,2),(-1,0),(-1,0)]
+  precondition(pair(times,false,diagonal,0.03)==0,"V3 comparison")
+  for batch in [false,true] {
+   for contact in 1...3 {
+    for wobble in [diagonal,[(3,3),(4,4),(3,5),(-3,-3),(-4,-4),(-2,-4),(2,-1)]] {
+     precondition(pair(times,true,wobble,0.05,contact,0,batch)==1,"short tap with rebound")
+     for block in 1...8 {precondition(pair(times,true,wobble,0.05,contact,block,batch)==0)}
+    }
+    for hz in [104.0,167,208,416] {
+     for points in [6.0,18,48] {
+      let sweep=trace(hz,0.07){u in (points*u,0)}
+      precondition(pair(times,true,sweep,0.07,contact,0,batch)==0,"regrip")
+     }
+     for seconds in [0.05,0.12] {
+      precondition(pair(times,true,trace(hz,seconds,outAndBack(18)),seconds,contact,0,batch)==0,"backtracking")
+     }
+    }
+   }
+  }
+ }
+}
 // The visual sees a real, recent release-to-contact edge only. No heartbeats,
 // connection baselines, stale reports or gaps should manufacture a touch.
 do {

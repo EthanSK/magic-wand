@@ -75,6 +75,7 @@ final class Harness {
  var scrollFollowBefore=false,recordingPointerPaused=false
  let context=SwitchAppContext()
  var actionPause=WandActionPause()
+ var selectedReviewMode:String?
  var handwriting:Bool?;let screenshot=WandScreenshotGesture();var screenshotRaw=0;func handleScreenshotRaw(_ v:[Int],now:Double,sampleTime:Double?=nil){screenshotRaw+=1}
  let restDetection=Rest()
  let heldScroll=WandHeldScroll(),pointerRouter=WandPointerRouter(),motionFilter=WandMotionFilter(),dwell=WandDwellClick(),recenterGesture=WandRecenterGesture(),flickScroll=WandFlickScroll()

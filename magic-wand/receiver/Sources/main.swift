@@ -711,7 +711,11 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         hasBetterDoubleTap=debugControlFlags[.betterDoubleTap] == true
         let taps = settings.sessionNumber(.touchTapVersion,otherwise:0)
         touchRecenter.ignoreMovingTouches = hasBetterDoubleTap && taps != 1
-        touchRecenter.allowTapRebound = hasBetterDoubleTap && taps == 0
+        touchRecenter.allowTapRebound = hasBetterDoubleTap && (taps == 0 || taps == 3)
+        touchRecenter.recognizesTapPair = hasBetterDoubleTap && taps == 0
+        if WandTrailTiming.detailed {
+            touchRecenter.rejectedTap = { reason in log("TOUCH_RECENTER_REJECT",reason) }
+        }
         // Read only from this Receiver session. Always write zero on
         // reset as well as startup, even for a switch that is currently off.
         // Switching a flag never chooses a historical implementation.
@@ -1541,6 +1545,9 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
                 // so a consumed (scrolled) hold's endpoint click is dropped by order.
                 if value=="0" || value=="1" {
                     guard actionPause.admit(.mouseButton,down:value=="1") else {continue}
+                    // A real switch click can begin and end entirely between
+                    // touch edges. Ethan only recentres with two light taps.
+                    if value=="1" && isSense && touchRecenter.recognizesTapPair {touchRecenter.cancel()}
                     if value=="0" && isSense && senseRoleRouter.mouseClaimed {
                         // The click became Ethan's modifier. Its release must
                         // never click, drag, recenter or count as another tap.
@@ -3700,7 +3707,8 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
             }
         }
         guard let sample=motionFilter.sample(rawX:v[1],rawY:v[2],microseconds:interval,held:heldPrecision,
-            resetState:v[3]&2 != 0 || sensorGap>0.25,applyStillness:!gesture,tapGuard:tapGuard,freeAim:freeAim) else{return}
+            resetState:v[3]&2 != 0 || sensorGap>0.25,applyStillness:!gesture,tapGuard:tapGuard,freeAim:freeAim,
+            pointerAim:ordinaryAim && selectedReviewMode==nil) else{return}
         rawLastArrival=now;rawLastSample=sampledAt
         // Held Switch App moves straight forward and back with real left/right
         // HIGH motion, reversals included. Ethan removed its circular latch:

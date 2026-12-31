@@ -1,5 +1,16 @@
 # Verified lessons
 
+## 2026-12-31 — Turn past straight up and replay both light taps
+
+Check the direction of an actual turn around room vertical as well as
+a fixed sensor input. The same turn has opposite transverse readings
+either side of straight up. A carried direction can also be lost after a
+larger overshoot. Test through the return at several wrist angles.
+
+Two good tap timings do not prove two still contacts. Replay both
+with accepted pointer steps, including a diagonal knock and a deliberate
+return along the same line. Check the switch edges between touch reports.
+
 ## 2026-12-31 — Check the time covered by the first reading after contact
 
 A fresh reading can describe an interval that started with the thumb off

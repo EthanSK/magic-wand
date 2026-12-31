@@ -407,6 +407,8 @@ rateOwner.settingsFacts.canSetSensorRate=false
 precondition(rateControl.state.sessionUnavailableReason(.sensorRate) != nil)
 // All version menus share the native overlay. Replaying a stale choice
 // as a saved setting or switching the owner must never downgrade Latest.
+precondition(WandSetting.previews[.upwardAimVersion]?.labels.count==3)
+precondition(WandSetting.previews[.touchTapVersion]?.labels.count==4)
 for (key,menu) in WandSetting.previews {
     let fixture=FakeOwner(current),trial=WandSettingsController(owner:fixture)
     let normal=trial.state.value(menu.owner)

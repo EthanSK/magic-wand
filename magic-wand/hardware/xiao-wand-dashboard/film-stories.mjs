@@ -212,7 +212,7 @@ export const stories = {
     ["To centre your pointer, tap the pad twice without clicking the switch.", "point", "pointer"],
     ["Each touch can now last up to three tenths of a second.", "touch", "contact"],
     ["Lift your thumb. Touch again within three tenths of a second.", "lift", "contact"],
-    ["Lift again to centre the pointer. A small wobble that springs back is fine. Two sweeps keep the pointer moving.", "touch", "centre"],
+    ["Lift again to centre the pointer. A small wobble is fine. Two sweeps keep the pointer moving.", "touch", "centre"],
   ],
   'update-room': [
     ["When a new version of Debug View arrives, watch the background.", "rest", "still"],
@@ -288,10 +288,10 @@ export const stories = {
   'upward-aim': [
     ['Calibrate first. Turn on Rotation compensation and Gyro rotation.', 'rest', 'level'],
     ['At a low angle, gravity gives the Wand a reference.', 'point', 'level'],
-    ['Raise the tip. Above 60°, the Wand remembers which way was right.', 'raise', 'tilt'],
+    ['Raise the tip just past straight up.', 'raise', 'tilt'],
     ['Keep the tip up. Twist the handle without raising the tip.', 'twist', 'tilt'],
-    ['Move sideways. The Wand keeps track of level as you twist.', 'slow', 'aim'],
-    ['Lower the tip. Gravity gradually takes over again.', 'rest', 'level'],
+    ['Move to the right. The pointer should still move right.', 'slow', 'aim'],
+    ['Lower the tip and try moving right again.', 'rest', 'level'],
   ],
   stillness: [
     ['Move the pointer onto a small target.', 'point', 'aim'],

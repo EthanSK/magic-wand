@@ -32,6 +32,7 @@ final class Harness {
  final class VirtualStub {var clicks=0;func clickLight(){clicks+=1}};var senseVirtual:VirtualStub?=VirtualStub()
  let context=SwitchAppContext()
  var actionPause=WandActionPause()
+ var selectedReviewMode:String?
  var handwriting:Bool?;let screenshot=WandScreenshotGesture();var screenshotRaw=0;func handleScreenshotRaw(_ v:[Int],now:Double,sampleTime:Double?=nil){screenshotRaw+=1}
  let restDetection=Rest()
  var nativeClicks=WandNativeClicks()

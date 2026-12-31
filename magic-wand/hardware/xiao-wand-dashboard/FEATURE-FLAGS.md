@@ -57,7 +57,15 @@ V1 starts a drag on the first point. Off sends the second press straight away.
 open as long as you hold either button in the pair. Release both to finish.
 V3 ends the shortcut when the side button comes up.
 
-**Better double tap detection V3** lets a tap wobble up to eight points
+**Pointing upwards V3** keeps the pointer facing the same way as you
+go past straight up and come back down. Start with the tip below the ceiling
+if you wake the Wand at a steep angle. V2 keeps track of twists close to
+straight up but can reverse the pointer beyond it. V1 follows handle twist.
+
+**Better double tap detection V4** checks how the tip moves across two
+light touches. A short tap of up to 170 ms can wobble in different directions.
+The 300 ms limits for each touch and the gap stay the same. Moving the
+pointer still works immediately. V3 lets a tap wobble up to eight points
 if it springs at least halfway back. Each touch is checked separately.
 Quick sweeps with a lift in between still move the pointer. V2 allows
 four points of total movement per touch. V1 only checks the timing.

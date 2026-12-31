@@ -25,7 +25,7 @@ export function handPose(id,i,t){
     case 'shake':p.yaw=3*Math.sin(43*t);p.pitch+=1.2*Math.cos(29*t);break;
     case 'reverse':p.yaw=-18*Math.cos(u*2*Math.PI);break;
     case 'roll':case 'twist':p.roll=32*x;break;
-    case 'raise':p.pitch+=u*(id==='upward-aim'?74:25);break;
+    case 'raise':p.pitch+=u*(id==='upward-aim'?95:25);break;
     case 'click':case 'double':case 'triple':
       p.press=tap(t,{click:1,double:2,triple:3}[action]);
       if(id==='hud-right-click'){p.key=p.press?'bottom-left':undefined;p.touch=p.press=0}
@@ -72,7 +72,7 @@ export function handPose(id,i,t){
   if(id==='rotation'&&i===2)p.roll=32;
   if(id==='desk-calibration'||id==='calibration-notice')p.onDesk=i?1:segment(t,.08,.39);
   if((id==='touch-centre'||id==='better-taps')&&i>0)p.touch=i===2?0:tap(t,1);
-  if(id==='upward-aim'&&i>2){p.pitch=i===5?84-74*u:84;if(i===4)p.roll=32}
+  if(id==='upward-aim'&&i>2){p.pitch=i===5?105-95*u:105;if(i===4)p.roll=32}
   if(id==='native-curve'&&action==='slow'){p.pitch+=10*u;p.yaw=0}
   if(id==='page-ramp'){p.yaw=0;p.pitch=[10,10,10+5*u,15+20*u,35-7*u,28][i]}
   if(id==='scroll-brake'||id==='relative-brake'){p.yaw=0;p.pitch=[10,10+22*segment(t,.23,.49),32-9*u,23,23-23*segment(t,.23,.49),0][i]}

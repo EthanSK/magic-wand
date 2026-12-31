@@ -778,7 +778,8 @@ final class WandOrientation {
     func observeSense(micros:UInt32, firstMicros:UInt32?=nil, acceleration:SIMD3<Double>, degreesPerSecond:SIMD3<Double>) {
         guard strictGravity,hasGyroRotation,senseZero != nil else{return}
         tracker.update(micros:micros,firstMicros:firstMicros,acceleration:acceleration,degreesPerSecond:degreesPerSecond,
-                       legacyElevation:upwardAimVersion==1,upwardAim:hasUpwardAim)
+                       legacyElevation:upwardAimVersion==1,upwardAim:hasUpwardAim,
+                       throughTop:hasUpwardAim && upwardAimVersion==0)
     }
     /// Sense only: the program samples gravity from one reading every 100 ms,
     /// so one sample taken during a hand jerk or twist set a wrong roll until
@@ -807,10 +808,11 @@ final class WandOrientation {
         // Cap at 2x (60 degrees); heading is ill-conditioned near vertical.
         yawScale=min(2,length/across)
     }
-    func project(x:Double,y:Double)->(x:Double,y:Double) {
+    func project(x:Double,y:Double,pointer:Bool=false)->(x:Double,y:Double) {
         guard enabled else{return (x,y)}
         if strictGravity,hasGyroRotation,senseZero != nil {
-            return tracker.project(x:x,y:y,upwardAim:hasUpwardAim,elevationGain:hasElevationGain)
+            return tracker.project(x:x,y:y,upwardAim:hasUpwardAim,elevationGain:hasElevationGain,
+                                   pointer:pointer && upwardAimVersion==0)
         }
         return ((x*rollCos+y*rollSin)*(hasElevationGain ? yawScale:1),y*rollCos-x*rollSin)
     }
@@ -835,8 +837,15 @@ private struct WandGyroRotation {
     private var projected:(c:Double,s:Double)?
     private var returnError:Double?
     private var carriedRoll:Double?
+    // Ethan flicks past straight up and then aims normally. Gravity on
+    // the far side looks like a half roll. Keep the tracked right vector
+    // for the pointer through the return, even where V2 lets it go. HUD,
+    // review and scrolling continue using their current axes. — GPT-6.3 Astra
+    private var overTop:SIMD3<Double>?
+    private var pointerBasis:(c:Double,s:Double,horizontal:Double)?
     mutating func clearElevationComparison() {
         carriedRoll=nil;right=nil;projected=nil;returnError=nil
+        overTop=nil;pointerBasis=nil
     }
     private(set) var steadyReading:Bool?
     private func magnitude(_ v:SIMD3<Double>)->Double {sqrt((v*v).sum())}
@@ -844,7 +853,9 @@ private struct WandGyroRotation {
         SIMD3(a.y*b.z-a.z*b.y,a.z*b.x-a.x*b.z,a.x*b.y-a.y*b.x)
     }
 
-    mutating func update(micros:UInt32,firstMicros:UInt32?,acceleration a:SIMD3<Double>,degreesPerSecond rate:SIMD3<Double>,legacyElevation:Bool=false,upwardAim:Bool=false) {
+    mutating func update(micros:UInt32,firstMicros:UInt32?,acceleration a:SIMD3<Double>,degreesPerSecond rate:SIMD3<Double>,legacyElevation:Bool=false,upwardAim:Bool=false,throughTop:Bool=false) {
+        pointerBasis=nil
+        if !throughTop {overTop=nil}
         let speed=magnitude(rate),length=magnitude(a)
         guard speed.isFinite,length.isFinite else{return}
         defer { last=micros }
@@ -873,6 +884,7 @@ private struct WandGyroRotation {
                 return d+tangent*sine+cross(tangent,axis)*versine
             }
             up=turn(v)
+            if let held=overTop {overTop=turn(held)}
             if let basis=right {right=turn(basis)}
             else if !legacyElevation,!needsReference,let u=up,u.y>0.8660254037844386 {
                 right=turn(SIMD3(previous.c,0,-previous.s))
@@ -922,11 +934,16 @@ private struct WandGyroRotation {
         // Re-establish gravity after sleep, but do not infer a half turn
         // from the sign of a tiny gravity projection beyond vertical.
         if acquiring && !needsReference {
+            if let priorUp,magnitude(v-priorUp)>0.25 {overTop=nil}
             if v.y>0.8660254037844386 {
                 let seed = priorUp == nil ? (c:1.0,s:0.0) : previous
                 right=SIMD3(seed.c,0,-seed.s)
             } else {right=nil;projected=nil;returnError=nil}
         }
+        // A missed report does not reverse a known crossing. Keep using the
+        // last reliable frame while waiting for quiet gravity. Never infer a
+        // new crossing from an interval with missing motion.
+        if throughTop && (!needsReference || overTop != nil) { carryPointer(up:v,rate:rate) }
         guard let basis=right else{return}
         let horizontal=hypot(basis.x,basis.z)
         guard horizontal>0.01 else{return}
@@ -949,7 +966,44 @@ private struct WandGyroRotation {
         }
     }
 
-    func project(x:Double,y:Double,upwardAim:Bool,elevationGain:Bool)->(x:Double,y:Double) {
+    private mutating func carryPointer(up v:SIMD3<Double>,rate:SIMD3<Double>) {
+        guard let basis=overTop ?? right else{return}
+        let length=hypot(basis.x,basis.z)
+        guard length>0.01 else{return}
+        var c=basis.x/length,s = -basis.z/length
+        // Signed distance from the top in the *carried* frame, so twisting
+        // the wrist is not mistaken for pitching the tip past vertical.
+        let side=v.z*c+v.x*s
+        guard v.y>0 else{overTop=nil;return}
+        guard overTop != nil || side<0 else{return}
+        // A deep overshoot can leave V2 with the opposite right vector.
+        // Return to gravity itself, on the near side of the same 55°–40°
+        // range. Don't read the other vector halfway through its turn.
+        if side>=0 && v.y<=0.8191520442889918 {
+            guard v.y>0.6427876096865394 else{overTop=nil;return}
+            let t=(0.8191520442889918-v.y)/(0.8191520442889918-0.6427876096865394)
+            let heading=atan2(s,c)+atan2(rollSin*c-rollCos*s,rollCos*c+rollSin*s)*t*t*(3-2*t)
+            c=cos(heading);s=sin(heading)
+        }
+        overTop=basis
+        // A turn about room-up changes sign on the transverse sensor past
+        // the top. Its shaft component still points the original way. Check
+        // the ratio against gravity before correcting that turn. A sideways
+        // sweep or a twist alone must not acquire a new movement component.
+        var factor=1.0
+        let across=rate.z*c+rate.x*s
+        if side<0 && rate.y*across<0 {
+            let a=abs(rate.y*side),b=abs(across*v.y)
+            let match=min(a,b)/max(a,b)
+            let weight=max(0,min(1,(match-0.22)/0.48))
+            factor-=2*weight*weight*(3-2*weight)
+        }
+        pointerBasis=(c,s,factor)
+    }
+    func project(x:Double,y:Double,upwardAim:Bool,elevationGain:Bool,pointer:Bool=false)->(x:Double,y:Double) {
+        if pointer,upwardAim,let b=pointerBasis {
+            return ((x*b.c+y*b.s)*b.horizontal*(elevationGain ? yawScale:1),y*b.c-x*b.s)
+        }
         let (c,s)=(upwardAim ? projected:nil) ?? (rollCos,rollSin)
         return ((x*c+y*s)*(elevationGain ? yawScale:1),y*c-x*s)
     }
@@ -1888,13 +1942,13 @@ final class WandMotionFilter {
     /// a mouse button, scroll, flick, open HUD or lifted thumb. It only affects
     /// slow aim recovery, free aim corrections and landing aim, which this
     /// filter cannot rule out by itself.
-    func sample(rawX:Int,rawY:Int,microseconds:Int,held:Bool,resetState:Bool,applyStillness:Bool=true,tapGuard:WandTapGuard?=nil,freeAim:Bool=true)->Result? {
+    func sample(rawX:Int,rawY:Int,microseconds:Int,held:Bool,resetState:Bool,applyStillness:Bool=true,tapGuard:WandTapGuard?=nil,freeAim:Bool=true,pointerAim:Bool=false)->Result? {
         guard configured,(-65535...65535).contains(rawX),(-65535...65535).contains(rawY),
               (1...50000).contains(microseconds) else{return nil}
         if resetState {reset()}
         let v=values,dt=Double(microseconds)/1_000_000
         let bodyX=(Double(rawX)-v[0])/134,bodyY=(Double(rawY)-v[1])/134
-        let projected=orientation.project(x:bodyX,y:bodyY)
+        let projected=orientation.project(x:bodyX,y:bodyY,pointer:pointerAim)
         let x=projected.x,y=projected.y
         let speed=sqrt(x*x+y*y),blend=max(0,min(1,(speed-v[5])/(v[6]-v[5])))
         let alpha=1-exp(-dt/(0.008-0.006*blend))
@@ -2242,11 +2296,90 @@ final class WandRecenterGesture {
         }
     }
     private var jolt=Jolt()
+    // Ethan's light taps can jolt in several directions. A
+    // regrip carries the pointer instead, whether he sweeps fast or slowly.
+    // Compare the shape of both contacts. V3 is unchanged while this is off.
+    var recognizesTapPair=false {
+        didSet { if oldValue != recognizesTapPair { cancel() } }
+    }
+    // Only the existing local timing opt-in installs a listener. A reason
+    // at lift explains a miss without saving pointer positions or paths.
+    var rejectedTap:((String)->Void)?
+    /// One contact in a few running totals. Travel is summed in 20 ms slices,
+    /// so report rate, whole-point rounding and fine jitter barely affect it.
+    private struct Contact {
+        private static let slice=0.02
+        private(set) var x=0.0,y=0.0,path=0.0
+        private var far=0.0,squares=0.0
+        private var xx=0.0,yy=0.0,xy=0.0,travel=0.0
+        private var sliceX=0.0,sliceY=0.0,sliceAt:Double?,timed=true
+        private mutating func closeSlice() {
+            let step=hypot(sliceX,sliceY)
+            path+=step;squares+=step*step
+            sliceX=0;sliceY=0
+        }
+        mutating func add(dx:Double,dy:Double,at now:Double?) {
+            guard dx != 0 || dy != 0 else{return}
+            if let now,now.isFinite {
+                if let began=sliceAt {
+                    if now-began>=Self.slice {
+                        closeSlice()
+                        sliceAt=began+((now-began)/Self.slice).rounded(.down)*Self.slice
+                    }
+                } else {sliceAt=now}
+            } else {timed=false}
+            let length=hypot(dx,dy)
+            xx+=dx*dx/length;yy+=dy*dy/length;xy+=dx*dy/length
+            travel+=length
+            x+=dx;y+=dy;sliceX+=dx;sliceY+=dy
+            far=max(far,hypot(x,y))
+        }
+        /// Call once, at the lift. `clean` is V3's verdict and always counts.
+        /// Longer or untimed contacts have only that. A short one may also be
+        /// a larger knock, but never a steady stroke.
+        mutating func rejection(clean:Bool,seconds:Double)->String? {
+            closeSlice()
+            if clean {return nil}
+            guard timed,seconds<=0.17 else{return "moving"}
+            guard far<=40 else{return "reach"}
+            // A fast out-and-back, even within a single slice, can end at
+            // zero. Look at the axes of the original steps before summing.
+            // A clean reversal still follows one line. — GPT-6.3 Astra
+            let straight=hypot(xx-yy,2*xy) >= 0.982*travel
+            if straight && (far>8 || travel>=3.5*far) {return "sweep"}
+            // Even speed for the whole contact scores 1, and a smooth stroke
+            // stays under 1.5. A knock packs its travel into a few slices.
+            let burst=squares*seconds/Self.slice,even=path*path
+            let net=hypot(x,y)
+            if net<=0.6*path {
+                // It came back or wandered. Two tidy legs at an even pace are
+                // a deliberate trip out and back, if there was time for one.
+                return burst<1.6*even && seconds>0.11 && path<=2.5*far ? "return":nil
+            }
+            // It hardly came back. Only a small, sudden shove is a knock.
+            guard net<=12 && net<travel*0.94 && burst>=2.4*even else{return "travel"}
+            return nil
+        }
+        /// Regrips add up in one direction. Knocks leave little behind for
+        /// all their movement. Two V3 taps can never exceed the 8 points.
+        func pairs(with first:Contact)->Bool {
+            hypot(x+first.x,y+first.y)<=max(8,0.5*(path+first.path))
+        }
+    }
+    private var contact=Contact(),firstContact:Contact?
+    /// V3 ends a touch at its first bad step. A pair waits for the lift, so
+    /// one noisy reading only costs the clean verdict.
+    private var clean=true
     /// `now` is optional and only spaces one step from the next. It is never
     /// compared with a touch edge. Prefer the motion reading's own time, since
     /// a late batch shares one arrival time. Without it only distance decides.
     func acceptedTravel(dx:Int,dy:Int,at now:Double?=nil) {
         guard ignoreMovingTouches, pressedAt != nil else { return }
+        if allowTapRebound && recognizesTapPair {
+            if !jolt.add(dx:Double(dx),dy:Double(dy),at:now) { clean=false }
+            contact.add(dx:Double(dx),dy:Double(dy),at:now)
+            return
+        }
         if allowTapRebound {
             if !jolt.add(dx:Double(dx),dy:Double(dy),at:now) { cancel() }
             return
@@ -2277,21 +2410,35 @@ final class WandRecenterGesture {
         }
         return !dragging && now<tapAt+WandTapGuard.afterRelease(version:version) ? WandTapGuard(anchor:tapAt,repeating:false):nil
     }
-    func cancel(){pressedAt=nil;lastRelease=nil;tapAt=nil;second=false}
+    func cancel(){
+        pressedAt=nil;lastRelease=nil;tapAt=nil;second=false
+        travel=0;jolt=Jolt();contact=Contact();firstContact=nil;clean=true
+    }
     // A touch can linger while a thumb lifts. Count it at release, never
     // wait for the full allowance. The real switch keeps its drag boundary.
     func edge(down:Bool,now:Double,eligible:Bool=true,touchOnly:Bool=false)->Bool {
         guard eligible else{cancel();return false}
         if down {
             guard pressedAt==nil else{return false}
-            travel=0;jolt=Jolt()
+            travel=0;jolt=Jolt();contact=Contact();clean=true
             second=awaitingSecondPress(at:now)
+            if !second {firstContact=nil}
             pressedAt=now;return false
         }
         guard let start=pressedAt else{return false}
         pressedAt=nil
-        guard now>=start && (touchOnly ? now<=start+0.3+1e-9 : now-start<0.22) else{lastRelease=nil;tapAt=nil;second=false;return false}
-        if ignoreMovingTouches && allowTapRebound && !jolt.isTap {cancel();return false}
+        guard now>=start && (touchOnly ? now<=start+0.3+1e-9 : now-start<0.22) else{lastRelease=nil;tapAt=nil;second=false;firstContact=nil;return false}
+        if ignoreMovingTouches && allowTapRebound {
+            if recognizesTapPair {
+                if let reason=contact.rejection(clean:clean && jolt.isTap,seconds:now-start) {
+                    rejectedTap?(reason);cancel();return false
+                }
+                if let firstContact,!contact.pairs(with:firstContact) {
+                    rejectedTap?("carried");cancel();return false
+                }
+                firstContact=second ? nil:contact
+            } else if !jolt.isTap {cancel();return false}
+        }
         tapAt=now
         if second {lastRelease=nil;second=false;return true}
         lastRelease=now;return false

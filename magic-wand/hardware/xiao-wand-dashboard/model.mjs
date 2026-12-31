@@ -257,7 +257,7 @@ const addedAt=new Map([
 ].flatMap(([seconds,ids])=>ids.split(' ').map(id=>[id,seconds*1000])));
 // Last moved to More first. Keep this separate from the date a flag
 // was introduced, the user's own pinned order and the native defaults.
-export const movedToMore=['hud-aim','native-curve','hud-colours','op1-aim','shot-preview','elevation-gain','resume-hud','sensor-step-limit','single-resize','smooth-page','scroll-smoothing','pad-free-double','scroll-direction-lock','desk-calibration','gyro-rotation','upward-aim','control-drag','beam-drag','output-interpolation','playback','rotation','flick','auto-click'];
+export const movedToMore=['hud-aim','native-curve','hud-colours','op1-aim','shot-preview','elevation-gain','resume-hud','sensor-step-limit','single-resize','smooth-page','scroll-smoothing','pad-free-double','scroll-direction-lock','desk-calibration','gyro-rotation','control-drag','beam-drag','output-interpolation','playback','rotation','flick','auto-click'];
 // Ethan wants new features marked Experimental until explicitly accepted.
 // A default, a pin, or a positive rating says nothing about trial status.
 // Keep the pre-trial controls here so even a brand-new ID gets the badge.
@@ -266,7 +266,7 @@ const establishedFlags=new Set((
   // nine trials in those 48 cards. New arrivals in More are still trials.
   'native-curve hud-colours op1-aim shot-preview elevation-gain resume-hud slow-aim '+
   'press-point hud-aim smoothing scroll single-resize scroll-smoothing pad-free-double scroll-direction-lock desk-calibration '+
-  'gyro-rotation upward-aim control-drag beam-drag playback rotation flick auto-click acceleration native-triple '+
+  'gyro-rotation control-drag beam-drag playback rotation flick auto-click acceleration native-triple '+
   'touch drag guide touch-light touch-centre hud-right-click screenshot held-hud-pointer scroll-latch fractional-steps '+
   'circle-shot shot-cursor swap quiet-hold output-interpolation catchup hud-touch rainbow-shot review-axis inversion smooth-page sensor-step-limit'
 ).split(' '));
@@ -328,7 +328,8 @@ const experiments={
   'update-room':'Look for the white room when a new version of Debug View arrives. A normal reload skips it.',
   "hud-follow-up":"Look for the short arc on Select All. Other single actions still close the menu when you release.",
   "pulse-speed":"Rest your thumb on the pad, then move the pointer faster. Blue gets brighter. Move between HUD items for a green pulse. Record a few words to see red change with your voice. Blue dims alongside either colour.",
-  "better-taps":"Tap twice without moving to centre the pointer. Now sweep, lift and sweep again. The pointer should keep going.",
+  "upward-aim":"Raise the tip just past straight up. Move to the right, lower it a little and move right again. Check that the pointer follows both times.",
+  "better-taps":"Tap the pad lightly twice to centre the pointer. Now sweep, lift and sweep again. The pointer should keep going.",
   "relative-brake":"Start scrolling down slowly. Flick up hard to slow the page or stop it. When the page is barely moving, ease off and flick up again to reverse.",
   'scroll-brake':'After a fast flick down, ease back up gently. The page should keep moving down more slowly. Try it again after a pause. With Reverse gradually or quickly on Latest, ease off and flick up again to reverse. With it off, flick back firmly. A sideways swipe still goes to the app.',
   'direct-scroll':'This is a trial. Scroll a little, then hold your hand still. The page should stop. Turn this off to keep scrolling while you hold the button (Enhanced).',
@@ -388,7 +389,7 @@ export function trailStatus(view,settings){
 // Show each revised control once, then respect any new order Ethan picks.
 const revisionKeys = {
   'on-pad-double':'pad','early-scroll':'start','held-shortcuts':'pair','pulse-speed':'light','pointer-trail':'trail',
-  'better-taps':'taps','relative-brake':'brake','nature-trail':'ivy','hud-backgrounds':'pictures',
+  'upward-aim':'ceiling','better-taps':'taps','relative-brake':'brake','nature-trail':'ivy','hud-backgrounds':'pictures',
   'wand-animations':'power',
 };
 export function savePins(order){
@@ -424,6 +425,8 @@ const ageUnits=[[365.25*86400,'year'],[365.25*7200,'month'],[604800,'week'],[864
 // Record the most recent change a person can feel or use. A build,
 // reordered pin or copy edit alone is not a new version of a feature.
 const updatedAt=new Map([
+  [1798734983,'upward-aim','Keep moving the pointer in the same direction as you go past straight up and come back down. V2 can turn it around.'],
+  [1798734726,'better-taps','Two light taps can centre the pointer even if the tip wobbles in different directions. V3 checks one tap at a time.'],
   [1798727347,'early-scroll','On a page, a clear tilt that picks up speed can scroll sooner. In V2 a small movement usually waits 180 ms.'],
   [1798727346,'on-pad-double','A sudden jump of 4–8 points on your second press gets up to 20 ms to settle. Keep moving to drag straight away. V2 starts a drag past 3 points.'],
   [1798723775,'relative-brake','The page must already be crawling or stopped before a fresh flick can reverse it. V7 can turn while it’s still moving quickly.'],
@@ -556,7 +559,7 @@ const purposes=Object.freeze({
   "scroll-smoothing": "One shaky reading could set the speed for a whole scroll. Averaging a few readings makes a brief bump matter less.",
   "desk-calibration": "Each sensor can read a little differently even when it’s still. The Wand learns its own resting readings on the desk so you don’t have to calibrate it by hand.",
   "gyro-rotation": "A fast sideways sweep can make the Wand misjudge which way is up. Tracking your wrist turn between steady readings helps keep the pointer from climbing or dipping.",
-  "upward-aim": "When you point at the ceiling, gravity alone can’t reliably tell the Wand which way is up on screen. This carries the last reliable direction through the turn.",
+  "upward-aim": "Past straight up, a turn to the right can look like a turn to the left. The Wand remembers which way was right as you raised it.",
   "header-drag": "Grabbing the top of a window should move it in one go. You shouldn’t have to do a second click just because the window contains a page that scrolls.",
   "control-drag": "A slider or scroll bar can sit inside a page that also scrolls. When you grab the control, it should move under your hand without scrolling the page underneath.",
   "beam-drag": "Aiming the beam in the sky could take you back a page or scroll Debug away. A hold here lets you play with the sky or move a card by its handle.",
@@ -617,7 +620,7 @@ const purposes=Object.freeze({
   "hud-aim":"You needed too much travel to reach the menu. At 125%, the same item takes a fifth less movement.",
   "hud-follow-up":"After selecting everything you often want one more action, such as Space.",
   "pulse-speed":"You wanted more room to speed up before blue gets bright. A steady red light keeps a quiet recording visible.",
-  "better-taps":"Two quick sweeps can feel like taps to the Wand. Latest ignores both taps if you move on either one.",
+  "better-taps":"The tip can wobble when you tap. Latest checks both touches together so you can still lift and touch again to keep moving.",
   "relative-brake":"You wanted to control the speed first. Even a hard brake after a slow start should keep the page from going backwards.",
   "scroll-brake": "You wanted to ease off a fast scroll without the page suddenly going the other way. The earlier speed control only slowed down after a pause and another stroke in the same direction.",
   "direct-scroll": "A flick is handy on long pages. For a small adjustment, you may want the page to stop the moment your hand stops.",
@@ -857,7 +860,7 @@ const decisionHistory=Object.freeze({
   "hud-aim":["27 Dec 2026 · You liked the sensitivity at 125% and moved it to More.", "25 Dec 2026 · You needed too much travel to reach the menu. At 125%, the same item takes a fifth less movement. On by default at 125%."],
   "hud-follow-up":["25 Dec 2026 · After selecting everything you often want one more action, such as Space. On by default."],
   "pulse-speed":["31 Dec 2026 · Blue overpowered the other lights. You wanted green feedback while choosing an item, before clicking.", "30 Dec 2026 · Blue got bright too quickly during everyday movements. V3 keeps the earlier response.", "27 Dec 2026 · A fainter red light between words makes it easier to see when you speak.", "27 Dec 2026 · You wanted dim blue at rest, brighter blue in motion and a red light that follows speech without pulsing.", "25 Dec 2026 · You wanted the light to tell you how fast you’re scrolling and follow the recording outline. On by default."],
-  "better-taps":["31 Dec 2026 · A tap can knock the Wand and then spring back. V2 counted the full trip both ways.","31 Dec 2026 · Lifting your thumb to keep moving was centring the pointer. Latest checks both touches for movement.","25 Dec 2026 · One of your taps lasted 268 ms. The old limit missed it even though you lifted your thumb between taps. On by default."],
+  "better-taps":["31 Dec 2026 · Two light taps could still miss. Latest checks how the tip moves across both touches.","31 Dec 2026 · A tap can knock the Wand and then spring back. V2 counted the full trip both ways.","31 Dec 2026 · Lifting your thumb to keep moving was centring the pointer. Latest checks both touches for movement.","25 Dec 2026 · One of your taps lasted 268 ms. The old limit missed it even though you lifted your thumb between taps. On by default."],
   "relative-brake":[
     "31 Dec 2026 · V7 could reverse while the page was still moving quickly. You wanted to brake until the page is barely moving before a new flick can turn it.",
     changeOfMind(
@@ -893,6 +896,7 @@ const decisionHistory=Object.freeze({
     "25 Dec 2026 · Chose off. The immediate boost felt better and you could still slow down by easing back. Moved to More."
   ],
   "upward-aim": [
+    "31 Dec 2026 · Back in Main to try aiming past straight up. The pointer could reverse and stay reversed on the way back.",
     "23 Dec 2026 · Started on to keep track of up and down when aiming near the ceiling.",
     "23 Dec 2026 · Kept on and moved to More after trying it.",
     "29 Dec 2026 · Kept this for upward aiming only. Using the same correction when pointing down could turn an ordinary movement by up to 27° in a test."
@@ -984,7 +988,7 @@ export function featureHint(flag){
 export const FEATURE_PROCESSING_PATHS = {
   "pointerSmoothing": "More work per step. Off uses the latest movement.",
   "pointerOutputInterpolation": "More steps. It fills a short gap without predicting where your hand will go.",
-  "upwardAim": "Above 60°, the Wand keeps track of which way was right as you turn. Below 40°, gravity takes over again. You don’t need to start level each time.",
+  "upwardAim": "When you raise the tip past straight up, the Wand checks which way you’re turning. It remembers your aim on the way back. If you wake it pointing straight up, lower the tip first.",
   "gyroRotation": "Steady means turning less than 12° per second with a force close to normal gravity (0.96 to 1.04 g). Only the angle correction waits 40 ms. The pointer responds as you move.",
   "screenshotPreview": "The faint box grows to include every point on your line. It appears once the selection is large enough. Bright green means the picture was saved. An orange outline with a slash means it failed. The guide stays out of the picture.",
   "screenshotCursor": "The pointer stays at the starting point as the pen moves. With this on, it appears in the image only if it’s inside the area you draw.",
@@ -1041,7 +1045,7 @@ export const FEATURE_PROCESSING_PATHS = {
   "movableHUD":"Press a card and drag straight away with the Wand or mouse. Each screen remembers its own position. Double-click without moving to reset just that screen on release. Off lets clicks pass through to the app behind it.",
   "pointerTrail":"Choose a look in Try a trail. Set it for this session or save it for one mode. This changes the moving trail. Clicks, gestures and recording cues still follow the actual mode. V22 keeps the previous effects. Touch the pad for a blue glint by the pointer, a flick of leaves with the HUD open or a spark while recording. V17 keeps the earlier recording response. Click once to draw lightning to the pointer. During recording, a short burst of fire marks the click. Two arcs on each side confirm a double click. Three confirm a triple click. With your thumb on the pad, a second press can start a drag instead. Two small brackets close around the pointer before you move. The purple trail follows when you drag. Extra blue waves build up over a longer sweep so you can underline text. V19 keeps the previous click and wave effects. Drag for a stronger trail. After a sweep the light spreads along the path. With the HUD closed, keep changing direction to cast a spell, even slowly. Circles stay clear while you talk. In the HUD, circle twice for a journey through space. Realivy can stay off. Once a spell starts, keep moving to carry it along. Bigger and smaller circles work too. Stop or lift your thumb to finish. With Cinematic spells on Latest, light can travel onto another screen. Keep moving to see eight scenes in a changing order. Watch rings of light meet in Echo Bells and swing past the pointer in Snapline Sling. Choose V20 for six scenes and the earlier response to rough circles. Choose V18 for the storm, solar system or forest on the third circle. The HUD takes priority. The usual HUD trail grows leaves even with the border off. Fire runs along the ivy while recording. Turn sharply to send forks of lightning past the corner. Stop suddenly to let the light spill ahead. V16 uses quick changes of direction for spells. Scrolling sends out ripples. While recording, the trail turns red. A sharp turn sends a loop of fire out past the sparks. A sharp turn in the HUD sends a leaf floating down. Choose V15 for sparks alone. A small flame stays near the pointer while you aim. Touch the pad for a spark and a slightly brighter flame. Lift to let it settle. Choose V14 to hide it while touching. If you use recording fire with a mouse or trackpad, the flame follows your pointer too. It bends back as you move. Move quickly to blow it sideways or down. It rises again at rest. The blue light crackles briefly, then softens into longer waves. Choose V12 for the taller flame or V11 for the upright flame. Tap, press again and drag. Two purple lines follow the drag even over flames or leaves. The app decides what gets selected. Choose V7 for the earlier trail. Light leaves the edge facing the scroll direction. Lightning turns to sparks while recording and leaves with the HUD open. V10 keeps blue drops on both sides. The speed lines fade when an app reports the end of a scroll area. Without a scroll bar, the Wand looks for content that moved and then stopped. If the app shares neither, the lines can keep going. Adjust the effects in Settings. Reduce Motion hides them.",
   "clickAtPress": "Press to mark the spot. Release to click there. A scroll, drag or shortcut still takes over without an extra click. Keep clicks steady helps between taps. This adds no wait.",
-  "betterDoubleTap": "Tap twice without clicking. A quick wobble of up to eight points can count if it comes at least halfway back. Sweeps still move the pointer. V2 allows four points of total movement. Off restores the old rule of under 220 ms per touch. The gap stays at 300 ms. Mouse clicks are unchanged.",
+  "betterDoubleTap": "Tap twice without clicking. Each touch and the gap can last up to 300 ms. For taps up to 170 ms, a brief jolt can count even if the tip doesn’t come all the way back. A steady sweep on either touch cancels centring. Off requires each tap to last less than 220 ms. The pointer moves as usual throughout.",
   "relativeScrollBrake": "On by default with Ease back to slow down. On Latest, the first move back slows or stops the page, however fast you move. Hold still to keep a slower speed. To reverse without letting go, ease your hand and flick again in the same direction as the brake. Before that new flick, the page must already be stopped or crawling at four scroll lines a second or less. A flick that starts faster can only brake. V7 can turn after a smaller slowdown. V6 takes a firmer second flick. V5 needs a clearer dip in speed. You can also let go and start again. Choose V4 to reverse with one much faster flick or a steady return. Off uses a firm flick instead.",
   "scrollBrake": "Scrolling down? Ease back up to slow the page, even after a pause. Hold still to keep the slower speed. With Reverse gradually or quickly on Latest, ease off and flick up again to reverse. With it off, one firm flick can reverse. Both directions work the same way. Look for Braking as you ease back. Turn this off to change direction without braking.",
   "directScrolling": "Direct sends small pixel movements as you move the Wand. Twice the distance sends twice the movement. Off uses Enhanced scrolling. Flick to set the speed and hold to keep scrolling, even with your hand still. Both use the same click protection. Your app handles sideways swipes.",
@@ -1289,7 +1293,7 @@ export function receiverFeatures(actions,ageMs=0){
     flag('calibration-notice','Show “Wand calibrated”',facts?.settings?.values?.calibrationNotice,'Show a brief confirmation after the Wand saves a changed desk reading. Off by default. The Wand still calibrates and warns you if it needs attention.',!sense||auto===false),
     flag('desk-calibration','Automatic calibration',auto,calibrationNote,!sense||!facts?.settings?.sessionSelectable?.includes('automaticCalibration')),
     flag('gyro-rotation','Gyro rotation',facts?.settings?.values?.gyroRotation,'Tracks wrist turns as you move. After 40 ms of steady readings, gravity helps correct the angle.',!sense||!rotation||zero?.known!==true),
-    flag('upward-aim','Pointing upwards',facts?.settings?.values?.upwardAim,'Keeps your aim level when you point towards the ceiling. If you wake it pointing straight up and aim feels off, briefly lower the tip.',!sense||!rotation||facts?.settings?.values?.gyroRotation!==true||zero?.known!==true),
+    flag('upward-aim','Pointing upwards',facts?.settings?.values?.upwardAim,'Keep left and right the same as you point past straight up and lower the tip again.',!sense||!rotation||facts?.settings?.values?.gyroRotation!==true||zero?.known!==true),
     flag('header-drag','Drag window headers',facts?.settings?.values?.headerDrag,'Hold the mouse button on the title bar or a custom header in a supported app. Move the Wand to drag the window.',!contextual||facts?.settings?.values?.nativeDragging===false),
     flag('control-drag','Drag sliders and scroll bars',facts?.settings?.values?.controlDrag,'Hold the track or handle to drag a slider or scroll bar inside a page.',!contextual||facts?.settings?.values?.nativeDragging===false),
     flag('notification-drag','Drag notifications',facts?.settings?.values?.notificationDrag,'Press once and hold over a banner. Flick sideways to drag it away. Turn this off for ordinary scrolling.',!contextual||facts?.settings?.values?.nativeDragging===false),
@@ -1316,7 +1320,7 @@ export function receiverFeatures(actions,ageMs=0){
     flag("hud-aim","Custom HUD sensitivity",facts?.settings?.values?.customHUDAim,"Reach a menu item with a smaller wrist movement. Set the percentage in Wand Settings."+(Number.isFinite(facts?.settings?.values?.hudAimSensitivity)?' Saved at '+facts.settings.values.hudAimSensitivity+'%.':''),!sense),
     flag("hud-follow-up","Keep the HUD open after Select All",facts?.settings?.values?.keepFollowUpsOpen,"Hold the HUD key, aim at Select All and release. Move in to Space and press again.",!sense),
     flag("pulse-speed","Match the light to your speed",facts?.settings?.values?.activityPulses,"Blue brightens gradually as you move faster and pulses as you scroll. Blue dims when you record or open the HUD. Green pulses when you move to another item. Red follows your voice.",!sense),
-    flag("better-taps","Better double tap detection",facts?.settings?.values?.betterDoubleTap,"Touch the pad twice without pressing the switch. Each touch can last up to 300 ms. A small jolt that springs back is fine.",!sense||!touch||facts?.settings?.values?.touchRecenter!==true),
+    flag("better-taps","Better double tap detection",facts?.settings?.values?.betterDoubleTap,"Touch the pad twice without pressing the switch. A small jolt is fine. Lift between sweeps to keep moving across the screen.",!sense||!touch||facts?.settings?.values?.touchRecenter!==true),
     flag("relative-brake","Reverse gradually or quickly",facts?.settings?.values?.relativeScrollBrake,"Scrolling down? Your first move back up slows or stops the page. Only once the page is barely moving or stopped can a new flick up reverse it. You can keep moving slowly between flicks.",!pageScrolling||!touch||smooth||handScroll||facts?.settings?.values?.scrollBrake!==true),
     flag('scroll-brake','Ease back to slow down',facts?.settings?.values?.scrollBrake,'Scrolling down? Keep holding and ease the Wand up. Stop your hand to keep that slower speed. With Reverse gradually or quickly on Latest, ease off and flick up again to reverse.',!pageScrolling||!touch||smooth||handScroll),
     flag('direct-scroll','Direct scrolling',facts?.settings?.values?.directScrolling,'Move the Wand to scroll. Stop your hand to stop the page. Off keeps scrolling after a flick.',!pageScrolling||!touch),
@@ -1454,6 +1458,16 @@ export function receiverFeatures(actions,ageMs=0){
         value===1?'V1 lets you add the side button during a mouse hold. ':'V3 lets you add the side button before you start scrolling or dragging. ')+
         'Release the side button to finish, even if the mouse button is still down.';
       row.experiment='Open Current app with the left and mouse buttons. Release the left button first and compare with Latest.';
+    }
+    if(row.id==='upward-aim'&&value===2){
+      row.processingPath='V2 remembers which way is right near the ceiling. The pointer can reverse past straight up.';
+    }
+    if(row.id==='upward-aim'&&value===1){
+      row.processingPath='V1 follows the twist of the handle as you raise the tip. It can lose track of level on the way back down.';
+    }
+    if(row.id==='better-taps'&&value===3){
+      row.processingPath='V3 checks each touch separately. A quick wobble of up to eight points can count if it comes at least halfway back.';
+      row.experiment='Tap lightly twice. Try the same taps on Latest if a small wobble stops the pointer centring.';
     }
     if(row.id==='better-taps'&&value===2){
       row.processingPath='V2 counts all movement on each touch, even if the pointer comes back. More than four points cancels centring.';

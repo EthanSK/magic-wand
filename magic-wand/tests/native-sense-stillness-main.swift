@@ -943,3 +943,66 @@ for hz in [104,167,208,416] {
     precondition(share(-1,0)<0.8 && share(0,0)==1 && share(-0.1,0)==1)
     for i in 0..<hz {precondition(share(i%2==0 ? 5 : -5,0)==1)}
 }
+
+// Turn about room-up, including the shaft component. A fixed X test cannot
+// distinguish a turn from the same turn over the top. Use the real filtered
+// pointer and also keep non-pointer consumers on the old axes.
+do {
+func aim(_ version:Int,_ hz:Int,_ peak:Double,_ roll:Double,_ wx:Double,_ wy:Double,_ body:Bool=false,_ back:Double?=nil,_ gap:Bool=false,_ gain:Bool=true,_ forPointer:Bool=true)->(Int,Int){
+ let f=filter(),o=f.orientation
+ f.hasDirectPointerSmoothing=false
+ o.enabled=true;o.strictGravity=true;o.hasGyroRotation=true;o.hasUpwardAim=true;o.upwardAimVersion=version;o.hasElevationGain=gain;o.senseZero = .zero
+ let step=UInt32((1e6/Double(hz)).rounded()), dt=Double(step)/1e6
+ var clock=UInt32(0);var x=0,y=0
+ let p=Double.pi/180, c=cos(p*roll),s=sin(p*roll)
+ typealias Vec=SIMD3<Double>
+ func gravity(_ a:Double)->Vec {Vec(cos(a*p)*s, sin(a*p), cos(a*p)*c)}
+ func tick(_ a:Double, _ rate:Vec,_ move:Bool=false){
+    clock &+= step
+    o.observeSense(micros:clock,acceleration:gravity(a),degreesPerSecond:rate)
+    if move{
+        let v=f.sample(rawX:Int((rate.z/0.00875).rounded()),rawY:Int((rate.x/0.00875).rounded()),microseconds:Int(step),held:false,resetState:false,pointerAim:forPointer)!
+        x+=v.x;y+=v.y
+    }
+ }
+ func still(_ a:Double){for _ in 0...hz/10 {tick(a,.zero)}}
+ func swing(_ a:Double,_ b:Double){
+   let n=Int(0.34/dt)
+   for i in 1...n {tick(a+(b-a)*Double(i)/Double(n),Vec(c,0,-s)*((b-a)/dt/Double(n)))}
+ }
+ still(0);swing(0,peak)
+ if gap {clock &+= 350_000;tick(peak,.zero)}
+ still(peak)
+ if let back {swing(peak,back);}
+ let a=back ?? peak
+ let rate=(body ? Vec(s,0,c):gravity(a))*wx+Vec(c,0,-s)*wy
+ for _ in 0...hz/14 {tick(a,rate,true)}
+ return (x,y)
+}
+
+for hz in [104,167,208,416] {
+ for roll in [-150.0,-30,0,45,125] {
+  for sign in [-1.0,1] {
+   let speed=35*sign
+   for peak in [80.0,95,100,130,145,160] {
+    let h=aim(0,hz,peak,roll,speed,0)
+    let v=aim(0,hz,peak,roll,0,speed)
+    let side=aim(0,hz,peak,roll,speed,0,true)
+    precondition(Double(h.0)*sign<0 && abs(h.1)<20,"room yaw")
+    precondition(Double(v.1)*sign>0 && abs(v.0)<20,"pitch")
+    precondition(Double(side.0)*sign<0,"body sweep")
+    precondition(Double(aim(0,hz,peak,roll,speed,0,false,nil,true,false).0)*sign<0,"same pose after a gap without gain")
+    let previous=aim(2,hz,peak,roll,speed,0)
+    precondition(aim(0,hz,peak,roll,speed,0,false,nil,false,true,false)==previous,"gesture axes")
+   }
+   for target in [95.0,75,54,50,40,20] {
+    precondition(Double(aim(0,hz,150,roll,speed,0,false,target).0)*sign<0,"return through the top")
+   }
+   for target in [-105.0,-85,0,45,75] {
+    precondition(aim(0,hz,target,roll,speed,0)==aim(2,hz,target,roll,speed,0),"ordinary yaw unchanged")
+   }
+  }
+ }
+ precondition(aim(2,hz,100,0,35,0).0>0 && aim(2,hz,145,0,35,0,false,75).0>0,"V2 comparison")
+}
+}

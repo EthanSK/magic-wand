@@ -20,6 +20,7 @@ func AXIsProcessTrusted()->Bool {true}
 final class Harness {
  enum PenAction {case lower}
  final class Pen { func send(_ a:PenAction,at:Double){}; func move(_ dx:Double, _ dy:Double, at:Double) {} }
+ var selectedReviewMode:String?
  var handwriting:Pen?
  struct PenButtons {var draining=false,drawing=false;func lower()->Bool{false};func noteMotion(_ x: Double,_ y: Double){}}
  var writingButtons=PenButtons()
