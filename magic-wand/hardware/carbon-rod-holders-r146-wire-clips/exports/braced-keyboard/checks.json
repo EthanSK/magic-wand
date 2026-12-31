@@ -1,0 +1,789 @@
+{
+  "guide": "6ad87adf3634cb867778ce4bd92bc4b9658f42d7b0a31204599187d65bd31797",
+  "layout": "9fd59d14eb31e288d7f3b76a84a8c6671e777a710862f4f5e118395d80ac5284",
+  "physical_fit_verified": false,
+  "parts": [
+    "Keyboard_Mount",
+    "Wand_Ball"
+  ],
+  "frame": {
+    "names": [
+      "Keyboard_Mount",
+      "Wand_Ball"
+    ],
+    "guide": "6ad87adf3634cb867778ce4bd92bc4b9658f42d7b0a31204599187d65bd31797",
+    "parent_layout_sha256": "86756f7ee1aad8f6305af59a7da350c4d670a0eb300ab5f857e469144a65bc55",
+    "parts": {
+      "Keyboard_Mount": {
+        "source": "../../../carbon-rod-holders-r145-easy-swing/exports/Keyboard_Mount-print.stl",
+        "source_sha256": "9e956cdc90018adcf4ee128e989649689dd5102d8ce9f59cf02eed55aaed31b1",
+        "print_to_machine": [
+          [
+            1.0,
+            0.0,
+            0.0,
+            38.910292625427246
+          ],
+          [
+            0.0,
+            1.0,
+            0.0,
+            140.2780021429062
+          ],
+          [
+            0.0,
+            0.0,
+            1.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "volume_mm3": 16045.504,
+        "donor_layout_sha256": "59a8ad0efa6fee3c98ca1f6948f107307889f5ea28864dfe37697bbd9d3a5cb4"
+      },
+      "Wand_Ball": {
+        "source": "../../../carbon-rod-holders-r145-easy-swing/exports/Wand_Ball-print.stl",
+        "source_sha256": "6e4f8b29390f8da966acc1d8e05fdac4b5d743d3fa893bb132076b1af63e9b17",
+        "print_to_machine": [
+          [
+            1.0,
+            0.0,
+            0.0,
+            128.0
+          ],
+          [
+            0.0,
+            1.0,
+            0.0,
+            84.0
+          ],
+          [
+            0.0,
+            0.0,
+            1.0,
+            -9.681293988705875e-08
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "volume_mm3": 4820.614,
+        "donor_layout_sha256": "59a8ad0efa6fee3c98ca1f6948f107307889f5ea28864dfe37697bbd9d3a5cb4",
+        "checked_source": "braced-print-only.stl",
+        "checked_source_sha256": "50db5ddf5bdeeb6db626e7f94ee3818df86ee5a9ea6992c9388993f769feebe8",
+        "adhesion_aid_volume": 2205.9335
+      }
+    },
+    "layout_sha256": "9fd59d14eb31e288d7f3b76a84a8c6671e777a710862f4f5e118395d80ac5284"
+  },
+  "primary": {
+    "archive": "769aae381f07571542aa5f3aac077163d4a07a183aef2d846af40a1b8403df16",
+    "gcode_sha256": "3b5b8bf206652fe749322b64a735365c9af75fc2400844a22636541aeb904cba",
+    "gap": 10.242000848054886,
+    "sections": {
+      "Keyboard_Mount": {
+        "outside_0.3_mm": {
+          "z_mm": 0.2,
+          "area_mm2": 0.0
+        },
+        "new_overhang": {
+          "z_mm": 34.0,
+          "area_mm2": 17.53
+        },
+        "least_previous_layer_overlap": {
+          "z_mm": 89.0,
+          "area_mm2": 20.1
+        },
+        "contact": {
+          "islands_without_brim": 2,
+          "islands_with_brim": 1,
+          "outside_faces": [
+            0.972,
+            0.974,
+            0.956
+          ],
+          "wall_sample_contact_fraction": [
+            0.604,
+            0.963
+          ],
+          "max_join_depth_mm": 0.041,
+          "bare": {
+            "area_mm2": 229.64,
+            "smallest_margin_mm": 1.33,
+            "worst_layer": 445,
+            "rigid_tip_y_m_s2": 0.4
+          },
+          "on_plate": {
+            "area_mm2": 1844.95,
+            "smallest_margin_mm": 9.636,
+            "worst_layer": 445,
+            "rigid_tip_y_m_s2": 2.883
+          }
+        },
+        "foot": {
+          "layers": 445,
+          "contact_mm2": 229.64,
+          "with_brim_mm2": 1844.95,
+          "second_layer_join_mm2": 229.1,
+          "floating": []
+        }
+      },
+      "Wand_Ball": {
+        "outside_0.3_mm": {
+          "z_mm": 0.2,
+          "area_mm2": 0.0
+        },
+        "new_overhang": {
+          "z_mm": 20.4,
+          "area_mm2": 58.19
+        },
+        "least_previous_layer_overlap": {
+          "z_mm": 15.6,
+          "area_mm2": 88.38
+        },
+        "tie_minimums": [
+          2.34,
+          2.34,
+          2.39,
+          2.39
+        ],
+        "foot": {
+          "layers": 160,
+          "contact_mm2": 1999.5,
+          "with_brim_mm2": 1999.5,
+          "second_layer_join_mm2": 1962.07,
+          "floating": []
+        }
+      }
+    },
+    "interfaces": {
+      "Wand_Ball": {
+        "inscribed_bore_radius_mm": 3.884,
+        "slit_mm": 1.5,
+        "neck_min_join_mm2": 88.38,
+        "marking": [
+          "OPUS5.6",
+          "R143"
+        ]
+      },
+      "Keyboard_Mount": {
+        "leg_section_min_mm": 1.6,
+        "free_jaw_opening_mm": 13.8,
+        "free_equator_mm": 15.7,
+        "plug_window_mm": 9.6,
+        "hook_min_join_mm2": 7.32,
+        "marking": "OPUS5.6 R145"
+      }
+    },
+    "wall_speeds": {
+      "bed": {
+        "Inner wall": 15.0,
+        "Outer wall": 15.0
+      },
+      "base": {
+        "Inner wall": 33.0,
+        "Outer wall": 23.0,
+        "Bridge": 15.0
+      },
+      "body": {
+        "Inner wall": 33.0,
+        "Outer wall": 23.0,
+        "Bridge": 15.0,
+        "Overhang wall": 15.0
+      }
+    },
+    "neck": {
+      "layers": [
+        61,
+        70
+      ],
+      "alternating_diagonals": true,
+      "max_core_speed_mm_s": 25.0
+    },
+    "tower": {
+      "root_joints": [
+        {
+          "upper_layer_top_mm": 0.4,
+          "contact_mm2": 541.78,
+          "continuous_to_bed_mm2": 541.78,
+          "unbacked_islands": []
+        },
+        {
+          "upper_layer_top_mm": 0.6,
+          "contact_mm2": 456.82,
+          "continuous_to_bed_mm2": 455.45,
+          "unbacked_islands": []
+        },
+        {
+          "upper_layer_top_mm": 0.8,
+          "contact_mm2": 371.01,
+          "continuous_to_bed_mm2": 368.61,
+          "unbacked_islands": []
+        },
+        {
+          "upper_layer_top_mm": 1.0,
+          "contact_mm2": 288.19,
+          "continuous_to_bed_mm2": 285.05,
+          "unbacked_islands": []
+        },
+        {
+          "upper_layer_top_mm": 1.2,
+          "contact_mm2": 205.79,
+          "continuous_to_bed_mm2": 201.73,
+          "unbacked_islands": []
+        },
+        {
+          "upper_layer_top_mm": 1.4,
+          "contact_mm2": 125.83,
+          "continuous_to_bed_mm2": 121.1,
+          "unbacked_islands": []
+        },
+        {
+          "upper_layer_top_mm": 1.6,
+          "contact_mm2": 125.53,
+          "continuous_to_bed_mm2": 119.96,
+          "unbacked_islands": []
+        },
+        {
+          "upper_layer_top_mm": 1.8,
+          "contact_mm2": 125.66,
+          "continuous_to_bed_mm2": 118.78,
+          "unbacked_islands": []
+        },
+        {
+          "upper_layer_top_mm": 2.0,
+          "contact_mm2": 125.27,
+          "continuous_to_bed_mm2": 117.53,
+          "unbacked_islands": []
+        },
+        {
+          "upper_layer_top_mm": 2.2,
+          "contact_mm2": 125.22,
+          "continuous_to_bed_mm2": 116.7,
+          "unbacked_islands": []
+        },
+        {
+          "upper_layer_top_mm": 2.4,
+          "contact_mm2": 125.23,
+          "continuous_to_bed_mm2": 115.82,
+          "unbacked_islands": []
+        },
+        {
+          "upper_layer_top_mm": 2.6,
+          "contact_mm2": 125.15,
+          "continuous_to_bed_mm2": 114.73,
+          "unbacked_islands": []
+        },
+        {
+          "upper_layer_top_mm": 2.8,
+          "contact_mm2": 125.02,
+          "continuous_to_bed_mm2": 113.8,
+          "unbacked_islands": []
+        },
+        {
+          "upper_layer_top_mm": 3.0,
+          "contact_mm2": 124.67,
+          "continuous_to_bed_mm2": 112.68,
+          "unbacked_islands": []
+        }
+      ],
+      "archive_sha256": "769aae381f07571542aa5f3aac077163d4a07a183aef2d846af40a1b8403df16",
+      "width_setting_mm": 3.0,
+      "tower_and_brim_bounds_mm": [
+        [
+          19.19806,
+          19.19189
+        ],
+        [
+          64.18657,
+          64.1804
+        ]
+      ],
+      "connected_bed_area_mm2": 719.82,
+      "total_deposited_bed_area_mm2": 719.82,
+      "second_layer_area_mm2": 543.37,
+      "second_layer_overlap_with_connected_base_mm2": 541.78,
+      "minimum_bed_edge_mm": 18.94,
+      "minimum_other_part_gap_first_two_layers_mm": 41.85
+    },
+    "tower_layers": 445,
+    "machine": {
+      "archive_sha256": "769aae381f07571542aa5f3aac077163d4a07a183aef2d846af40a1b8403df16",
+      "layout_sha256": "9fd59d14eb31e288d7f3b76a84a8c6671e777a710862f4f5e118395d80ac5284",
+      "parts": [
+        "Keyboard_Mount",
+        "Wand_Ball"
+      ],
+      "minimum_separation_mm": 18.292,
+      "projected_part_separation_lower_bounds_mm": {
+        "Keyboard_Mount / Wand_Ball": 18.292
+      },
+      "machine": {
+        "passed": true,
+        "project_sha256": "769aae381f07571542aa5f3aac077163d4a07a183aef2d846af40a1b8403df16",
+        "official_machine_templates_match": [
+          "machine_start_gcode",
+          "machine_end_gcode",
+          "time_lapse_gcode",
+          "change_filament_gcode"
+        ],
+        "first_object_nozzle_target_c": 245.0,
+        "first_object_bed_target_c": 60.0,
+        "printing_temperature_wait_present": true,
+        "ending_heater_targets_c": [
+          0,
+          0
+        ],
+        "approved_layer_change_extension": "R37 early_acceleration_commands",
+        "machine_limits_unchanged": true,
+        "early_acceleration_events": [
+          {
+            "layer": 0,
+            "axes": {
+              "X": 20000.0,
+              "Y": 20000.0,
+              "Z": 1500.0,
+              "E": 5000.0
+            }
+          },
+          {
+            "layer": 1,
+            "axes": {
+              "X": 1000.0,
+              "Y": 1000.0
+            }
+          },
+          {
+            "layer": 4,
+            "axes": {
+              "X": 20000.0,
+              "Y": 20000.0
+            }
+          }
+        ]
+      },
+      "filament_retraction_mm": [
+        "1.2"
+      ],
+      "filament_retraction_speed_mm_s": [
+        "35"
+      ],
+      "timelapse_type": "1"
+    },
+    "native": {
+      "error_string": "Success.",
+      "return_code": 0,
+      "layer_height": 0.20000000298023224,
+      "plates": [
+        {
+          "warning_message": "",
+          "total_predication": 17878.4609375,
+          "total_filament": null,
+          "triangle_count": 19176
+        }
+      ],
+      "archive_sha256": "769aae381f07571542aa5f3aac077163d4a07a183aef2d846af40a1b8403df16"
+    },
+    "kit": {
+      "guide": "6ad87adf3634cb867778ce4bd92bc4b9658f42d7b0a31204599187d65bd31797",
+      "scope": "keyboard",
+      "requested": [
+        "Keyboard_Mount",
+        "Wand_Ball"
+      ],
+      "plates": [
+        {
+          "file": "Complete.gcode.3mf",
+          "sha256": "769aae381f07571542aa5f3aac077163d4a07a183aef2d846af40a1b8403df16",
+          "gcode": "3b5b8bf206652fe749322b64a735365c9af75fc2400844a22636541aeb904cba",
+          "objects": {
+            "1451": "Keyboard_Mount",
+            "1453": "Wand_Ball"
+          },
+          "wall_layers": {
+            "1451": 445,
+            "1453": 160
+          }
+        }
+      ]
+    },
+    "filament": {
+      "model_g": 23.83697,
+      "total_g": 35.03,
+      "features_g": {
+        "Bottom surface": 0.42935,
+        "Bridge": 0.11844,
+        "Brim": 0.38755,
+        "Custom": 0.07252,
+        "Floating vertical shell": 0.31506,
+        "Gap infill": 0.0008,
+        "Inner wall": 12.55356,
+        "Internal solid infill": 1.09518,
+        "Outer wall": 6.72629,
+        "Overhang wall": 0.00184,
+        "Prime tower": 10.72847,
+        "Sparse infill": 2.09884,
+        "Top surface": 0.49761
+      }
+    }
+  },
+  "reopened": {
+    "archive": "4a7efcfd1dd43f37ea538a9734d0b8bc7dae8ef9a79550698d38a37692a1e702",
+    "gcode_sha256": "39f3a806f9a2acfaa6fda4bbf8a40f344207bcdca0a2b330bd3d76c7ac12eb6f",
+    "gap": 10.242000848054886,
+    "sections": {
+      "Keyboard_Mount": {
+        "outside_0.3_mm": {
+          "z_mm": 0.2,
+          "area_mm2": 0.0
+        },
+        "new_overhang": {
+          "z_mm": 34.0,
+          "area_mm2": 17.53
+        },
+        "least_previous_layer_overlap": {
+          "z_mm": 89.0,
+          "area_mm2": 20.1
+        },
+        "contact": {
+          "islands_without_brim": 2,
+          "islands_with_brim": 1,
+          "outside_faces": [
+            0.972,
+            0.974,
+            0.956
+          ],
+          "wall_sample_contact_fraction": [
+            0.604,
+            0.963
+          ],
+          "max_join_depth_mm": 0.041,
+          "bare": {
+            "area_mm2": 229.64,
+            "smallest_margin_mm": 1.33,
+            "worst_layer": 445,
+            "rigid_tip_y_m_s2": 0.4
+          },
+          "on_plate": {
+            "area_mm2": 1844.95,
+            "smallest_margin_mm": 9.636,
+            "worst_layer": 445,
+            "rigid_tip_y_m_s2": 2.883
+          }
+        },
+        "foot": {
+          "layers": 445,
+          "contact_mm2": 229.64,
+          "with_brim_mm2": 1844.95,
+          "second_layer_join_mm2": 229.1,
+          "floating": []
+        }
+      },
+      "Wand_Ball": {
+        "outside_0.3_mm": {
+          "z_mm": 0.2,
+          "area_mm2": 0.0
+        },
+        "new_overhang": {
+          "z_mm": 20.4,
+          "area_mm2": 58.19
+        },
+        "least_previous_layer_overlap": {
+          "z_mm": 15.6,
+          "area_mm2": 88.38
+        },
+        "tie_minimums": [
+          2.34,
+          2.34,
+          2.39,
+          2.39
+        ],
+        "foot": {
+          "layers": 160,
+          "contact_mm2": 1999.5,
+          "with_brim_mm2": 1999.5,
+          "second_layer_join_mm2": 1962.07,
+          "floating": []
+        }
+      }
+    },
+    "interfaces": {
+      "Wand_Ball": {
+        "inscribed_bore_radius_mm": 3.884,
+        "slit_mm": 1.5,
+        "neck_min_join_mm2": 88.38,
+        "marking": [
+          "OPUS5.6",
+          "R143"
+        ]
+      },
+      "Keyboard_Mount": {
+        "leg_section_min_mm": 1.6,
+        "free_jaw_opening_mm": 13.8,
+        "free_equator_mm": 15.7,
+        "plug_window_mm": 9.6,
+        "hook_min_join_mm2": 7.32,
+        "marking": "OPUS5.6 R145"
+      }
+    },
+    "wall_speeds": {
+      "bed": {
+        "Inner wall": 15.0,
+        "Outer wall": 15.0
+      },
+      "base": {
+        "Inner wall": 33.0,
+        "Outer wall": 23.0,
+        "Bridge": 15.0
+      },
+      "body": {
+        "Inner wall": 33.0,
+        "Outer wall": 23.0,
+        "Bridge": 15.0,
+        "Overhang wall": 15.0
+      }
+    },
+    "neck": {
+      "layers": [
+        61,
+        70
+      ],
+      "alternating_diagonals": true,
+      "max_core_speed_mm_s": 25.0
+    },
+    "tower": {
+      "root_joints": [
+        {
+          "upper_layer_top_mm": 0.4,
+          "contact_mm2": 541.78,
+          "continuous_to_bed_mm2": 541.78,
+          "unbacked_islands": []
+        },
+        {
+          "upper_layer_top_mm": 0.6,
+          "contact_mm2": 456.82,
+          "continuous_to_bed_mm2": 455.45,
+          "unbacked_islands": []
+        },
+        {
+          "upper_layer_top_mm": 0.8,
+          "contact_mm2": 371.01,
+          "continuous_to_bed_mm2": 368.61,
+          "unbacked_islands": []
+        },
+        {
+          "upper_layer_top_mm": 1.0,
+          "contact_mm2": 288.19,
+          "continuous_to_bed_mm2": 285.05,
+          "unbacked_islands": []
+        },
+        {
+          "upper_layer_top_mm": 1.2,
+          "contact_mm2": 205.79,
+          "continuous_to_bed_mm2": 201.73,
+          "unbacked_islands": []
+        },
+        {
+          "upper_layer_top_mm": 1.4,
+          "contact_mm2": 125.83,
+          "continuous_to_bed_mm2": 121.1,
+          "unbacked_islands": []
+        },
+        {
+          "upper_layer_top_mm": 1.6,
+          "contact_mm2": 125.53,
+          "continuous_to_bed_mm2": 119.96,
+          "unbacked_islands": []
+        },
+        {
+          "upper_layer_top_mm": 1.8,
+          "contact_mm2": 125.66,
+          "continuous_to_bed_mm2": 118.78,
+          "unbacked_islands": []
+        },
+        {
+          "upper_layer_top_mm": 2.0,
+          "contact_mm2": 125.27,
+          "continuous_to_bed_mm2": 117.53,
+          "unbacked_islands": []
+        },
+        {
+          "upper_layer_top_mm": 2.2,
+          "contact_mm2": 125.22,
+          "continuous_to_bed_mm2": 116.7,
+          "unbacked_islands": []
+        },
+        {
+          "upper_layer_top_mm": 2.4,
+          "contact_mm2": 125.23,
+          "continuous_to_bed_mm2": 115.82,
+          "unbacked_islands": []
+        },
+        {
+          "upper_layer_top_mm": 2.6,
+          "contact_mm2": 125.15,
+          "continuous_to_bed_mm2": 114.73,
+          "unbacked_islands": []
+        },
+        {
+          "upper_layer_top_mm": 2.8,
+          "contact_mm2": 125.02,
+          "continuous_to_bed_mm2": 113.8,
+          "unbacked_islands": []
+        },
+        {
+          "upper_layer_top_mm": 3.0,
+          "contact_mm2": 124.67,
+          "continuous_to_bed_mm2": 112.68,
+          "unbacked_islands": []
+        }
+      ],
+      "archive_sha256": "4a7efcfd1dd43f37ea538a9734d0b8bc7dae8ef9a79550698d38a37692a1e702",
+      "width_setting_mm": 3.0,
+      "tower_and_brim_bounds_mm": [
+        [
+          19.19806,
+          19.19189
+        ],
+        [
+          64.18657,
+          64.1804
+        ]
+      ],
+      "connected_bed_area_mm2": 719.82,
+      "total_deposited_bed_area_mm2": 719.82,
+      "second_layer_area_mm2": 543.37,
+      "second_layer_overlap_with_connected_base_mm2": 541.78,
+      "minimum_bed_edge_mm": 18.94,
+      "minimum_other_part_gap_first_two_layers_mm": 41.85
+    },
+    "tower_layers": 445,
+    "machine": {
+      "archive_sha256": "4a7efcfd1dd43f37ea538a9734d0b8bc7dae8ef9a79550698d38a37692a1e702",
+      "layout_sha256": "9fd59d14eb31e288d7f3b76a84a8c6671e777a710862f4f5e118395d80ac5284",
+      "parts": [
+        "Keyboard_Mount",
+        "Wand_Ball"
+      ],
+      "minimum_separation_mm": 18.292,
+      "projected_part_separation_lower_bounds_mm": {
+        "Keyboard_Mount / Wand_Ball": 18.292
+      },
+      "machine": {
+        "passed": true,
+        "project_sha256": "4a7efcfd1dd43f37ea538a9734d0b8bc7dae8ef9a79550698d38a37692a1e702",
+        "official_machine_templates_match": [
+          "machine_start_gcode",
+          "machine_end_gcode",
+          "time_lapse_gcode",
+          "change_filament_gcode"
+        ],
+        "first_object_nozzle_target_c": 245.0,
+        "first_object_bed_target_c": 60.0,
+        "printing_temperature_wait_present": true,
+        "ending_heater_targets_c": [
+          0,
+          0
+        ],
+        "approved_layer_change_extension": "R37 early_acceleration_commands",
+        "machine_limits_unchanged": true,
+        "early_acceleration_events": [
+          {
+            "layer": 0,
+            "axes": {
+              "X": 20000.0,
+              "Y": 20000.0,
+              "Z": 1500.0,
+              "E": 5000.0
+            }
+          },
+          {
+            "layer": 1,
+            "axes": {
+              "X": 1000.0,
+              "Y": 1000.0
+            }
+          },
+          {
+            "layer": 4,
+            "axes": {
+              "X": 20000.0,
+              "Y": 20000.0
+            }
+          }
+        ]
+      },
+      "filament_retraction_mm": [
+        "1.2"
+      ],
+      "filament_retraction_speed_mm_s": [
+        "35"
+      ],
+      "timelapse_type": "1"
+    },
+    "native": {
+      "error_string": "Success.",
+      "return_code": 0,
+      "layer_height": 0.20000000298023224,
+      "plates": [
+        {
+          "warning_message": "",
+          "total_predication": 17876.580078125,
+          "total_filament": null,
+          "triangle_count": 19176
+        }
+      ],
+      "archive_sha256": "4a7efcfd1dd43f37ea538a9734d0b8bc7dae8ef9a79550698d38a37692a1e702"
+    },
+    "kit": {
+      "guide": "6ad87adf3634cb867778ce4bd92bc4b9658f42d7b0a31204599187d65bd31797",
+      "scope": "keyboard",
+      "requested": [
+        "Keyboard_Mount",
+        "Wand_Ball"
+      ],
+      "plates": [
+        {
+          "file": "Complete.gcode.3mf",
+          "sha256": "4a7efcfd1dd43f37ea538a9734d0b8bc7dae8ef9a79550698d38a37692a1e702",
+          "gcode": "39f3a806f9a2acfaa6fda4bbf8a40f344207bcdca0a2b330bd3d76c7ac12eb6f",
+          "objects": {
+            "1451": "Keyboard_Mount",
+            "1453": "Wand_Ball"
+          },
+          "wall_layers": {
+            "1451": 445,
+            "1453": 160
+          }
+        }
+      ]
+    },
+    "filament": {
+      "model_g": 23.83697,
+      "total_g": 35.03,
+      "features_g": {
+        "Bottom surface": 0.42935,
+        "Bridge": 0.11844,
+        "Brim": 0.38755,
+        "Custom": 0.07252,
+        "Floating vertical shell": 0.31506,
+        "Gap infill": 0.0008,
+        "Inner wall": 12.55356,
+        "Internal solid infill": 1.09518,
+        "Outer wall": 6.72629,
+        "Overhang wall": 0.00184,
+        "Prime tower": 10.72847,
+        "Sparse infill": 2.09884,
+        "Top surface": 0.49761
+      }
+    }
+  }
+}

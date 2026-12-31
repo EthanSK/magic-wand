@@ -59,6 +59,29 @@ pieces keep their own R145 and R143 development marks.
   reach than the handheld arrangement plus slack for the swing. Keep them
   clear of the jaws and tube rest. Check full travel before connecting power.
 
+## Keyboard mount on its own
+
+The [keyboard plate](exports/braced-keyboard/layout.3mf) uses only the
+[R145 clip and ball sleeve](../carbon-rod-holders/assembly/?version=r145&component=keyboard).
+The ball sits on a 44 × 46 mm disposable foot with four small braces.
+These support the sleeve at the corners above the round bearing.
+The installed parts have the same shape as before.
+The foot has about 2,000 mm² of first-layer contact, compared with
+682 mm² on the failed wider rim. A large footprint alone cannot guarantee adhesion.
+
+Once cool, support the sleeve while snipping the four thin ties where
+they join the sleeve. Peel the foot away from the flat on the ball.
+Remove the brim from the tall clip. Check for rough spots and try the
+fit with a bare tube and an empty keyboard edge before routing wires.
+
+[Print-only file](exports/braced-keyboard/R145-Keyboard-Braced-A1-mini-PETG-print-only.3mf)
+· [Two parts](exports/braced-keyboard/kit.json)
+· [Checks](exports/braced-keyboard/checks.json)
+
+To rebuild in the same CAD environment, use a fresh scratch directory
+for `WORK`. Run `python3 braced146.py "$WORK"` followed by
+`python3 check_braced146.py "$WORK"`. Both scripts work offline.
+
 ## Ball sleeve and bed contact
 
 Both combined plates failed at the ball sleeve. Keep these files for

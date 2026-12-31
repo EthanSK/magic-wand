@@ -1,0 +1,23 @@
+{
+  "guide": "6ad87adf3634cb867778ce4bd92bc4b9658f42d7b0a31204599187d65bd31797",
+  "scope": "keyboard",
+  "requested": [
+    "Keyboard_Mount",
+    "Wand_Ball"
+  ],
+  "plates": [
+    {
+      "file": "R145-Keyboard-Braced-A1-mini-PETG-print-only.3mf",
+      "sha256": "845a5a9b532b60dee303ffb995dc805d82907ae54550f8730278478a85c4ab5b",
+      "gcode": "3b5b8bf206652fe749322b64a735365c9af75fc2400844a22636541aeb904cba",
+      "objects": {
+        "1451": "Keyboard_Mount",
+        "1453": "Wand_Ball"
+      },
+      "wall_layers": {
+        "1451": 445,
+        "1453": 160
+      }
+    }
+  ]
+}

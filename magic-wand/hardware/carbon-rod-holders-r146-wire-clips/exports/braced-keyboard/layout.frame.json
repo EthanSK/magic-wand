@@ -1,0 +1,78 @@
+{
+  "names": [
+    "Keyboard_Mount",
+    "Wand_Ball"
+  ],
+  "guide": "6ad87adf3634cb867778ce4bd92bc4b9658f42d7b0a31204599187d65bd31797",
+  "parent_layout_sha256": "86756f7ee1aad8f6305af59a7da350c4d670a0eb300ab5f857e469144a65bc55",
+  "parts": {
+    "Keyboard_Mount": {
+      "source": "../../../carbon-rod-holders-r145-easy-swing/exports/Keyboard_Mount-print.stl",
+      "source_sha256": "9e956cdc90018adcf4ee128e989649689dd5102d8ce9f59cf02eed55aaed31b1",
+      "print_to_machine": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          38.910292625427246
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          140.2780021429062
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "volume_mm3": 16045.504,
+      "donor_layout_sha256": "59a8ad0efa6fee3c98ca1f6948f107307889f5ea28864dfe37697bbd9d3a5cb4"
+    },
+    "Wand_Ball": {
+      "source": "../../../carbon-rod-holders-r145-easy-swing/exports/Wand_Ball-print.stl",
+      "source_sha256": "6e4f8b29390f8da966acc1d8e05fdac4b5d743d3fa893bb132076b1af63e9b17",
+      "print_to_machine": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          128.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          84.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          -9.681293988705875e-08
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "volume_mm3": 4820.614,
+      "donor_layout_sha256": "59a8ad0efa6fee3c98ca1f6948f107307889f5ea28864dfe37697bbd9d3a5cb4",
+      "checked_source": "braced-print-only.stl",
+      "checked_source_sha256": "50db5ddf5bdeeb6db626e7f94ee3818df86ee5a9ea6992c9388993f769feebe8",
+      "adhesion_aid_volume": 2205.9335
+    }
+  },
+  "layout_sha256": "9fd59d14eb31e288d7f3b76a84a8c6671e777a710862f4f5e118395d80ac5284"
+}
