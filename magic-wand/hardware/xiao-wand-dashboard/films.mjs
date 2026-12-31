@@ -50,7 +50,7 @@ export function handPose(id,i,t){
     const {end,k}=circlingPose(action,t);
     return {...p,press:0,yaw:17*k*Math.cos(2*Math.PI*end),pitch:action==='reverse'?10:10-9*k*Math.sin(2*Math.PI*end)};
   }
-  if(id==='hud-backgrounds'||id==='calm-hud'){p.key='bottom-left';p.pitch=20;p.yaw=0;}
+  if(id==='hud-transitions'||id==='hud-backgrounds'||id==='calm-hud'){p.key='bottom-left';p.pitch=20;p.yaw=0;}
   if(id==='nearest-hud'){
     p.key='bottom-left';p.pitch=i%2?19+8*u:10+9*u;p.yaw=i%2?6*u:0;
   }

@@ -153,6 +153,24 @@ export const stories = {
     ['Turn off Power Mode in Settings.', 'rest', 'hud'],
     ['The pointer still moves.', 'point', 'hud'],
   ],
+  'pause-hud': [
+    ['Open the HUD.', 'bottom-left', 'hud'],
+    ['Reach out to a button.', 'point', 'hud'],
+    ['Touch the pad and move your wrist back.', 'touch', 'contact'],
+    ['Lift to carry on from the same button.', 'lift', 'hud'],
+  ],
+  'pause-review': [
+    ['Open Review changes or Stage files.', 'bottom-left', 'review'],
+    ['Rest your thumb on the pad.', 'touch', 'contact'],
+    ['Move the pointer around the text.', 'point', 'review'],
+    ['Lift and start a new circle to navigate.', 'circle', 'review'],
+  ],
+  'hud-transitions': [
+    ['Open Home in VS Code.', 'bottom-left', 'hud'],
+    ['Aim at VS Code mode. The outer buttons open.', 'point', 'hud'],
+    ['Reach past Stage files to Review changes.', 'slow', 'hud'],
+    ['Move back to fold the buttons away.', 'rest', 'hud'],
+  ],
   'hud-backgrounds': [
     ['Open the Home HUD.', 'bottom-left', 'hud'],
     ['Off keeps the plain colours.', 'point', 'hud'],
@@ -541,10 +559,10 @@ export const stories = {
     ['Tap again quickly to centre the pointer on the main display.', 'touch', 'centre'],
   ],
   'hud-right-click': [
-    ['Aim at an item with a shortcut menu.', 'point', 'aim'],
-    ['Start with the HUD closed and outside review mode.', 'rest', 'still'],
-    ['Double-click the HUD button, normally at the bottom left.', 'double', 'click'],
-    ['The app gets a right-click at the pointer.', 'release', 'menu'],
+    ['Start with the HUD closed.', 'rest', 'still'],
+    ['Tap the HUD button twice.', 'double', 'click'],
+    ['The shortcut menu opens at the pointer.', 'release', 'menu'],
+    ['V1 switches back two apps instead.', 'rest', 'hud'],
   ],
   screenshot: [
     ['Click the mouse button three times in one place.', 'triple', 'click'],

@@ -1,5 +1,13 @@
 # Verified lessons
 
+## 2026-12-31 — Keep the highlight through a change of grip
+
+Touching the pad between consecutive navigation reports can hide an entire wrist movement. Suspend the angular stream at the contact edge and consume its next absolute position as a fresh baseline. Keep the accumulated aim, the review transaction and its heartbeat. A touch during text selection must clear the partial circle as well as the next step.
+
+A gravity reading cannot distinguish a 145° pitch from a rolled grip at 35°. A stale over-the-top reference survived reacquisition and reversed both pointer axes throughout a two-second replay. The ordinary gesture axes stayed correct. Check the actual pointer after a gap as well as uninterrupted swings. A good resting gyro zero does not verify heading.
+
+Keep double-click from closed as right-click. For the optional switch-by-count trial, count taps before sending any modifier. Separate Command-Tab pairs can switch between the same two apps. Send one native switch sequence for a completed burst and release Command in that sequence.
+
 ## 2026-12-31 — Verify a real page end and replay the full contact
 
 An enabled AppKit scroll bar can expose a zero-to-one value without explicit limits. Check its identity, range, direction and freshness across readings. A stalled wheel or missing scroll bar cannot establish that the page has reached an end. At a crawl, test several seconds of delivered distance in both directions and then verify zero output at rest.

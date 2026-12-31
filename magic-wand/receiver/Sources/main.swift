@@ -246,6 +246,10 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
     /// The pending `hudButtonTap` is a tap that opened the HUD from closed: a
     /// second press inside its double-click window right-clicks instead.
     var hudButtonClosedTap=false // Previously middleClosedTap.
+    /// Finished short taps in a run that started from a closed Home HUD. Zero
+    /// means no run. `hudButtonTap` is its only timer, so whatever cancels a
+    /// pending tap also stops the run.
+    var hudAppTaps=0, hasHUDAppTaps=false
     var circleLight=false
     var circleTimer:Timer?,lowDelayTimer:Timer?
     var heartbeat: Timer?
@@ -522,6 +526,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         controls.onHUDAction = { (WandPointerEffects.sink as? WandPointerTrail)?.hudAction() }
         // Only an actual foreground change triggers the puff. Don't poll
         // the frontmost process or ask Accessibility on the input path.
+        lastActivePID = NSWorkspace.shared.frontmostApplication?.processIdentifier
         trailActivation = NSWorkspace.shared.notificationCenter.addObserver(
             forName: NSWorkspace.didActivateApplicationNotification, object: nil, queue: .main
         ) { [weak self] note in
@@ -531,6 +536,8 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
             WandInputLane.shared.async { [weak self] in
                 guard let self, self.lastActivePID != pid else { return }
                 self.lastActivePID = pid
+                // "Back two apps" was counted from the app he was in.
+                self.cancelHUDAppTaps()
                 if self.trailAllowed { (WandPointerEffects.sink as? WandPointerTrail)?.switchedApp() }
             }
         }
@@ -692,7 +699,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         let oldActivity=debugControlFlags[.activityPulses]
         let oldCircle=debugControlFlags[.circleScreenshot]
         for setting:WandSetting in [.swapBottomKeys,.verticalInversion,.touchRecenter,.touchLight,.layeredRecording,.hudRightClick,
-            .screenshotTripleClick,.nativeScrollCurve,.scrollDirectionLock,.pageRamp,.smoothPageScroll,.finePageScroll,.circleScreenshot,.movableHUD, .writingScreenshots, .smoothHUDSelection, .nearestHUDSelection, .wandAnimations, .hudBackgrounds, .calmHUDScenes, .debugShortcut, .appGestures, .heldShortcuts, .landingAim, .outerLevels, .cinematicSpells, .bedtimeTrail, .recordingPreview, .agentFlowCircling, .calibrationNotice, .spellStats, .natureTrail, .trailTransitions, .writingDoubleClickExit, .writingHistory, .localInkReader, .recordingLevel, .speechUnavailable, .freeAimCorrections, .slowAimRecovery, .customHUDAim, .keepFollowUpsOpen, .activityPulses, .updateRoom, .betterDoubleTap, .relativeScrollBrake, .clickAtPress, .pointerTrail, .hudColours,.parkedHUDTouch,.pointerDuringHUD,.sustainedScroll,.fractionalPointer,.longGapProtection,.buttonJoltGuard,.dropJoltGuard,.resumeHUDSelection] {
+            .screenshotTripleClick,.nativeScrollCurve,.scrollDirectionLock,.pageRamp,.smoothPageScroll,.finePageScroll,.circleScreenshot,.movableHUD, .writingScreenshots, .smoothHUDSelection, .nearestHUDSelection, .wandAnimations, .pauseHUDOnTouch, .pauseReviewOnTouch, .hudTransitions, .hudBackgrounds, .calmHUDScenes, .debugShortcut, .appGestures, .heldShortcuts, .landingAim, .outerLevels, .cinematicSpells, .bedtimeTrail, .recordingPreview, .agentFlowCircling, .calibrationNotice, .spellStats, .natureTrail, .trailTransitions, .writingDoubleClickExit, .writingHistory, .localInkReader, .recordingLevel, .speechUnavailable, .freeAimCorrections, .slowAimRecovery, .customHUDAim, .keepFollowUpsOpen, .activityPulses, .updateRoom, .betterDoubleTap, .relativeScrollBrake, .clickAtPress, .pointerTrail, .hudColours,.parkedHUDTouch,.pointerDuringHUD,.sustainedScroll,.fractionalPointer,.longGapProtection,.buttonJoltGuard,.dropJoltGuard,.resumeHUDSelection] {
             debugControlFlags[setting]=settings.sessionFlag(setting,otherwise:saved[setting.rawValue] as? Bool ?? setting.defaultFlag)
         }
         if oldMotion != debugControlFlags[.wandAnimations] {
@@ -763,7 +770,13 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
             virtual.touchLightEnabled = debugControlFlags[.touchLight] == true
             virtual.showTouch(pointerInputPolicy.isTouching(at:ProcessInfo.processInfo.systemUptime))
         }
-        hasHUDRightClick=debugControlFlags[.hudRightClick] == true
+        // Ethan kept closed-HUD right-click. Counting taps replaces it only
+        // for a deliberate Debug trial, never on an upgrade or reset.
+        let useTapCount = settings.sessionNumber(.hudTapVersion, otherwise: 0) == 1
+        let tapShortcut = debugControlFlags[.hudRightClick] == true
+        if useTapCount != hasHUDAppTaps || tapShortcut != hasHUDRightClick { cancelHUDAppTaps() }
+        hasHUDRightClick = tapShortcut
+        hasHUDAppTaps = useTapCount
         let shortcut=debugControlFlags[.screenshotTripleClick] == true
         if shortcut != hasScreenshotTripleClick {nativeClicks.cancel();tripleClick.cancel()}
         hasScreenshotTripleClick=shortcut
@@ -818,6 +831,16 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         heldScroll.hasRelativeBrake = debugControlFlags[.relativeScrollBrake] == true
         controls.resumesAfterAdjustment=isSense && pointerInputPolicy.requiresTouch && debugControlFlags[.resumeHUDSelection] == true
         if !controls.resumesAfterAdjustment {pointerInputPolicy.resumesSelection=false}
+        let pauseAim = debugControlFlags[.pauseHUDOnTouch] == true
+        let pauseReview = debugControlFlags[.pauseReviewOnTouch] == true
+        if pointerInputPolicy.pauseHUDOnTouch != pauseAim && hudSession {
+            navStream.suspend();moveStream.suspend();legacyHUDStream.suspend()
+        }
+        if pointerInputPolicy.pauseReviewOnTouch != pauseReview && wandShortcutMode != nil && !wandShortcutCircle.useAxisGestures {
+            navStream.suspend();wandShortcutCircle.reset()
+        }
+        pointerInputPolicy.pauseHUDOnTouch=pauseAim
+        pointerInputPolicy.pauseReviewOnTouch=pauseReview
         pointerInputPolicy.touchAfterRelease=debugControlFlags[.parkedHUDTouch] == true
         hasPointerDuringHUD=debugControlFlags[.pointerDuringHUD] == true
         hasSustainedScrolling=debugControlFlags[.sustainedScroll] == true
@@ -1080,6 +1103,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
                                 smooth: isSense && debugControlFlags[.smoothHUDSelection] == true,
                                 nearestOnReach: !isSense || debugControlFlags[.nearestHUDSelection] == true,
                                 animations: animationsEnabled,
+                                transitions: debugControlFlags[.hudTransitions] == true,
                                 backgrounds: isSense && debugControlFlags[.hudBackgrounds] == true,
                                 calmScenes: isSense && debugControlFlags[.calmHUDScenes] == true,
                                 natureTrail: debugControlFlags[.natureTrail] == true &&
@@ -1190,6 +1214,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
             "hasContextualMouseHold":hasContextualMouseHold,
             "inputExecution":["dedicated":WandInputLane.shared.isActive]]
         value["supportsAppGestures"] = controls.supportsAppGestures
+        value["supportsHUDTaps"] = controls.supportsHUDTaps
         value["supportsHUDBackgrounds"] = controls.supportsHUDBackgrounds
         value["supportsCalmHUDScenes"] = controls.supportsCalmHUDScenes
         value["hudPicturesEnabled"] = controls.hudPicturesEnabled
@@ -1339,7 +1364,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         hudSession=false;hudEntryPress=false
         finishScroll()
         controls.cancel(); hudActive = false; hudWatchdog?.invalidate(); hudWatchdog = nil
-        generation += 1; hudButtonHold?.invalidate();hudButtonTap?.invalidate();hudButtonHold=nil;hudButtonTap=nil;hudButtonClosedTap=false;hudButtonOperating=false;pointerInHUD=false;hudButtonHeld=false;controls.persistent("dismiss");releaseButtons(); ready = false; tx = nil; chunks = []; input = ""; writing = false; configuring = false; uartPaused = false
+        generation += 1; hudButtonHold?.invalidate();hudButtonTap?.invalidate();hudButtonHold=nil;hudButtonTap=nil;hudButtonClosedTap=false;hudAppTaps=0;hudButtonOperating=false;pointerInHUD=false;hudButtonHeld=false;controls.persistent("dismiss");releaseButtons(); ready = false; tx = nil; chunks = []; input = ""; writing = false; configuring = false; uartPaused = false
     }
     func reconnect() {
         if isSense { senseLink?.drop("receiver deadline"); endSenseSession(); return }
@@ -1556,6 +1581,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
                 // The device prints each edge before the click it emits on release,
                 // so a consumed (scrolled) hold's endpoint click is dropped by order.
                 if value=="0" || value=="1" {
+                    if value=="1" {cancelHUDAppTaps()}
                     guard actionPause.admit(.mouseButton,down:value=="1") else {continue}
                     // A real switch click can begin and end entirely between
                     // touch edges. Ethan only recentres with two light taps.
@@ -1657,6 +1683,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
             if let marker = line.range(of: "@HUD "), !paused { handleHUD(String(line[marker.upperBound...])) }
             if let marker = line.range(of: "@STT "), !restoring {
                 let value=String(line[marker.upperBound...]).trimmingCharacters(in: .whitespaces)
+                if value=="1" {cancelHUDAppTaps()}
                 guard AXIsProcessTrusted() else {
                     if value == "1" { reportBlockedAction(.accessibility, speech:true) }
                     continue
@@ -1750,7 +1777,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         acceptHUDContext=false
         sendReview(review.cancel());appMode=nil;reviewTimer?.invalidate();reviewTimer=nil
         hudSession=false;hudEntryPress=false;hudActive=false;pointerInHUD=false;hudButtonOperating=false;navigationOpenedHUD=false;hudButtonHeld=false
-        hudButtonTap?.invalidate();hudButtonTap=nil;hudButtonHold?.invalidate();hudButtonHold=nil;hudButtonClosedTap=false
+        hudButtonTap?.invalidate();hudButtonTap=nil;hudButtonHold?.invalidate();hudButtonHold=nil;hudButtonClosedTap=false;hudAppTaps=0
         stopHUDWatchdog();if notifyNative {controls.persistent("dismiss")}
         queue("global.wandAppMode=undefined;setHUDOpen(false);updateLights();")
         log("HUD_CLOSED",reason)
@@ -1769,6 +1796,54 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         transition(to:buttons|2,at:point);transition(to:buttons & ~2,at:point)
         senseVirtual?.clickLight()
         log("HUD_RIGHT_CLICK")
+    }
+    /// Ethan: "if I double click or triple click the HUD button, it should
+    /// switch app back that many times", "only if it starts off from closed".
+    /// Nothing else may own the Wand's buttons, from the first tap to the switch.
+    func hudAppTapsAllowed()->Bool {
+        guard hasHUDRightClick,hasHUDAppTaps,controls.supportsHUDTaps,ready,!restoring,!actionPause.paused,!buttonCheck.active,
+              selectedReviewMode==nil,!screenshotActive,!screenshot.ownsPointer,
+              handwriting==nil,!writingButtons.draining,
+              !scrollActive,!heldScroll.active,!pointerRouter.mouseButtonHeld,buttons==0 else{return false}
+        if isSense && (senseRoleRouter.mouseClaimed || senseRoleRouter.holdingDebug || senseRoleRouter.speechDown) {return false}
+        return AXIsProcessTrusted()
+    }
+    /// Another button, app or gesture came between the taps. A lone first tap
+    /// keeps its own timer and still switches app once.
+    func cancelHUDAppTaps() {
+        if hudAppTaps>1 {
+            hudButtonTap?.invalidate();hudButtonTap=nil
+            // The HUD is already closed, so the next press opens it as usual.
+            hudButtonLastRelease = -100
+        }
+        hudAppTaps=0
+    }
+    /// The second or later release. Only a real short tap counts. A hold drops
+    /// the whole run, because it was not a request to switch apps.
+    func countHUDAppTap(now:Double) {
+        guard hudButtonWasTap(now:now),!hudSession,hudAppTapsAllowed() else{cancelHUDAppTaps();return}
+        hudAppTaps+=1;hudButtonLastRelease=now
+        hudButtonTap?.invalidate()
+        hudButtonTap=WandRunLoop.commonTimer(interval:hudDoubleClickInterval,repeats:false){[weak self] _ in
+            self?.finishHUDAppTaps(now:ProcessInfo.processInfo.systemUptime)
+        }
+    }
+    /// Send the whole count once, so no app in between is ever activated.
+    /// A count that waited behind a stalled Mac is dropped, not sent late.
+    func finishHUDAppTaps(now:Double) {
+        let count=hudAppTaps,age=now-hudButtonLastRelease
+        guard count>1, hudButtonTap != nil else {return}
+        cancelHUDAppTaps()
+        guard !hudSession,hudAppTapsAllowed(),age>=0,age<=hudDoubleClickInterval+0.15 else{return}
+        guard let origin=lastActivePID, controls.switchApps(steps:count,origin:origin) else {
+            log("HUD_APP_TAPS_BLOCKED", String(count));return
+        }
+        log("HUD_APP_TAPS_SENT",String(count))
+    }
+    /// Sense uses the button's physical duration, so late delivery cannot turn
+    /// a quick tap into a hold. Puck keeps its original arrival clock.
+    func hudButtonWasTap(now:Double)->Bool {
+        hudButtonPhysicalDuration().map{$0<hudHoldSeconds+0.08} ?? (now-hudButtonPressedAt<hudHoldSeconds)
     }
     func setScreenshotActive(_ active:Bool) {
         if active { circling.cancel() }
@@ -2043,24 +2118,41 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
             // has the usual double-click and repeat behaviour.
             if appShortcut && currentApp && hudSession {
                 guard ready,!actionPause.paused,!buttonCheck.active,!screenshotActive,!screenshot.ownsPointer else{return}
-                hudButtonLastRelease = -100;hudButtonClosedTap=false
+                hudButtonLastRelease = -100;hudButtonClosedTap=false;hudAppTaps=0
                 hudButtonTap?.invalidate();hudButtonTap=nil;hudButtonHold?.invalidate();hudButtonHold=nil
                 hudButtonHeld=true;hudButtonQualified=false;hudEntryPress=false
                 hudButtonMouseX=0;hudButtonMouseSampleAt = -100
                 openWandHUD(now:now,currentApp:true)
                 return
             }
-            if now-hudButtonLastRelease<=hudDoubleClickInterval {
+            // A run needs its timer still waiting. A lost release leaves none,
+            // so an unproven press can never add to the count.
+            let withinWindow=now-hudButtonLastRelease<=hudDoubleClickInterval
+            let continuesTaps=withinWindow && hudAppTaps>0 && hudButtonTap != nil &&
+                !currentApp && !appShortcut && hudAppTapsAllowed()
+            if hudAppTaps>1 && !continuesTaps {
+                // Either way this press then starts afresh from a closed HUD.
+                if !withinWindow && hudButtonTap != nil {finishHUDAppTaps(now:now)} // Its timer ran late.
+                else {cancelHUDAppTaps()}
+            }
+            if withinWindow && hudButtonLastRelease >= 0 {
                 // Double click still dismisses, cancelling the first tap's pending use.
-                // Started from a closed HUD it is Ethan's right click instead
-                // (2026-10-30); its first press only showed the HUD, so close that.
-                let rightClick=hasHUDRightClick && hudButtonClosedTap && hudButtonTap != nil
+                // From closed, right-click on this press. Only the optional
+                // tap-count trial can keep counting instead. Either way the
+                // first press only showed the HUD, so close that.
+                let rightClick=hasHUDRightClick && !hasHUDAppTaps && hudButtonClosedTap && hudButtonTap != nil
+                let taps=continuesTaps ? hudAppTaps : 0
                 hudButtonLastRelease = -100;hudButtonDoubleConsumed=true;hudButtonClosedTap=false
                 hudButtonTap?.invalidate();hudButtonTap=nil;hudButtonHold?.invalidate();hudButtonHold=nil
-                closeHUD(reason:rightClick ? "middle double click from closed" : "middle double click")
+                // From the third tap the HUD is already closed.
+                if hudSession || !continuesTaps {
+                    closeHUD(reason:rightClick || continuesTaps ? "middle double click from closed" : "middle double click")
+                }
+                hudAppTaps=taps // Closing clears it. The release decides whether this press counts.
                 if rightClick {hudDoubleRightClick()}
                 return
             }
+            hudAppTaps=0
             let closedTapPending=hudButtonClosedTap;hudButtonClosedTap=false
             // A session Agentic Mouse no longer shows (it quit or lost the
             // lease) is stale: start a fresh HUD instead of steering nothing.
@@ -2123,7 +2215,13 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
             if selectedReviewMode != nil && !hudButtonHeld {hudButtonDoubleConsumed=false;return}
             finishWandShortcut(commit:true)
             // The double click's own release: it is still a release.
-            if hudButtonDoubleConsumed {hudButtonDoubleConsumed=false;hudButtonHeld=false;hudButtonQualified=false;return}
+            if hudButtonDoubleConsumed {
+                hudButtonDoubleConsumed=false;hudButtonHeld=false;hudButtonQualified=false
+                // Another key joined this press, so it was not a plain HUD tap.
+                if currentApp || appShortcut || switchedWhileHeld {cancelHUDAppTaps()}
+                else if hudAppTaps>0 {countHUDAppTap(now:ProcessInfo.processInfo.systemUptime)}
+                return
+            }
             guard hudButtonHeld else{return}
             let openedByThisPress=navigationOpenedHUD
             hudButtonHeld=false;hudButtonQualified=false;navigationOpenedHUD=false
@@ -2133,7 +2231,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
             // Sense
             // frame time includes that interval; late Mac delivery must not turn
             // a physical quick tap into a hold. Puck keeps its original clock.
-            let tap=hudButtonPhysicalDuration().map{$0<hudHoldSeconds+0.08} ?? (now-hudButtonPressedAt<hudHoldSeconds)
+            let tap=hudButtonWasTap(now:now)
             hudButtonLastRelease=tap ? now : -100
             if hudActive {
                 hudLastUpdate=Date();controls.persistent("motion",x:navX-navOriginX,y:navY-navOriginY,mouseX:hudButtonMouseOffset)
@@ -2160,8 +2258,9 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
                 // movement and an already open HUD are not delayed. Unlike the
                 // open-HUD tap it never needed the HUD's first heartbeat.
                 hudButtonClosedTap=true
+                hudAppTaps = !appShortcut && hudAppTapsAllowed() ? 1 : 0
                 hudButtonTap=WandRunLoop.commonTimer(interval:hudDoubleClickInterval,repeats:false){[weak self] _ in
-                    guard let self else{return};self.hudButtonTap=nil;self.hudButtonClosedTap=false
+                    guard let self else{return};self.hudButtonTap=nil;self.hudButtonClosedTap=false;self.hudAppTaps=0
                     guard self.hudSession,self.acceptHUDContext,!self.restoring else{return}
                     self.controls.persistent("activate");log("HUD_TAP_USED")
                 }
@@ -2189,7 +2288,11 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         // Ethan: the bottom-left HUD selection follows the touch pad too.
         // Consume untouched stream positions without replaying them on re-entry.
         // Review outside the HUD retains its independent controls. — GPT-6.1 Sol
-        let touched = !hudSession || pointerInputPolicy.allowsHUDMotion(held:hudButtonHeld,requireTouch:hasTouchGatedHUDAim,at:ProcessInfo.processInfo.systemUptime)
+        // Keep sending the review heartbeat and consume every raw position.
+        // Selecting text must never add a clockwise or anticlockwise step.
+        let reviewing = wandShortcutMode != nil
+        let selecting = reviewing && pointerInputPolicy.pausesCircles(usingAxes:wandShortcutCircle.useAxisGestures) && pointerInputPolicy.touched == true
+        let touched = reviewing ? !selecting : !hudSession || pointerInputPolicy.allowsHUDMotion(held:hudButtonHeld,requireTouch:hasTouchGatedHUDAim,at:ProcessInfo.processInfo.systemUptime)
         // Consume positions while drawing so the highlighted card neither
         // moves during the stroke nor catches up to it on release.
         let point=navStream.update(x:x/1000,y:y/1000,using:motionFilter,allowsMotion:touched && !screenshot.isTracing)
@@ -2212,7 +2315,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
             // The mouse button retains its mouse gesture. Never interpret that held movement as review.
             // Review also holds still while one HUD button tap may become a double
             // click, and until Agentic Mouse acknowledges the resulting toggle.
-            let blocked = pointerRouter.mouseButtonHeld ? "bottom held" : reviewExitGesture.pending ? "middle held" :
+            let blocked = selecting ? "touchpad held" : pointerRouter.mouseButtonHeld ? "bottom held" : reviewExitGesture.pending ? "middle held" :
                 reviewExitGesture.awaitingSecond ? "double click pending" : reviewExitGesture.toggling(now:now) ? "toggle pending" :
                 (!ready || restoring) ? "receiver unavailable" : !context.isFresh ? "context expired" :
                 NSWorkspace.shared.frontmostApplication?.bundleIdentifier != "com.microsoft.VSCode" ? "app not frontmost" : nil
@@ -2331,6 +2434,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         case "B":
             let followingBefore=heldScroll.active || pointerRouter.mouseButtonHeld ? scrollFollowBefore:dwell.following
             if screenshot.ownsPointer {endScreenshot(reason:"scroll chord",contextActive:screenshotActive)}
+            cancelHUDAppTaps()
             sendReview(review.cancel());cancelCircleScroll();finishScroll();hudEntryPress=false;hudButtonTap?.invalidate();hudButtonTap=nil;hudButtonHold?.invalidate();hudButtonHold=nil
             if hudActive {controls.persistent("park");if navigationOpenedHUD{controls.persistent("dismiss");hudSession=false;queue("setHUDOpen(false);")}}
             else if hudButtonOperating {controls.persistent("release")}
@@ -3739,7 +3843,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         // "Just do normal scroll forward and backwards for the switch app
         // thing" (2026-10-29).
         if hudButtonHeld && !pointerRouter.mouseButtonHeld {
-            if !hasTouchGatedHUDAim || pointerInputPolicy.allowsPointer(at:now) {hudButtonMouseX+=sample.highX}
+            if pointerInputPolicy.allowsHUDMotion(held:true,requireTouch:hasTouchGatedHUDAim,at:now) {hudButtonMouseX+=sample.highX}
             hudButtonMouseSampleAt=now
         }
         let startsWindow = rawWindowStart==0 || gap>0.25

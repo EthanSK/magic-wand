@@ -21,6 +21,8 @@ func log(_ parts:Any...) {}
 struct Pause {var paused=false;func admit(_ button:Button,down:Bool)->Bool{!paused};enum Button{case mouseButton}}
 final class Rest {func pointerActivated(){};func pointerStopped(){}}
 final class Harness {
+ var hudAppTaps=0,hudButtonLastRelease = -100.0,hudButtonTap:Timer?
+ ${method('cancelHUDAppTaps')}
  struct Shortcut {var mouseClaimed=false}
  var isSense=false,senseRoleRouter=Shortcut(),touchRecenter=WandRecenterGesture()
  var nativeClicks=WandNativeClicks(),pointerTravel=0.0
@@ -76,7 +78,11 @@ func wait(_ s:Double){RunLoop.main.run(until:Date().addingTimeInterval(s))}
 func make(_ following:Bool=true)->Harness {let h=Harness();h.dwell.follow(following);return h}
 func tap(_ h:Harness){let entering = !h.dwell.following;h.edge(true);if entering {h.dwell.follow(true)};wait(0.04);h.edge(false)}
 func expect(_ ok:Bool,_ message:String){if !ok {print("FAIL: "+message);fflush(stdout);exit(1)}}
-let single=make();tap(single)
+let single=make();single.hudAppTaps=2;single.hudButtonLastRelease=30
+let switchTimer=Timer(timeInterval:1,repeats:false){_ in preconditionFailure()}
+single.hudButtonTap=switchTimer
+tap(single)
+expect(single.hudAppTaps==0 && single.hudButtonTap==nil && !switchTimer.isValid && single.hudButtonLastRelease<0,"mouse press cancels a pending HUD app switch")
 expect(!single.dwell.following && single.clicks.isEmpty && single.pendingRecenter == nil,"release stops follow immediately without clicking")
 wait(0.2);expect(single.clicks.isEmpty,"single click waits for the double/triple window")
 wait(0.13);expect(single.clicks.isEmpty,"no deferred exit click appears after 300 ms")

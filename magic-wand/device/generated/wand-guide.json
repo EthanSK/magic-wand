@@ -29,8 +29,12 @@
           "Switch app once, after waiting at most 0.3 s for a second click"
         ],
         [
-          "Double click from closed",
-          "Right-click at the pointer, with mouse follow on or off"
+          "Tap again with the HUD closed",
+          "Double-click to right-click at the pointer. Double-click an open HUD to close it. Choosing V1 in Debug temporarily replaces right-click with switching back one app per tap. That trial needs Agentic Mouse 564 or later."
+        ],
+        [
+          "Pause HUD aim",
+          "Rest your thumb on the touchpad and move your wrist back. Lift to keep aiming from the same button. Turn off Touch to aim HUD for this."
         ],
         [
           "Use one action",
@@ -54,7 +58,7 @@
         ],
         [
           "Go out twice on a card",
-          "Reach past Keys for Redo and all the way out for Undo. In VS Code, reach past the app card for Review changes or Stage files."
+          "Reach past Keys for Redo and all the way out for Undo. Reach past VS Code mode for Stage files. Go all the way out for Review changes."
         ],
         [
           "Go out twice on Utility",
@@ -62,7 +66,7 @@
         ],
         [
           "In VS Code review",
-          "Circle clockwise for next and anticlockwise for previous; click the HUD button to exit, double-click to swap Review changes and Stage files, hold to stage the selection"
+          "Circle clockwise for next and anticlockwise for previous. Touch the pad to pause circles and select text. Tap the HUD button to exit, double-click to swap Review changes and Stage files, or hold to stage the selection."
         ],
         [
           "Double click in an open HUD",

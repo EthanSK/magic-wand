@@ -624,7 +624,7 @@ class ActionControl:
                 stamp=calibration.get('savedAt')
                 if calibration['saved'] and type(stamp) in (int,float) and 0<stamp<=time.time()+5:details['savedAt']=stamp
             result['deskCalibration']=details
-        for key in ('supportsAppGestures','supportsHUDBackgrounds','supportsCalmHUDScenes','hudPicturesEnabled','steadyReading','directPointerSmoothing','pointerCatchup','pointerOutputInterpolation','directPointerStillnessRejection','touchToAimHUD','nativeMouseDrag','hasDoubleClickHoldScroll','hasContextualMouseHold','guideVisible'):
+        for key in ('supportsAppGestures','supportsHUDTaps','supportsHUDBackgrounds','supportsCalmHUDScenes','hudPicturesEnabled','steadyReading','directPointerSmoothing','pointerCatchup','pointerOutputInterpolation','directPointerStillnessRejection','touchToAimHUD','nativeMouseDrag','hasDoubleClickHoldScroll','hasContextualMouseHold','guideVisible'):
             value=status.get(key)
             if type(value) is bool:result[key]=value
         for group,keys in [('options',('flickScroll','quietMouseHold','reviewAxisGestures','orientationCompensation')),('touchFollow',('required','hasVerticalInversion'))]:
@@ -647,7 +647,9 @@ class ActionControl:
                     and 0<=row['comparedSeconds']<=row['activeSeconds']]
         settings=status.get('settings')
         if isinstance(settings,dict) and isinstance(settings.get('sessionSupported'),list):
-            keys=[key for key in settings['sessionSupported'][:128] if isinstance(key,str) and SESSION_KEY.fullmatch(key)]
+            # This menu now reaches 128 native settings. Keep validation and a
+            # bounded response without dropping the last version choices.
+            keys=[key for key in settings['sessionSupported'][:192] if isinstance(key,str) and SESSION_KEY.fullmatch(key)]
             values=settings.get('values',{});unavailable=settings.get('unavailable',{});trials=settings.get('sessionOnly',[])
             result['settings']={'sessionSupported':keys,'values':{key:values[key] for key in keys if isinstance(values,dict) and type(values.get(key)) in (bool,int)},
                 'defaults':{key:settings['defaults'][key] for key in keys if isinstance(settings.get('defaults'),dict) and type(settings['defaults'].get(key)) in (bool,int)},

@@ -211,7 +211,7 @@ struct WandSettingsView: View {
         let paused = !model.state.flag(.wandAnimations)
         return VStack(alignment: .leading, spacing: 12) {
             toggle(.wandAnimations, "Power Mode",
-                   "Turn all Wand animations on or off together. This covers Magic Trail, spells, click and scroll effects, recording flames and HUD motion. Your choices stay saved. HUD backgrounds are separate.")
+                   "Turn Magic Trail, spells, click effects, recording flames and HUD decorations on or off together. Choose HUD transitions and backgrounds separately in the HUD section.")
             if hasTrail && !model.state.flag(.pointerTrail) {
                 Divider()
                 HStack(spacing: 12) {
@@ -302,6 +302,8 @@ struct WandSettingsView: View {
             : "Grow ivy around the HUD and along the green trail. Use Magic Trail V10 or later with the HUD trail intensity above Off."
         return section(.hud, "HUD", icon: "circle.grid.3x3",
                        summary: "\(custom ? model.state.number(.hudAimSensitivity) : 100)% sensitivity · Backgrounds \(model.state.flag(.hudBackgrounds) ? "on" : "off")") {
+            toggle(.hudTransitions, "HUD transitions",
+                   "Open the outer buttons smoothly and lift each button as you aim. Works with Power Mode off. Reduce Motion keeps the HUD still. Requires Agentic Mouse 564 or later.")
             toggle(.hudBackgrounds, "HUD backgrounds",
                    "Show pictures behind the Home buttons even with Power Mode off. Choose close-ups or full scenes in Debug. Separate backgrounds need Agentic Mouse 557 or later.")
             if (contrast == .increased || reduceTransparency) && model.state.flag(.hudBackgrounds) {

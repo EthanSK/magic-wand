@@ -25,7 +25,18 @@ struct WandPointerInputPolicy {
         if usesStayOpenControls { return false }
         return !operating || (requiresTouch && allowHeldPointer)
     }
+    // Ethan rests a thumb on the pad to move his wrist without moving his
+    // selection. Touch-to-aim and the older parked controls keep their ownership.
+    var pauseHUDOnTouch = false
+    var pauseReviewOnTouch = false
+    func pausesHUD(held:Bool, requireTouch:Bool) -> Bool {
+        requiresTouch && pauseHUDOnTouch && !requireTouch && (held || !usesStayOpenControls)
+    }
+    func pausesCircles(usingAxes:Bool) -> Bool {
+        requiresTouch && pauseReviewOnTouch && !usingAxes
+    }
     func allowsHUDMotion(held:Bool, requireTouch:Bool, at now:Double) -> Bool {
+        if pausesHUD(held:held,requireTouch:requireTouch) { return touched != true }
         if usesStayOpenControls && !resumesSelection && !held && requiresTouch {return isTouching(at:now)}
         return !requireTouch || allowsPointer(at:now)
     }

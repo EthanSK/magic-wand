@@ -556,7 +556,7 @@ class BridgeTests(unittest.TestCase):
   self.assertEqual(features['settings']['sessionOnly'],['appGestures'])
  def test_backgrounds_share_settings_and_cannot_write_ivy_or_clear_trials(self):
   status=self.trial_status()
-  status['supportsHUDBackgrounds']=True
+  status['supportsHUDBackgrounds']=True;status['supportsHUDTaps']=True
   choices={'hudBackgrounds':True,'natureTrail':False,'pointerTrail':True,'wandAnimations':True,'calmHUDScenes':True}
   status['settings'].update(sessionSupported=list(choices),sessionSelectable=list(choices),
       sessionOnly=['natureTrail','pointerTrail'],values=choices)
@@ -581,6 +581,7 @@ class BridgeTests(unittest.TestCase):
    self.assertTrue(result['confirmed'])
    features=result['state']['features']
    self.assertTrue(features['supportsHUDBackgrounds'])
+   self.assertTrue(features['supportsHUDTaps'])
    self.assertIs(features['settings']['values']['hudBackgrounds'],enabled)
    self.assertIs(features['settings']['values']['natureTrail'],False)
    self.assertEqual(features['settings']['sessionOnly'],['natureTrail','pointerTrail'])
@@ -627,7 +628,7 @@ class BridgeTests(unittest.TestCase):
   root,a=self.actions(self.trial_status(),receiver=restarted);self.assertEqual(a.trial('pointerSmoothing',False,.1)[1]['outcome'],'unknown')
  def test_debug_includes_controls_after_the_original_64(self):
   status=self.trial_status()
-  keys=[f'trial{n}' for n in range(65)]+['clickAtPress','finePageScroll']
+  keys=[f'trial{n}' for n in range(127)]+['pauseHUDOnTouch','pauseReviewOnTouch','hudTransitions','clickAtPress','finePageScroll']
   status['settings'].update(sessionSupported=keys,sessionSelectable=keys,sessionOnly=keys,
       values={key:True for key in keys},defaults={key:False for key in keys})
   _,a=self.actions(status)

@@ -758,6 +758,10 @@ final class WandOrientation {
     var hasGyroRotation=false {
         didSet { if oldValue != hasGyroRotation { tracker = WandGyroRotation() } }
     }
+    // Ethan reported reversed aim after picking up the Wand. The old over-the-top
+    // reference can survive a gap when the grip changes but gravity looks similar.
+    // Latest uses V2 directly. V3 is only available as an explicit comparison.
+    private var triesOverheadCorrection:Bool { upwardAimVersion == 3 }
     var upwardAimVersion=0 {
         didSet { if oldValue != upwardAimVersion { tracker.clearElevationComparison() } }
     }
@@ -779,7 +783,7 @@ final class WandOrientation {
         guard strictGravity,hasGyroRotation,senseZero != nil else{return}
         tracker.update(micros:micros,firstMicros:firstMicros,acceleration:acceleration,degreesPerSecond:degreesPerSecond,
                        legacyElevation:upwardAimVersion==1,upwardAim:hasUpwardAim,
-                       throughTop:hasUpwardAim && upwardAimVersion==0)
+                       throughTop:hasUpwardAim && triesOverheadCorrection)
     }
     /// Sense only: the program samples gravity from one reading every 100 ms,
     /// so one sample taken during a hand jerk or twist set a wrong roll until
@@ -812,7 +816,7 @@ final class WandOrientation {
         guard enabled else{return (x,y)}
         if strictGravity,hasGyroRotation,senseZero != nil {
             return tracker.project(x:x,y:y,upwardAim:hasUpwardAim,elevationGain:hasElevationGain,
-                                   pointer:pointer && upwardAimVersion==0)
+                                   pointer:pointer && triesOverheadCorrection)
         }
         return ((x*rollCos+y*rollSin)*(hasElevationGain ? yawScale:1),y*rollCos-x*rollSin)
     }

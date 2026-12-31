@@ -44,6 +44,8 @@ final class Controls {var phases:[String]=[];var starts=0;var available=true
  func screenshotStart()->Bool{starts+=1;return available}}
 final class SwitchAppContext {var movablePanels:[Int]=[];var switchAppAdjusting=false,isActive=false}
 final class Harness {
+ var hudAppTaps=0,hudButtonLastRelease = -100.0,hudButtonTap:Timer?
+ ${method('cancelHUDAppTaps')}
  ${circlingFixture}
  struct Capture {var isRecording=false}
  enum CircleFlag {case agentFlowCircling,movableHUD}
@@ -202,7 +204,10 @@ let ordinaryX=Harness.moves.reduce(0.0){$0+$1.to.x}
 precondition(ordinaryX==highX,"screenshot sensitivity matches ordinary unheld HIGH")
 
 // Cancellations always lift the native press.
-let cancelled=make(follow:false);cancelled.setScreenshotActive(true);cancelled.receive("@BOTTOM 1")
+let cancelled=make(follow:false);cancelled.setScreenshotActive(true)
+cancelled.hudAppTaps=3;cancelled.hudButtonLastRelease=30
+cancelled.receive("@BOTTOM 1")
+precondition(cancelled.hudAppTaps==0 && cancelled.hudButtonLastRelease<0,"screenshot press cancels a pending HUD app switch")
 precondition(cancelled.screenshot.dragging);cancelled.setScreenshotActive(false)
 precondition(cancelled.ups==1 && cancelled.screenshot.phase == .idle && cancelled.commands.last=="global.wandShot=0;sleepGyro();","native cancellation or context expiry lifts the drag")
 cancelled.receive("@BOTTOM 0");precondition(cancelled.holds==0,"the latching tap's release stays consumed after cancellation")

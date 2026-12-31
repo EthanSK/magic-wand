@@ -34,6 +34,10 @@ struct Dwell {var following=false;mutating func follow(_ value:Bool){following=v
 final class Rig {
  struct Shortcut {var mouseClaimed=false}
  var senseRoleRouter=Shortcut()
+ var wandShortcutMode:String?,hudButtonHeld=false,hasTouchGatedHUDAim=false
+ struct Circle {var useAxisGestures=false,resets=0;mutating func reset(){resets+=1}}
+ struct Stream {var paused=false;mutating func suspend(){paused=true}}
+ var wandShortcutCircle=Circle(),navStream=Stream(),moveStream=Stream(),legacyHUDStream=Stream()
  var handwriting:Bool?
  var pointerInputPolicy=WandPointerInputPolicy(),touchRecenter=WandRecenterGesture()
  var ready=true,restoring=false,actionPause=Pause(),screenshot=Shot(),heldScroll=Hold(),pointerRouter=Router(),hudSession=false,dwell=Dwell()
@@ -208,6 +212,14 @@ do {
  pad.touch(true,1.6);pad.touch(false,1.7)
  precondition(pad.centers==1)
 }
+for mode in ["changes","files"] {
+ let review=Rig();review.pointerInputPolicy.requiresTouch=true;review.pointerInputPolicy.pauseReviewOnTouch=true
+ review.wandShortcutMode=mode;review.touch(true,1);review.touch(false,1.05)
+ precondition(review.wandShortcutCircle.resets==2 && review.navStream.paused && !review.legacyHUDStream.paused)
+}
+let reach=Rig();reach.hudSession=true;reach.pointerInputPolicy.requiresTouch=true;reach.pointerInputPolicy.pauseHUDOnTouch=true
+reach.touch(true,1);reach.touch(false,1.05)
+precondition(reach.navStream.paused && reach.moveStream.paused && reach.legacyHUDStream.paused && reach.centers==0)
 let r=Rig();r.pointerInputPolicy.requiresTouch=true
 r.touch(false,0);r.touch(true,1);r.touch(true,1.05);r.touch(false,1.1);r.touch(true,1.2);r.touch(false,1.3)
 precondition(r.centers==1 && !r.dwell.following,"double tap is discrete and ends with touch released")

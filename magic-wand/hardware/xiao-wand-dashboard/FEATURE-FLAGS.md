@@ -41,7 +41,22 @@ small card shows the effects switch. You can also find it at the top of
 Settings and Debug. If the trail is off too, use the shortcut beside Power
 Mode to show it. To hide just the pointer effects, open **Magic Trail** in
 Settings and turn off **Show trail**.
-Turning Power Mode off pauses the effects and keeps your individual choices.
+Turning Power Mode off pauses decorative effects and keeps your individual choices.
+
+**HUD transitions** lets the selected item lift and the outer buttons open
+smoothly, even with Power Mode off. Turn off HUD transitions or use Reduce
+Motion for immediate changes. Smooth HUD selection is a separate option.
+
+**Touch to pause HUD aim** keeps the highlight where it is while you adjust
+your grip. Lift your thumb to continue. Touch to aim takes priority when on.
+**Pause review circles on touch** lets you point and select text in Review
+changes and Stage files. After lifting your thumb, start a fresh circle.
+
+**HUD double-click to right-click** opens a shortcut menu when the HUD
+starts closed. One tap switches apps. Double-clicking an open HUD closes it.
+With Agentic Mouse 564 or later, choosing V1 temporarily replaces right-click
+with switching back one app per tap. It counts for 250–300 ms after the
+last tap. Choose Latest or restart the Receiver to return to right-click.
 
 **HUD backgrounds** starts off. It saves the same choice in Settings, the Debug window and
 the browser. With Agentic Mouse 557 or later, the pictures on Home work
@@ -57,10 +72,10 @@ V1 starts a drag on the first point. Off sends the second press straight away.
 open as long as you hold either button in the pair. Release both to finish.
 V3 ends the shortcut when the side button comes up.
 
-**Pointing upwards V3** keeps the pointer facing the same way as you
-go past straight up and come back down. Start with the tip below the ceiling
-if you wake the Wand at a steep angle. V2 keeps track of twists close to
-straight up but can reverse the pointer beyond it. V1 follows handle twist.
+**Pointing upwards V4** restores V2 aiming after a report of reversed
+movement on pickup. It follows the handle near the ceiling. Pointing past
+straight up can reverse movement. V3 tries to follow you past vertical,
+but the pointer can stay reversed after pickup. V1 follows handle twist.
 
 **Better double tap detection V5** recognises a larger knock on either
 touch when the tip changes direction quickly. With touch jolt protection on,

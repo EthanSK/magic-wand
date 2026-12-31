@@ -985,23 +985,50 @@ for hz in [104,167,208,416] {
   for sign in [-1.0,1] {
    let speed=35*sign
    for peak in [80.0,95,100,130,145,160] {
-    let h=aim(0,hz,peak,roll,speed,0)
-    let v=aim(0,hz,peak,roll,0,speed)
-    let side=aim(0,hz,peak,roll,speed,0,true)
+    for gap in [false,true] {
+     precondition(aim(0,hz,peak,roll,speed,speed,false,nil,gap)==aim(2,hz,peak,roll,speed,speed,false,nil,gap),"Latest restores V2 on both axes")
+    }
+    let h=aim(3,hz,peak,roll,speed,0)
+    let v=aim(3,hz,peak,roll,0,speed)
+    let side=aim(3,hz,peak,roll,speed,0,true)
     precondition(Double(h.0)*sign<0 && abs(h.1)<20,"room yaw")
     precondition(Double(v.1)*sign>0 && abs(v.0)<20,"pitch")
     precondition(Double(side.0)*sign<0,"body sweep")
-    precondition(Double(aim(0,hz,peak,roll,speed,0,false,nil,true,false).0)*sign<0,"same pose after a gap without gain")
+    precondition(Double(aim(3,hz,peak,roll,speed,0,false,nil,true,false).0)*sign<0,"same pose after a gap without gain")
     let previous=aim(2,hz,peak,roll,speed,0)
-    precondition(aim(0,hz,peak,roll,speed,0,false,nil,false,true,false)==previous,"gesture axes")
+    precondition(aim(3,hz,peak,roll,speed,0,false,nil,false,true,false)==previous,"gesture axes")
    }
    for target in [95.0,75,54,50,40,20] {
-    precondition(Double(aim(0,hz,150,roll,speed,0,false,target).0)*sign<0,"return through the top")
+    precondition(Double(aim(3,hz,150,roll,speed,0,false,target).0)*sign<0,"return through the top")
    }
    for target in [-105.0,-85,0,45,75] {
-    precondition(aim(0,hz,target,roll,speed,0)==aim(2,hz,target,roll,speed,0),"ordinary yaw unchanged")
+    precondition(aim(3,hz,target,roll,speed,0)==aim(2,hz,target,roll,speed,0),"ordinary yaw unchanged")
    }
   }
+ }
+ // A high, over-centre pose before a gap and a rolled grip after it can
+ // have almost identical gravity. V3 can keep that old heading indefinitely.
+ for version in [0,1,2,3] {
+    let o=filter().orientation
+    o.enabled=true;o.strictGravity=true;o.hasGyroRotation=true;o.hasUpwardAim=true
+    o.upwardAimVersion=version;o.hasElevationGain=false;o.senseZero = .zero
+    let step=UInt32((1e6/Double(hz)).rounded())
+    var now=UInt32(0)
+    func sample(_ pitch:Double,_ roll:Double,_ speed:Double=0) {
+        let p=pitch * .pi/180, r=roll * .pi/180
+        now &+= step
+        o.observeSense(micros:now,acceleration:SIMD3(cos(p)*sin(r),sin(p),cos(p)*cos(r)),degreesPerSecond:SIMD3(speed,0,0))
+    }
+    for _ in 0..<hz/5 {sample(0,0)}
+    let n=hz/4
+    for i in 1...n { sample(145*Double(i)/Double(n),0,145e6/Double(step)/Double(n)) }
+    for _ in 0..<hz/5 {sample(145,0)}
+    now &+= 700_000
+    for _ in 0...hz {sample(30,175)}
+    let x=o.project(x:-1,y:0,pointer:true).x
+    let y=o.project(x:0,y:-1,pointer:true).y
+    precondition(o.project(x:-1,y:0).x>0.95 && o.project(x:0,y:-1).y>0.95,"gesture axes follow gravity")
+    precondition(version==3 ? (x < -0.95 && y < -0.95) : (x>0.95 && y>0.95),"pickup orientation")
  }
  precondition(aim(2,hz,100,0,35,0).0>0 && aim(2,hz,145,0,35,0,false,75).0>0,"V2 comparison")
 }

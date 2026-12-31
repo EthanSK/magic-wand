@@ -181,6 +181,9 @@ export const graphGuides={
   'ink-history':['Keep a few attempts','Try a short word. Debug shows button presses and keeps the handwriting itself private.'],
   'move-hud':['Moving the menu','Drag a card with the Wand or mouse. Double-click to reset the HUD on this screen.'],
   'wand-animations':['Power Mode','Compare the trail and the HUD while you move. Your pointer follows the same path.'],
+  'pause-hud':['Touch to pause HUD aim','Touch to hold your place. Reposition your wrist, then lift to continue.'],
+  'pause-review':['Pause review circles on touch','Touch for pointer control in Review changes or Stage files. Lift to navigate.'],
+  'hud-transitions':['HUD transitions','Reach out past a button. Watch the outer buttons open and the one you reach lift.'],
   'hud-backgrounds':['HUD backgrounds','Turn the Home pictures on or off. Your ivy, trail and close-up choices stay the same.'],
   'calm-hud':['HUD close-ups','Open Home and compare how much of the landscape you see behind each label.'],
   'nearest-hud':['First HUD selection','Aim up and lean slightly right as you reach the ring. Compare the first choice with the same movement.'],
@@ -230,7 +233,7 @@ export const graphGuides={
   'guide':["Where the guide appears","Look at the top right of your screen. Press each key and check its position here."],
   'touch-light':["Touch and click colours","Touch the pad, press it, then press just above it. Compare the expected colour here with the light on the Wand."],
   'touch-centre':["Two taps without a click","Tap the pad twice. Look for two touches with the mouse button up throughout."],
-  'hud-right-click':["Was the HUD already open?","Double-click the HUD key. With the HUD closed, this sends a right-click. With it open, this closes it."],
+  'hud-right-click':["Double-click the HUD button","By default this opens a shortcut menu from closed. V1 switches apps instead."],
   'screenshot':["Three clicks for a screenshot","Click three times. Look for the Mac’s selection crosshair."],
   'hud-colours':["Compare the menu colours","Open the Wand menu. See which key opened it and compare the highlight with the original palette."],
   'resume-hud':['Choose again','Change chats and let go. Off keeps you on Chat selection. On lets you point elsewhere when you touch the pad again.'],
@@ -380,6 +383,9 @@ function observe(id,rows,r){
     case 'ink-screenshot':return [button,'Screenshot key '+val('screenshotKey')+' · Check that the draft stays open.'];
     case 'ink-reader':case 'ink-history':return [button+' · '+touch,'Check the preview in Draw to Text.'];
     case 'wand-animations':return [hud+' · HUD key '+val('hudKey'),'Your controls work with or without animations.'];
+    case 'pause-hud':return [hud+' · '+touch,'Watch the highlighted button as you touch and lift.'];
+    case 'pause-review':return [hud+' · '+touch,'Watch the current change as you touch and lift.'];
+    case 'hud-transitions':return [hud+' · HUD key '+val('hudKey'),'Move through the buttons to see which one lifts.'];
     case 'hud-backgrounds':return [hud+' · HUD key '+val('hudKey'),'Open Home to see the pictures behind the labels.'];
     case 'calm-hud':return [hud+' · HUD key '+val('hudKey'),'Look at the Home cards. The ivy stays in place.'];
     case 'nearest-hud':return [hud+' · HUD key '+val('hudKey'),'Only the first choice near the edge of an item changes. The same wrist movement reaches the ring.'];
@@ -390,7 +396,7 @@ function observe(id,rows,r){
     case 'parked-hud':return [hud+' · '+touch,button+' · '+pointer];
     case 'hud-touch':return [hud+' · '+touch,'HUD key '+val('hudKey')+' · Check the selector in the HUD.'];
     case 'held-hud-pointer':return [hud+' · '+pointer,'HUD key '+val('hudKey')+' · '+touch];
-    case 'hud-right-click':return [hud,taps('hudKey','HUD press','HUD presses')+' · Check for a menu or a closed HUD.'];
+    case 'hud-right-click':return [hud,taps('hudKey','HUD press','HUD presses')+' · Two taps from closed use the selected shortcut.'];
     case 'circle-shot':case 'shot-preview':case 'shot-cursor':case 'rainbow-shot':{
       const input=r.screenshotKey?'Screenshot key down':r.speechKey&&r.press?'Both buttons down':
         r.screenshotKey==null?'Key unknown':'Screenshot key up';

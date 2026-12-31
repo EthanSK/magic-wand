@@ -335,7 +335,19 @@ extension WandReceiver {
     /// Startup levels, repeated heartbeats, long holds and other held controls are not taps.
     func handleSenseTouchEvent(_ text:String, at arrival:Double) {
         let lifted = pointerInputPolicy.confirmedLift(at:arrival)
+        let previousContact=pointerInputPolicy.touched
         guard pointerInputPolicy.observe(text,at:arrival) else{return}
+        if previousContact != pointerInputPolicy.touched || pointerInputPolicy.resetTouchGesture {
+            // A quick down/up may fall entirely between two NAV reports.
+            // Consume a new baseline even if touch-to-move itself is disabled.
+            if wandShortcutMode != nil {
+                if pointerInputPolicy.pausesCircles(usingAxes:wandShortcutCircle.useAxisGestures) {
+                    wandShortcutCircle.reset();navStream.suspend()
+                }
+            } else if hudSession && pointerInputPolicy.pausesHUD(held:hudButtonHeld,requireTouch:hasTouchGatedHUDAim) {
+                navStream.suspend();moveStream.suspend();legacyHUDStream.suspend()
+            }
+        }
         let eligible=handwriting == nil && !senseRoleRouter.mouseClaimed && hasTouchRecenter && ready && !restoring && !actionPause.paused && !screenshot.ownsPointer &&
             !heldScroll.active && !pointerRouter.mouseButtonHeld && !hudSession
         if !eligible || pointerInputPolicy.resetTouchGesture {touchRecenter.cancel()}

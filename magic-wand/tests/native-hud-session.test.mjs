@@ -12,6 +12,8 @@ import {spawnSync} from 'node:child_process';
 // native mouse events or installed Agentic Mouse process is involved.
 test('native HUD close cancels actions, rejects stale context and closes any child', {skip:process.platform!=='darwin'},()=>{
  const source=readFileSync(new URL('../receiver/Sources/main.swift',import.meta.url),'utf8');
+ // The version is a trial only. No preference, reset and restart all use right-click.
+ assert.match(source,/let useTapCount = settings\.sessionNumber\(\.hudTapVersion, otherwise: 0\) == 1/);
  const method=(name)=>{
   const start=source.indexOf('    '+(name==='mouseMovementEvent'?'static ':'')+'func '+name+'(');assert(start>=0,name);
   const open=source.indexOf('{',start);let depth=1,end=open+1;
@@ -43,7 +45,10 @@ final class Context {var isActive=false,isFresh=true;var onChange:((Bool)->Void)
 final class Application {var bundleIdentifier="com.microsoft.VSCode"}
 final class NSWorkspace {static let shared=NSWorkspace();var frontmostApplication:Application?=Application()}
 final class Trace {var boundaries:[String]=[];func boundary(_ reason:String,mode:String?=nil,now:Double=0){boundaries.append(reason)}}
-final class Controls {var phases:[String]=[];var points:[CGPoint]=[];func persistent(_ phase:String,x:Double=0,y:Double=0,mouseX:Double?=nil){phases.append(phase);points.append(CGPoint(x:x,y:y))}}
+final class Controls {
+ var supportsHUDTaps=true, switches=[Int]()
+ func switchApps(steps:Int,origin:pid_t)->Bool {precondition(origin==223);switches.append(steps);return true}
+ var phases:[String]=[];var points:[CGPoint]=[];func persistent(_ phase:String,x:Double=0,y:Double=0,mouseX:Double?=nil){phases.append(phase);points.append(CGPoint(x:x,y:y))}}
 final class Review {func cancel()->[Int]{[]};var isHeld=false;var committed=false;var starts:[String]=[];var modeChanges:[String]=[];var endings:[Bool]=[];var inputs=0;func beginDetents(mode:String,now:Double){starts.append(mode)};func changeMode(_ mode:String,now:Double)->[Int]{modeChanges.append(mode);return[]};func tick(now:Double)->[Int]{[]};func motion(y:Double,now:Double)->[Int]{[]};func detents(_ count:Int32,now:Double)->[Int]{inputs+=1;return[]};func endDetents(commit:Bool)->[Int]{endings.append(commit);committed=commit;return[]}}
 final class Harness {
  ${circlingGate}
@@ -99,6 +104,10 @@ ${source.includes('var restFollow=WandRestFollowMemory()')?' var restFollow=Wand
  var appMode:String?,reviewTimer:Timer?,hudButtonTap:Timer?,hudButtonHold:Timer?,hudWatchdog:Timer?
  var hudButtonLastRelease = -100.0,hudButtonPressedAt=0.0,hudButtonDoubleConsumed=false,hudEntryPressStarted=0.0
  var hudButtonClosedTap=false
+ var hasHUDAppTaps=false,hudAppTaps=0,lastActivePID:pid_t?=223
+ struct Writing {var draining=false}
+ struct Roles {var mouseClaimed=false,holdingDebug=false,speechDown=false}
+ var writingButtons=Writing(),senseRoleRouter=Roles()
  let hasContextualMouseHold=false
  let heldScroll=WandHeldScroll()
  var transitions:[(buttons:Int,at:CGPoint)]=[]
@@ -122,7 +131,7 @@ ${source.includes('var restFollow=WandRestFollowMemory()')?' var restFollow=Wand
  init(){${callback}
 ${modeCallback}
 ${selectionCallback}}
- ${['setScreenshotActive','setWandShortcut','switchWandShortcut','finishWandShortcut','exitSelectedReview','commitSelectedReview','beginReviewCommitHold','commitReviewHold','scheduleReviewTapTimeout','expireReviewTap','cancelReviewTap','requestReviewToggle','closeHUD','enterPointerMode','clearMissingHUD','openWandHUD','handleHUDButton','hudDoubleRightClick','handleMove','handleNavigation','resumeHUDNavigation','handleHUD','startHUDWatchdog','stopHUDWatchdog','postPointerMove','deliverPointerStep','emitPointerMovement','mouseMovementEvent','recordingChanged','manualPointerDuringRecording'].map(method).join('\n')}
+ ${['setScreenshotActive','setWandShortcut','switchWandShortcut','finishWandShortcut','exitSelectedReview','commitSelectedReview','beginReviewCommitHold','commitReviewHold','scheduleReviewTapTimeout','expireReviewTap','cancelReviewTap','requestReviewToggle','closeHUD','hudAppTapsAllowed','countHUDAppTap','finishHUDAppTaps','cancelHUDAppTaps','hudButtonWasTap','enterPointerMode','clearMissingHUD','openWandHUD','handleHUDButton','hudDoubleRightClick','handleMove','handleNavigation','resumeHUDNavigation','handleHUD','startHUDWatchdog','stopHUDWatchdog','postPointerMove','deliverPointerStep','emitPointerMovement','mouseMovementEvent','recordingChanged','manualPointerDuringRecording'].map(method).join('\n')}
 }
 func settle(_ seconds:Double){RunLoop.main.run(until:Date().addingTimeInterval(seconds))}
 do {
@@ -236,6 +245,53 @@ let physicalHold=Harness();physicalHold.physicalHUDDuration=0.4
 physicalHold.handleHUDButton("1");physicalHold.context.set(true);physicalHold.handleNavigation("90000,0");physicalHold.handleHUDButton("0")
 precondition(physicalHold.controls.phases.contains("qualify") && physicalHold.controls.phases.last=="choose","real holds still steer and select")
 
+// The real Receiver owns counting and cleanup. An active switcher
+// must never be held across the silence between two short presses.
+func closedTaps(_ n:Int) -> Harness {
+    let receiver=Harness()
+    receiver.hasHUDAppTaps=true
+    receiver.physicalHUDDuration=0.09
+    for i in 0..<n {
+        receiver.handleHUDButton("1")
+        if i==0 { receiver.context.set(true) }
+        if i==1 { receiver.context.set(false) }
+        receiver.handleHUDButton("0")
+        precondition(receiver.hudAppTaps==i+1)
+        precondition(receiver.controls.switches.isEmpty && !receiver.controls.phases.contains("activate"))
+        precondition(receiver.transitions.isEmpty)
+    }
+    return receiver
+}
+let counts=[1,2,3,4,7].map(closedTaps)
+for h in counts { precondition(h.hudButtonTap != nil) }
+let bad=(0..<12).map{_ in closedTaps(2)}
+bad[0].closeHUD(reason:"lost")
+bad[1].actionPause.pause()
+bad[2].selectedReviewMode="changes"
+bad[3].screenshotActive=true
+bad[4].handwriting=1
+bad[5].isSense=true;bad[5].senseRoleRouter.speechDown=true
+bad[6].hasHUDAppTaps=false
+bad[7].cancelHUDAppTaps()
+bad[8].hudButtonLastRelease-=1
+bad[9].ready=false
+bad[10].controls.supportsHUDTaps=false
+bad[11].buttons=1
+let longThird=closedTaps(2)
+longThird.handleHUDButton("1");longThird.physicalHUDDuration=0.45;longThird.handleHUDButton("0")
+let parked=Harness();parked.hasHUDAppTaps=true
+parked.hudSession=true;parked.context.set(true)
+for _ in 1...2 { parked.handleHUDButton("1");parked.handleHUDButton("0") }
+settle(0.37)
+precondition(counts[0].controls.phases.last=="activate" && counts[0].controls.switches.isEmpty)
+for (h,n) in zip(counts.dropFirst(),[2,3,4,7]) {
+    precondition(h.controls.switches==[n] && h.hudAppTaps==0 && h.hudButtonTap==nil)
+    precondition(!h.hudSession && !h.controls.phases.contains("activate") && h.transitions.isEmpty)
+    h.finishHUDAppTaps(now:ProcessInfo.processInfo.systemUptime)
+    precondition(h.controls.switches==[n])
+}
+precondition((bad+[longThird,parked]).allSatisfy{$0.controls.switches.isEmpty && !$0.controls.phases.contains("activate") && $0.transitions.isEmpty})
+precondition(!parked.hudSession)
 // Ethan (2026-10-30): double-clicking the HUD button from closed "should do
 // the right mouse menu, like right click". He approved the closed-HUD single
 // tap waiting up to 300 ms, so Switch App waits out the double-click window.
@@ -249,13 +305,13 @@ precondition(instant.hudButtonTap == nil && instant.controls.phases.last=="activ
 let unconfirmed=Harness();unconfirmed.handleHUDButton("1");unconfirmed.handleHUDButton("0");settle(0.35)
 precondition(unconfirmed.controls.phases.last=="activate","as before, a closed tap does not need the HUD's first heartbeat")
 for following in [false,true] {
- let right=Harness();right.dwell.follow(following);right.systemCursor=CGPoint(x:321,y:654)
+ let right=Harness();right.controls.supportsHUDTaps=following;right.dwell.follow(following);right.systemCursor=CGPoint(x:321,y:654)
  right.handleHUDButton("1");right.context.set(true);right.handleHUDButton("0");right.handleHUDButton("1")
  precondition(right.transitions.map{$0.buttons}==[2,0] && right.transitions.allSatisfy{$0.at==CGPoint(x:321,y:654)},"a double click from closed right-clicks once at the visible pointer")
  precondition(right.senseVirtual?.sent==1,"the sent right click triggers one LED acknowledgement")
  precondition(!right.hudSession && right.hudButtonTap == nil && right.controls.phases.last=="dismiss" && right.buttons==0,"and dismisses the HUD the first press showed")
  right.handleHUDButton("0");settle(0.35)
- precondition(!right.controls.phases.contains("activate") && !right.controls.phases.contains("choose") && right.transitions.count==2,"Switch App never fires and the second release is consumed")
+ precondition(!right.controls.phases.contains("activate") && !right.controls.phases.contains("choose") && right.controls.switches.isEmpty && right.transitions.count==2,"Switch App never fires and the second release is consumed")
  precondition(right.dwell.following==following,"mouse follow stays as it was")
  right.handleHUDButton("1")
  precondition(right.hudSession && right.hudButtonHeld && right.transitions.count==2,"the next press is an ordinary hold-to-show")
@@ -543,6 +599,53 @@ for app in [false,true] {
  precondition(parked.pointerInputPolicy.permitsPointer(hudOpen:false,operating:false,allowHeldPointer:false))
  precondition(!parked.pointerInputPolicy.parkedHUD)
 }
+// Use the real NAV path, no keyboard, workspace or Better Git action.
+for held in [true,false] {
+ let pause=Harness();pause.pointerInputPolicy.requiresTouch=true;pause.hasTouchGatedHUDAim=false
+ pause.pointerInputPolicy.pauseHUDOnTouch=true
+ pause.handleHUDButton("1");pause.context.set(true)
+ pause.hudButtonHeld=held;pause.hudActive=true
+ pause.pointerInputPolicy.parkedHUD = !held
+ let now=ProcessInfo.processInfo.systemUptime
+ _=pause.pointerInputPolicy.observe("in D4=0:1",at:now)
+ pause.handleNavigation("12000,-10000")
+ let beforeX=pause.navX,beforeY=pause.navY
+ precondition(beforeX != 0 && beforeY != 0)
+ for raw in ["29000,32000","-70000,33000"] {
+    let n=pause.controls.points.count, priorX=pause.navX,priorY=pause.navY
+    _=pause.pointerInputPolicy.observe("in D4=1:2",at:now)
+    precondition(pause.pointerInputPolicy.allowsPointer(at:now))
+    for _ in 0..<120 {pause.handleNavigation(raw)}
+    precondition(pause.navX==priorX && pause.navY==priorY && pause.controls.points.count==n)
+    _=pause.pointerInputPolicy.observe("in D4=0:3",at:now)
+    pause.handleNavigation("34000,45000")
+    precondition(pause.navX==priorX && pause.navY==priorY)
+    pause.handleNavigation("35000,43000")
+    precondition(pause.navX != priorX && pause.navY != priorY)
+ }
+ pause.closeHUD(reason:"test")
+}
+for mode in ["files","changes"] {
+ let select=Harness()
+ select.pointerInputPolicy.requiresTouch=true;select.pointerInputPolicy.pauseReviewOnTouch=true
+ select.selectedReviewMode=mode;select.wandShortcutMode=mode
+ _=select.pointerInputPolicy.observe("in D4=1:1",at:ProcessInfo.processInfo.systemUptime)
+ for _ in 0..<3 {
+    for raw in ["5000,0","0,5000","-5000,0","0,-5000","5000,0","0,-5000","-5000,0","0,5000"] {select.handleNavigation(raw)}
+ }
+ precondition(select.navX==0 && select.navY==0 && select.review.inputs==0 && select.wandShortcutMode==mode)
+ _=select.pointerInputPolicy.observe("in D4=0:2",at:ProcessInfo.processInfo.systemUptime)
+ select.handleNavigation("80000,50000")
+ precondition(select.navX==0 && select.navY==0 && select.review.inputs==1)
+ select.handleNavigation("86000,52000")
+ precondition(select.navX != 0 && select.navY != 0 && select.review.inputs==2 && select.review.endings.isEmpty)
+ _=select.pointerInputPolicy.observe("in D4=1:3",at:ProcessInfo.processInfo.systemUptime)
+ select.wandShortcutCircle.useAxisGestures=true;select.handleNavigation("90000,60000")
+ precondition(select.review.inputs==3)
+ select.wandShortcutCircle.useAxisGestures=false;select.pointerInputPolicy.pauseReviewOnTouch=false
+ select.handleNavigation("94000,72000")
+ precondition(select.review.inputs==4)
+}
 let hudTrial=Harness();hudTrial.pointerInputPolicy.requiresTouch=true;hudTrial.hasTouchGatedHUDAim=false
 hudTrial.handleHUDButton("1");hudTrial.context.set(true)
 hudTrial.handleNavigation("1000,1000");hudTrial.handleNavigation("2000,2000")
@@ -634,7 +737,7 @@ let transport = WandControlTransport(agenticPath:"inert")
 var packets = [[String:Any]]()
 transport.deliver = { packet, path, limit in
     let data = try! JSONSerialization.data(withJSONObject: packet)
-    precondition(path == "inert" && data.count <= limit && limit == 512)
+    precondition(path == "inert" && data.count <= limit && limit == (packet["command"] as? String == "agentic_mouse_wand_switch" ? 256 : 512))
     packets.append(try! JSONSerialization.jsonObject(with:data) as! [String:Any])
     return true
 }
@@ -757,6 +860,22 @@ transport.hudApplicationChanged(build:556)
 precondition(packets.last?["hudBackgrounds"] == nil && packets.last?["natureTrail"] as? Bool == false)
 transport.hudApplicationChanged(build:557)
 precondition(packets.last?["hudBackgrounds"] as? Bool == true && packets.last?["natureTrail"] as? Bool == false)
+transport.hudApplicationChanged(build:563)
+precondition(packets.last?["hudTransitions"]==nil && !transport.switchApps(steps:2,origin:223))
+transport.hudApplicationChanged(build:564)
+precondition(packets.last?["hudTransitions"] as? Bool == true)
+transport.hudPreferences(aim:125,followUps:false,colours:false,animations:false,transitions:true)
+precondition(packets.last?["hudTransitions"] as? Bool == true && packets.last?["hudAnimations"] as? Bool == false)
+transport.hudPreferences(aim:125,followUps:false,colours:false,animations:false,transitions:false)
+precondition(packets.last?["hudTransitions"] as? Bool == false)
+transport.monotonicNow={20}
+let previous=packets.count
+precondition(transport.switchApps(steps:4,origin:223))
+precondition(packets.last?["command"] as? String == "agentic_mouse_wand_switch"
+             && packets.last?["steps"] as? Int == 4 && packets.last?["sent"] as? Double == 20
+             && packets.last?["origin"] as? Int == 223)
+precondition(!transport.switchApps(steps:1,origin:223) && !transport.switchApps(steps:2,origin:-1))
+precondition(packets.count==previous+1)
 // Consent applies to the physical overlap only, and only to new Mouse builds.
 var overlap:Int?=41
 transport.physicalGestureRun={overlap}
