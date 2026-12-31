@@ -378,7 +378,7 @@
         ],
         [
           "Go out twice on a card",
-          "Reach past Keys for Undo and a little further for Redo. In VS Code, reach past the app card for Review changes or Stage files."
+          "Reach past Keys for Redo and all the way out for Undo. In VS Code, reach past the app card for Review changes or Stage files."
         ],
         [
           "Go out twice on Utility",
@@ -398,7 +398,7 @@
         "The browser demo shows the main HUD; native app-specific controls and desk detection need the installed integrations.",
         "Both HUD buttons work the same way. Bottom left opens Home. Top right opens the current app’s controls. Hold, aim at a single action and release to use it once and close. To keep the HUD open, hold and release in the centre first, then aim and click as often as you like. Double-click to dismiss. A submenu stays open so you can choose an action. Close, switching apps, locking the Mac and entering review have their own exit behaviour.",
         "Select an adjustable card to see dots. Hold and move in the direction of its arrows to adjust it. Release to stop. In Codex, Chat selection stays selected until you tap to leave it. After Copy or Paste, point straight at Enter. Tap YouTube to rewind five seconds. Hold and move left or right to seek in five-second steps. Reach farther for 2× speed, then YouTube Volume, then Play/Pause. For Volume and Brightness, move up or down for volume, left or right for brightness. Release before changing direction to control the other setting. Hold on Switch App and move left or right, then release to switch.",
-        "Home has twelve actions. Clockwise from the top they are Copy and Paste, Enter, Space, YouTube, Close, Keys, Utility, Current app, Volume and Brightness, Draw to Text, Play/Pause and New chat. Reach past Space for Select All, past Keys for Undo and Redo, or past Utility for Zoom. In Keys, choose Arrows and hold while moving in any of the four directions.",
+        "Home has twelve actions. Clockwise from the top they are Copy and Paste, Enter, Space, YouTube, Close, Keys, Utility, Current app, Volume and Brightness, Draw to Text, Play/Pause and New chat. Reach past Space for Select All, past Keys for Redo then Undo, or past Utility for Zoom. In Keys, choose Arrows and hold while moving in any of the four directions.",
         "The mouse, HUD and speech buttons are independent. Mouse follow can keep running while review is selected.",
         "In VS Code, go out past the app card and tap Review changes or Stage files to enter and hide the HUD. Move through a rough quarter-circle or diamond corner: clockwise for one next step, anticlockwise for one previous step, with no button held. A full loop gives four steps; straight up/down flicks are disabled. Tap the HUD button once to cancel and exit after at most 300 ms, double-click to switch between Review changes and Stage files, retaining the selection and including the current file without staging, or hold it for about half a second to stage the working selection and keep reviewing. Navigation stays frozen until release. The floating indicator says “Hold to stage selection” and names the mode a double-click will enter. Review changes uses Better Git eyes mode; Stage files uses its whole-file selection.",
         "Review input only runs while VS Code is frontmost. The small review indicator stays above Agent Flow.",
@@ -452,6 +452,7 @@
       ],
       "notes": [
         "In Control V3, a clear sideways flick can start before the usual 220 ms hold. On the touch wand, tilt steadily up or down over a page. As you pick up speed, the page can start scrolling sooner. Tap, then hold to drag as usual.",
+        "With Enhanced scrolling, slowing to a crawl can switch to small pixel steps even with Fine scroll steps off. As you speed up, some apps jump farther when whole wheel steps resume. With the default settings, another flick in the same direction adds speed straight away.",
         "A plain hold scrolls a scroll area or drags a confirmed draggable target. Unknown targets keep scrolling. Tap, then hold the second press to drag explicitly. The pointer stays fixed while scrolling until release.",
         "The HUD button switches to the HUD. The pointer stays within real display edges.",
         "Releasing a completed scroll restores the mouse-follow choice from before scrolling. On stays on; off stays off. Recording preserves the current follow choice.",
