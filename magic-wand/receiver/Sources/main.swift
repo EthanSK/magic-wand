@@ -681,7 +681,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         let oldActivity=debugControlFlags[.activityPulses]
         let oldCircle=debugControlFlags[.circleScreenshot]
         for setting:WandSetting in [.swapBottomKeys,.verticalInversion,.touchRecenter,.touchLight,.layeredRecording,.hudRightClick,
-            .screenshotTripleClick,.nativeScrollCurve,.scrollDirectionLock,.smoothPageScroll,.finePageScroll,.circleScreenshot,.movableHUD, .writingScreenshots, .smoothHUDSelection, .nearestHUDSelection, .wandAnimations, .hudBackgrounds, .calmHUDScenes, .debugShortcut, .appGestures, .heldShortcuts, .landingAim, .outerLevels, .cinematicSpells, .bedtimeTrail, .recordingPreview, .agentFlowCircling, .calibrationNotice, .spellStats, .natureTrail, .trailTransitions, .writingDoubleClickExit, .writingHistory, .localInkReader, .recordingLevel, .speechUnavailable, .freeAimCorrections, .slowAimRecovery, .customHUDAim, .keepFollowUpsOpen, .activityPulses, .updateRoom, .betterDoubleTap, .relativeScrollBrake, .clickAtPress, .pointerTrail, .hudColours,.parkedHUDTouch,.pointerDuringHUD,.sustainedScroll,.fractionalPointer,.longGapProtection,.buttonJoltGuard,.dropJoltGuard,.resumeHUDSelection] {
+            .screenshotTripleClick,.nativeScrollCurve,.scrollDirectionLock,.pageRamp,.smoothPageScroll,.finePageScroll,.circleScreenshot,.movableHUD, .writingScreenshots, .smoothHUDSelection, .nearestHUDSelection, .wandAnimations, .hudBackgrounds, .calmHUDScenes, .debugShortcut, .appGestures, .heldShortcuts, .landingAim, .outerLevels, .cinematicSpells, .bedtimeTrail, .recordingPreview, .agentFlowCircling, .calibrationNotice, .spellStats, .natureTrail, .trailTransitions, .writingDoubleClickExit, .writingHistory, .localInkReader, .recordingLevel, .speechUnavailable, .freeAimCorrections, .slowAimRecovery, .customHUDAim, .keepFollowUpsOpen, .activityPulses, .updateRoom, .betterDoubleTap, .relativeScrollBrake, .clickAtPress, .pointerTrail, .hudColours,.parkedHUDTouch,.pointerDuringHUD,.sustainedScroll,.fractionalPointer,.longGapProtection,.buttonJoltGuard,.dropJoltGuard,.resumeHUDSelection] {
             debugControlFlags[setting]=settings.sessionFlag(setting,otherwise:saved[setting.rawValue] as? Bool ?? setting.defaultFlag)
         }
         if oldMotion != debugControlFlags[.wandAnimations] {
@@ -790,6 +790,9 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         heldScroll.hasScrollDirectionLock=senseRoleRouter.hasReplacementKeys && debugControlFlags[.scrollDirectionLock] == true
         heldScroll.hasNativeScrollCurve=senseRoleRouter.hasReplacementKeys && debugControlFlags[.nativeScrollCurve] == true
         heldScroll.hasSmoothPageScroll=senseRoleRouter.hasReplacementKeys && debugControlFlags[.smoothPageScroll] == true
+        // Ethan wants smaller steps in Codex without switching to Smooth
+        // scrolling, which would also disable his brake. — GPT-6.3 Astra
+        heldScroll.hasPageRamp=senseRoleRouter.hasReplacementKeys && debugControlFlags[.pageRamp] == true
         heldScroll.hasFinePageScroll=senseRoleRouter.hasReplacementKeys && debugControlFlags[.finePageScroll] == true
         if screenshot.isTracing && debugControlFlags[.circleScreenshot] != true {
             endScreenshot(reason:"circle disabled",contextActive:false)

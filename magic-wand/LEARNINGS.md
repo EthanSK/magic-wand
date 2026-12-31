@@ -4087,6 +4087,18 @@ create a fourfold change in these hosts. Use the hold's existing target
 identity for Chrome and Codex and check the projected rate on both sides
 of the handoff. Actual page movement still depends on the app.
 
+### Compare both ways out of a slow scroll (2026-12-31)
+
+On the ordinary held path in Receiver 352, easing below 10 lines per second
+after braking used precise events, even with Fine scroll steps off. A small
+forward push cleared that brake state and resumed wheel events at only 8.48
+lines per second. In Codex and Chrome the conversion changed from about 10
+to 40 pixels per line. Check both the brake and the renewed push using the
+native events, including release just before the first timer tick. The window
+owner can still be known when the page role lookup fails. Keep the existing
+recognition timing in that case and test the output units separately. An
+unknown window must never inherit the previous hold's scale.
+
 ### Compare sideways and vertical scrolling through native output (2026-12-13)
 
 A separate sideways history gesture used a larger gain, finished at rest

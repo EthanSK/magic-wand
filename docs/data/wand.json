@@ -11,8 +11,8 @@
   "site": "https://ethansk.github.io/magic-wand/",
   "repository": "https://github.com/EthanSK/magic-wand",
   "versions": {
-    "receiver": "1.3.141",
-    "receiverBuild": "352",
+    "receiver": "1.3.142",
+    "receiverBuild": "353",
     "deviceRuntime": "wand-7e734a872bfe",
     "bridgeRevision": "f35a27bd2b68593901e08b7ff8f17237bd81a35236db802baaed97b8415419ff",
     "agenticMouse": "1.4.22",
@@ -21,6 +21,7 @@
     "senseFirmware": 31
   },
   "status": [
+    "Receiver 1.3.142 (353) · In Codex and Chrome, small scroll steps grow gradually as you speed up. Keep the same fast flicks and ease back to slow down. To compare, turn off Gradual scrolling in Codex and Chrome.",
     "Receiver 1.3.141 (352) · A steady tilt that picks up speed can start scrolling a page sooner. On the second click with your thumb on the pad, a sudden jump of 4–8 points gets up to 20 ms to settle. Keep moving to drag. When you lift your thumb to move the Wand back, the next pointer movement starts from the time you touch down again.",
     "Receiver 1.3.140 (351) · The Wand waits five minutes before sleeping on the desk. Brake until the page is barely moving, then flick again to reverse. Two light taps can centre the pointer even with a small wobble. Blue dims alongside red or green. With Agentic Mouse 560 or later, green pulses when you move between HUD items. Try a trail with your pointer and save a different look for each mode. Blue waves build more gently. The HUD trail keeps its leaves with the border off. Pictures start off. Settings shows which effects are on and keeps the Wand picker clear as you scroll.",
     "Receiver 1.3.139 (350) · Power Mode starts on with a switch at first setup. Hold either button to keep drawing a screenshot or stay in Current app. In Codex, hold the mouse and left buttons, then move sideways and back to cycle speed with Agentic Mouse 559 or later. A small jolt on the second press can still count as a double-click. Two quick sweeps with a lift in between no longer centre the pointer. Try a trail in the app or browser. Show the Home pictures with or without ivy. Circle twice in the HUD to explore space. With the HUD closed, keep changing direction to cast. A brief thumb lift keeps your place if you keep shaking.",
@@ -451,7 +452,7 @@
       ],
       "notes": [
         "In Control V3, a clear sideways flick can start before the usual 220 ms hold. On the touch wand, tilt steadily up or down over a page. As you pick up speed, the page can start scrolling sooner. Tap, then hold to drag as usual.",
-        "With Enhanced scrolling, slowing to a crawl can switch to small pixel steps even with Fine scroll steps off. As you speed up, some apps jump farther when whole wheel steps resume. With the default settings, another flick in the same direction adds speed straight away.",
+        "In Codex and Chrome, hold the mouse button and tilt slowly. The steps get bigger as you speed up and smaller as you ease back. Turn off Gradual scrolling in Codex and Chrome to compare the earlier wheel steps. With the default settings, another flick in the same direction adds speed straight away.",
         "A plain hold scrolls a scroll area or drags a confirmed draggable target. Unknown targets keep scrolling. Tap, then hold the second press to drag explicitly. The pointer stays fixed while scrolling until release.",
         "The HUD button switches to the HUD. The pointer stays within real display edges.",
         "Releasing a completed scroll restores the mouse-follow choice from before scrolling. On stays on; off stays off. Recording preserves the current follow choice.",
@@ -632,6 +633,13 @@
       "highSpeedFullDegreesPerSecond": 240,
       "maxLinesPerSecond": 1200,
       "pointsPerLine": 10,
+      "pageRamp": {
+        "default": true,
+        "apps": [
+          "com.openai.codex",
+          "com.google.Chrome"
+        ]
+      },
       "nativeScrollCurve": {
         "default": false,
         "extraFlickRiseMs": 80
@@ -648,7 +656,7 @@
         "minimumAxisShare": 0.94,
         "maximumSingleStepShare": 0.35
       },
-      "scope": "Smooth scrolling on the touch wand uses pixels for fine V3 page movement and the original wheel events once the faster axis travels a line per wheel tick. An extra flick in the same direction increases the held speed once. The transition uses small pixel steps for 90 ms before the fast wheel resumes. Turning it off restores the original wheel steps and Fine scroll steps choice. Sideways strokes use native gestures in both modes. The app handles horizontal scrolling and Back or Forward. V2 and chords keep their original behaviour.",
+      "scope": "Smooth scrolling on the touch wand uses pixels for fine V3 page movement and the original wheel events once the faster axis travels a line per wheel tick. An extra flick in the same direction increases the held speed once. The transition uses small pixel steps for 90 ms before the fast wheel resumes. With Smooth scrolling off, Gradual scrolling in Codex and Chrome uses the same pixel scale for vertical page movement without changing the brake or adding time to a flick. It keeps the normal wheel interval. Direct scrolling, the separate speed curve and Fine scroll steps V1 keep their own behaviour. Sideways strokes use native gestures in both modes. The app handles horizontal scrolling and Back or Forward. V2 and chords keep their original behaviour.",
       "horizontalGain": 12.5,
       "horizontalGainFromDegreesPerSecond": 8,
       "horizontalGainFullDegreesPerSecond": 30,

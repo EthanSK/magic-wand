@@ -199,6 +199,7 @@ export function linkedState(flag){
 // First appearance in Debug on main, from the commit that introduced each
 // card. Keep this date when renaming a control. New flags need one entry.
 const addedAt=new Map([
+  [1798732800, 'page-ramp'],
   [1798683958, 'app-gestures'],
   [1798680483, 'hud-backgrounds'],
   [1798655671, 'debug-shortcut'],
@@ -322,6 +323,7 @@ const experiments={
   'free-aim':'Aim at a small button. Move towards it slowly, then change direction slightly. Compare the last few points with this off.',
   'slow-aim':'Move slowly toward a small target. Compare how far the pointer gets with this on and off.',
   'move-hud':'Drag a card with the Wand or your mouse. Double-click without moving to reset this screen. Turn this off to click through the HUD.',
+  'page-ramp':'In Codex or Chrome, slow down to a crawl and give the Wand a small push. Try it again with this off to compare the jump in speed.',
   'fine-page':'Start a very slow scroll. The first step should feel as small as the next one. Fast scrolls stay the same.',
   'update-room':'Look for the white room when a new version of Debug View arrives. A normal reload skips it.',
   "hud-follow-up":"Look for the short arc on Select All. Other single actions still close the menu when you release.",
@@ -581,6 +583,7 @@ const purposes=Object.freeze({
   "quiet-hold": "You could end up clicking something just to stop the pointer following the Wand. A still hold lets you stop without first finding an empty spot.",
   "review-axis": "A nod for next and a sideways shake for previous can be easier to tell apart than two directions of a circle. Think yes to move on and no to go back.",
   "inversion": "If raising the tip moves the pointer down, you can swap up and down without changing left and right.",
+  "page-ramp": "Just above a crawl, Codex and Chrome could move the page four times as far. Small steps now grow gradually until normal wheel scrolling takes over.",
   "fine-page": "You liked the smaller steps, but sometimes the page jumped before slowing down. The first step now matches the rest.",
   "output-interpolation": "The pointer can look jumpy when a whole movement arrives at once. Splitting it into smaller steps lets you try a smoother path between readings.",
   "hud-touch": "Moving your hand could change the highlighted item when you wanted to keep your place. Lift your thumb to pause the selection, then touch again to aim.",
@@ -793,6 +796,7 @@ const decisionHistory=Object.freeze({
   "drop-guard": [
     "24 Dec 2026 · Starts on to catch a brief bump up when you let go or down when you press."
   ],
+  "page-ramp": ["31 Dec 2026 · You noticed a jump between the two slowest speeds. You wanted smaller steps for longer, with the same fast flicks and braking."],
   "fine-page": [
     "27 Dec 2026 · Kept on. You liked slow scrolling and wanted the first step to stop jumping.",
     "12 Dec 2026 · Started on to make slow scrolling feel less jerky.",
@@ -1043,6 +1047,7 @@ export const FEATURE_PROCESSING_PATHS = {
   "directScrolling": "Direct sends small pixel movements as you move the Wand. Twice the distance sends twice the movement. Off uses Enhanced scrolling. Flick to set the speed and hold to keep scrolling, even with your hand still. Both use the same click protection. Your app handles sideways swipes.",
   "nativeScrollCurve": "This only changes speed in the same direction. Moving back uses a separate switch. A second flick adds speed over 80 ms. The first flick is unchanged. For an immediate boost, turn off both this and Smooth scrolling. Both use Wand speed and acceleration. The Wand sends a stream of wheel steps for vertical scrolling and swipe events for sideways motion. The app decides whether a swipe scrolls or goes back. Turning this on switches off Smooth scrolling.",
   "smoothPageScroll": "Turning this on switches off Speed up or slow down in the same direction. With both off, the Wand applies the full boost immediately. For smaller steps at low speed, try Fine scroll steps.",
+  "pageRamp": "Uses Accessibility API to check what you pressed. Works in Codex and Chrome. If the Wand can’t identify the app, it keeps the usual steps. Medium scrolls can cover less ground. Turn this off for the previous wheel steps.",
   "finePageScroll": "Off by default because the first step in V1 could jump a whole line. With Latest on, slow scrolling starts at one pixel. Faster scrolling and sideways swipes stay the same.",
   "rainbowScreenshot": "Off uses your line colour from Settings. Previous strokes keep their original colour.",
   "circleScreenshot": "You can draw an open shape. The screenshot includes everything between the four outermost points.",
@@ -1169,6 +1174,7 @@ export function receiverFeatures(actions,ageMs=0){
     return [needs.length?'Turn on '+needs.join(' and ')+'.':'',!facts?.deskCalibration?.known?'Set the Wand on the desk until calibration finishes.':''].filter(Boolean).join(' ');
   };
   const keys={'wand-animations':'wandAnimations','hud-backgrounds':'hudBackgrounds','calm-hud':'calmHUDScenes','flow-circling':'agentFlowCircling','recording-preview':'recordingPreview','bedtime-trail':'bedtimeTrail','nearest-hud':'nearestHUDSelection','spell-stats':'spellStats','outer-levels':'outerLevels','cinematic-spells':'cinematicSpells','nature-trail':'natureTrail','trail-transitions':'trailTransitions',"landing-aim":"landingAim","live-voice":"recordingLevel","voice-notice":"speechUnavailable","app-gestures":"appGestures","debug-shortcut":"debugShortcut","held-shortcuts":"heldShortcuts","ink-exit":"writingDoubleClickExit","ink-screenshot":"writingScreenshots","ink-reader":"localInkReader","ink-history":"writingHistory","pointer-trail":"pointerTrail","press-point":"clickAtPress","update-room":"updateRoom","move-hud":"movableHUD","free-aim":"freeAimCorrections","slow-aim":"slowAimRecovery","smooth-hud":"smoothHUDSelection","hud-aim":"customHUDAim","hud-follow-up":"keepFollowUpsOpen","pulse-speed":"activityPulses","better-taps":"betterDoubleTap","relative-brake":"relativeScrollBrake",'scroll-brake':'scrollBrake','direct-scroll':'directScrolling','resume-hud':'resumeHUDSelection','hud-colours':'hudColours','parked-hud':'parkedHUDTouch','scroll-direction-lock':'scrollDirectionLock','header-drag':'headerDrag','control-drag':'controlDrag','notification-drag':'notificationDrag','beam-drag':'debugBeamDrag','early-scroll':'earlyScroll','elevation-gain':'elevationGain',
+    'page-ramp':'pageRamp',
     'native-curve':'nativeScrollCurve','op1-aim':'op1Aim','calibration-notice':'calibrationNotice','desk-calibration':'automaticCalibration','smooth-page':'smoothPageScroll','single-resize':'singleHoldResize','on-pad-double':'onPadDoubleClick','pad-free-double':'padFreeDoubleClick','native-triple':'nativeTripleClick','gyro-rotation':'gyroRotation','upward-aim':'upwardAim','shot-preview':'screenshotPreview','shot-cursor':'screenshotCursor',smoothing:'pointerSmoothing','output-interpolation':'pointerOutputInterpolation',stillness:'holdingStillDetection',filtering:'pointerFiltering',catchup:'pointerCatchup',playback:'pointerPlayback',rotation:'orientationCompensation','hud-touch':'touchToAimHUD',flick:'flickScroll','review-axis':'reviewAxisGestures',guide:'wandGuide',touch:'touchToMove',drag:'nativeDragging',scroll:'heldScrolling',acceleration:'pointerAcceleration','scroll-smoothing':'heldScrollSmoothing','quiet-hold':'quietMouseHold','auto-click':'tapToClick',inversion:'verticalInversion','touch-light':'touchLight','touch-centre':'touchRecenter','hud-right-click':'hudRightClick',screenshot:'screenshotTripleClick','fine-page':'finePageScroll','circle-shot':'circleScreenshot','rainbow-shot':'rainbowScreenshot','held-hud-pointer':'pointerDuringHUD','scroll-latch':'sustainedScroll','fractional-steps':'fractionalPointer','sensor-step-limit':'longGapProtection',jolt:'buttonJoltGuard','drop-guard':'dropJoltGuard',swap:'swapBottomKeys'};
   const flag=(id,label,value,note='',inactive=false)=>{
     const setting=keys[id],control=facts?.settings,inverted=id==='auto-click';
@@ -1201,8 +1207,8 @@ export function receiverFeatures(actions,ageMs=0){
       id==='auto-click'&&inactive?'Stop to click needs Control V2 or later.':
       ['quiet-hold','touch-light'].includes(id)&&inactive?(id==='quiet-hold'?'Touch to move uses the pad to stop following.':'Needs a Sense Wand with a touch pad.'):
       ['scroll-latch','scroll-smoothing'].includes(id)&&inactive?'This scroll control needs Control V3.':
-      ['relative-brake','scroll-brake','direct-scroll','smooth-page','native-curve','fine-page','scroll-direction-lock'].includes(id)&&!pageScrolling?(facts.controlVersion!==3?'Page scrolling needs Control V3.':control.values?.heldScrolling===false?'Turn on Hold to scroll first.':'Turn on Keep scrolling while held first.'):
-      handScroll&&['relative-brake','scroll-brake','smooth-page','native-curve','fine-page'].includes(id)?'Direct scrolling follows hand movement. Turn off Direct scrolling to use this control.':
+      ['relative-brake','scroll-brake','direct-scroll','smooth-page','native-curve','page-ramp','fine-page','scroll-direction-lock'].includes(id)&&!pageScrolling?(facts.controlVersion!==3?'Page scrolling needs Control V3.':control.values?.heldScrolling===false?'Turn on Hold to scroll first.':'Turn on Keep scrolling while held first.'):
+      handScroll&&['relative-brake','scroll-brake','smooth-page','native-curve','page-ramp','fine-page'].includes(id)?'Direct scrolling follows hand movement. Turn off Direct scrolling to use this control.':
       id==='relative-brake'&&legacyBrake?'Choose Latest on Ease back to slow down. Older brakes have their own reversal rule.':
       id==='relative-brake'&&smooth?'Inactive while Smooth scrolling is on':
       id==='relative-brake'&&control?.values?.scrollBrake!==true?'Turn on Ease back to slow down to use this.':
@@ -1218,6 +1224,10 @@ export function receiverFeatures(actions,ageMs=0){
       ['native-triple','pad-free-double','on-pad-double'].includes(id)&&control.values?.screenshotTripleClick===true?'Inactive while Screenshot triple-click is on':
       ['native-triple','pad-free-double','on-pad-double'].includes(id)&&native!==true?'Needs native mouse clicks on a touch wand':
       smooth&&['relative-brake','scroll-brake','native-curve'].includes(id)?'Inactive while Smooth scrolling is on':
+      id==='page-ramp'&&smooth?'Smooth scrolling already controls the size of each step. Turn it off to use this.':
+      id==='page-ramp'&&facts.settings?.values?.nativeScrollCurve?'Turn off Speed up or slow down in the same direction to use this.':
+      id==='page-ramp'&&!contextual?'Needs Hold to scroll on a touch wand.':
+      id==='page-ramp'&&oldFine?'Choose Latest for Fine scroll steps to use this.':
       id==='fine-page'&&control.values?.smoothPageScroll===true?'Inactive while Smooth scrolling is on':
       ['gyro-rotation','upward-aim'].includes(id)&&inactive?rotationReason(id==='upward-aim'):
       ['shot-preview','shot-cursor','rainbow-shot'].includes(id)&&control.values?.circleScreenshot===false?'Needs Draw to screenshot':
@@ -1237,6 +1247,7 @@ export function receiverFeatures(actions,ageMs=0){
   const handScroll=facts?.settings?.values?.directScrolling===true;
   const smooth=!handScroll&&facts?.settings?.values?.smoothPageScroll===true;
   const pageScrolling=sense&&facts.controlVersion===3&&facts.settings?.values?.sustainedScroll!==false&&facts.settings?.values?.heldScrolling!==false;
+  const oldFine=facts?.settings?.values?.finePageScroll===true && facts.settings.values.finePageVersion===1;
   const zero=sense?facts.deskCalibration:null;
   const auto=facts?.settings?.values?.automaticCalibration;
   const motionNotice=zero?.known===false && typeof zero.motionNotice==='string'?zero.motionNotice:'';
@@ -1272,6 +1283,7 @@ export function receiverFeatures(actions,ageMs=0){
   const flags=[
     flag('pointer-trail','Magic Trail',facts?.settings?.values?.pointerTrail,'Sweep the Wand to leave streams of light. '+castHint,!sense),
     flag('press-point','Click where I pressed',facts?.settings?.values?.clickAtPress,'A short tap clicks the spot where you pressed. It still waits for release so you can scroll or use a shortcut.',!contextual),
+    flag('page-ramp','Gradual scrolling in Codex and Chrome',facts?.settings?.values?.pageRamp,'Keep using small steps as you speed up. Fast flicks and braking stay the same.',!pageScrolling||!contextual||smooth||handScroll||facts?.settings?.values?.nativeScrollCurve===true||oldFine),
     flag('fine-page','Fine scroll steps',facts?.settings?.values?.finePageScroll,'Use smaller steps from the start of a slow scroll.',!pageScrolling||smooth||handScroll),
     flag('op1-aim','Mouse click accuracy',facts?.settings?.values?.op1Aim,aimNote,!contextual||actions?.paused===true),
     flag('calibration-notice','Show “Wand calibrated”',facts?.settings?.values?.calibrationNotice,'Show a brief confirmation after the Wand saves a changed desk reading. Off by default. The Wand still calibrates and warns you if it needs attention.',!sense||auto===false),

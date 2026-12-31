@@ -353,6 +353,9 @@ struct WandSettingsView: View {
                 }
                 WandSettingNotes(reason: nil, error: model.errors[.controlVersion])
             }
+            if facts.touchOnly == true {
+                toggle(.pageRamp, "Gradual scrolling in Codex and Chrome", pageRampDetail)
+            }
             if facts.isSense {
                 toggle(.heldShortcuts, "Hold a button, then click",
                        "Hold the mouse button and press left for Current app or right for a screenshot. Either button can go first.\(release) A scroll or drag already in progress takes priority.")
@@ -501,6 +504,19 @@ struct WandSettingsView: View {
             WandSettingDetail(text: "Sets how far the pointer moves when you turn the Wand. Double-click to reset to \(standard)%.")
             WandSettingNotes(reason: reason, error: model.errors[.pointerSensitivity])
         }
+    }
+
+    private var pageRampDetail: String {
+        if facts.controlVersion != .sustainedV3 || !facts.heldScrolling || !model.state.flag(.sustainedScroll) {
+            return "Use Hold to continue scrolling in V3 and turn on Keep scrolling while held in Debug."
+        }
+        if model.state.flag(.directScrolling) { return "Turn off Direct scrolling in Debug to use this." }
+        if model.state.flag(.smoothPageScroll) { return "Smooth scrolling already controls the size of each step. Turn it off in Debug to use this." }
+        if model.state.flag(.nativeScrollCurve) { return "Turn off Speed up or slow down in the same direction in Debug to use this." }
+        if model.state.flag(.finePageScroll) && model.state.number(.finePageVersion) == 1 {
+            return "Choose Latest for Fine scroll steps in Debug to use this."
+        }
+        return "Start with small steps. As you speed up, the steps grow until normal wheel scrolling takes over. Fast flicks stay the same."
     }
 
     private func toggle(_ setting: WandSetting, _ title: String, _ detail: String) -> some View {

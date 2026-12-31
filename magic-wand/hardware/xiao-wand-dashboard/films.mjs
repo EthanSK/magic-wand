@@ -11,7 +11,7 @@ const phase=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x)};
 const segment=(t,start,end)=>phase((t-start)/(end-start));
 const tap=(t,n)=>{const u=(t-.17)*2;return u<0||u>=1?0:Math.min(1,Math.sin((u*n%1)*Math.PI)*2)};
 const corners=['top-right','top-left','bottom-left','bottom-right'];
-const heldPages=['relative-brake','scroll-brake','direct-scroll','early-scroll','native-curve','scroll-smoothing','smooth-page','fine-page','scroll-latch'];
+const heldPages=['page-ramp','relative-brake','scroll-brake','direct-scroll','early-scroll','native-curve','scroll-smoothing','smooth-page','fine-page','scroll-latch'];
 export function handPose(id,i,t){
   const [,action]=stories[id][i],u=segment(t,.13,.84),x=2*u-1;
   const p={pitch:10,yaw:0,roll:0,touch:1,press:0};
@@ -74,6 +74,7 @@ export function handPose(id,i,t){
   if((id==='touch-centre'||id==='better-taps')&&i>0)p.touch=i===2?0:tap(t,1);
   if(id==='upward-aim'&&i>2){p.pitch=i===5?84-74*u:84;if(i===4)p.roll=32}
   if(id==='native-curve'&&action==='slow'){p.pitch+=10*u;p.yaw=0}
+  if(id==='page-ramp'){p.yaw=0;p.pitch=[10,10,10+5*u,15+20*u,35-7*u,28][i]}
   if(id==='scroll-brake'||id==='relative-brake'){p.yaw=0;p.pitch=[10,10+22*segment(t,.23,.49),32-9*u,23,23-23*segment(t,.23,.49),0][i]}
   if(['circle-shot','shot-preview','shot-cursor','rainbow-shot'].includes(id)&&action==='draw')p.key='top-left';
   if(id==='scroll'&&action==='reverse'){p.pitch=37-25*u;p.press=1;p.yaw=0}

@@ -89,6 +89,10 @@ test("V3 held-scroll speed range matches the native controller", () => {
   const smooth=t.smoothPageScroll;
   assert.equal(number(/static let nativeRiseSeconds=([\d.]+)/,sustained,"native extra flick rise")*1000,t.nativeScrollCurve.extraFlickRiseMs);
   assert.equal(t.nativeScrollCurve.default,false);
+  const rampTargets=pointer.match(/sustained\.hasChromiumWheel=scrollable[^\n]*\n\s+\(([^)]+)\)/);
+  assert(rampTargets,"identify the scroll target before changing the page units");
+  assert.deepEqual(new Set(t.pageRamp.apps),new Set([...rampTargets[1].matchAll(/bundleIdentifier=="([^"]+)"/g)].map(m=>m[1])));
+  assert.equal(t.pageRamp.default,true);
   assert.equal(smooth.default,false);
   assert.equal(number(/static let smoothInterval=([\d.]+)/,sustained,"smooth interval")*1000,smooth.intervalMs);
   assert.equal(number(/static let wheelInterval=([\d.]+)/,sustained,"wheel interval")*1000,smooth.wheelIntervalMs);

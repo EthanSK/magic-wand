@@ -469,6 +469,76 @@ for app in ["com.openai.codex","com.google.Chrome"] {
  expect(!c.sustained.hasChromiumWheel,"no app identification inherited by the next hold")
  expect(!c.setTarget(scrollable:true,now:2.3,confirmedPage:true,bundleIdentifier:app) && !c.sustained.hasChromiumWheel,"late reply cannot change the scale")
 }
+// Use the real V3 button, brake, timer and CGEvent path. The same sample
+// series must keep its hand speed and start time regardless of output units.
+func pageRun(_ sign:Double,_ app:String?,_ enabled:Bool,_ brake:Double,_ boost:Double=0,
+             start:Double=22,confirmed:Bool=true)->(speed:Double,first:Int,travel:Double,precise:Bool) {
+ let h=Harness(),c=h.heldScroll
+ c.hasPageRamp=enabled;c.hasEarlyRecognition=true;c.hasScrollBrake=true
+ c.hasRelativeBrake=true;c.hasScrollDirectionLock=true;c.sustained.hasSmoothing=false
+ c.begin(now:0,sustain:true,resolving:true,hasContextualMouseHold:true)
+ precondition(c.setTarget(scrollable:true,now:0.01,confirmedPage:confirmed,bundleIdentifier:app))
+ c.hasPageRamp = !enabled // A settings change can't switch units during this hold.
+ var first=0
+ for i in 1...1300 {
+  let t=Double(i)/200
+  let y:Double = i<=10 ? 0:i<=104 ? start:i<=140 ? 0:i<=200 ? -brake:i<=240 ? 0:i<=292 ? boost*min(1,Double(i-240)/24):0
+  c.confirmHeld(now:t)
+  _=c.sample(x:0,y:y*sign,dt:0.005,now:t)
+  h.finishHorizontalStrokeIfNeeded()
+  if i%4==0 {h.tick(t)}
+  if first==0 && !h.posted.isEmpty { first=i }
+  if i==300 {h.posted.removeAll()}
+ }
+ let travel=h.posted.map(chromium).reduce(0,+)*sign/5
+ expect(first>0 && travel>0 && h.posted.allSatisfy{chromium($0)*sign>0 && $0.location==h.anchor},"forward, anchored travel only")
+ let precise=h.posted.allSatisfy(precisePage)
+ expect(precise || h.posted.allSatisfy(ordinaryPage),"stable unit at a steady speed")
+ return (c.sustained.velocityY*sign,first,travel,precise)
+}
+for sign in [-1.0,1] {
+ for app in ["com.openai.codex","com.google.Chrome"] {
+  let below=pageRun(sign,app,true,11.29502),above=pageRun(sign,app,true,11.14113)
+  let old=pageRun(sign,app,false,11.14113)
+  expect(below.precise && above.precise && !old.precise && old.travel>3.8*above.travel,"compare 352 at 10.1")
+  expect(abs(below.travel-99)<0.3 && abs(above.travel-101)<0.3,"smooth across ten in either direction")
+  expect(above.speed==old.speed && above.first==old.first,"no input wait or brake change")
+  let push=pageRun(sign,app,true,17.74363,4)
+  expect(push.precise && abs(push.speed-8.485)<0.01 && abs(push.travel-84.85)<0.3,"small push after braking to three stays precise")
+  let uncertain=pageRun(sign,app,true,11.14113,confirmed:false)
+  // A failed role lookup uses the normal fallback recognition timing.
+  let fallback=pageRun(sign,app,false,11.14113,confirmed:false)
+  expect(uncertain.speed==fallback.speed && uncertain.first==fallback.first,"keep fallback recognition")
+  let u=max(0,(uncertain.speed-10)/40)
+  expect(uncertain.precise && abs(uncertain.travel-uncertain.speed*(10+30*u*u*(3-2*u)))<0.25,"known window, unavailable role "+String(describing:uncertain))
+  let fast=pageRun(sign,app,true,0,start:80)
+  expect(!fast.precise && fast==pageRun(sign,app,false,0,start:80),"fast wheels are unchanged")
+  for target in [15.0,25,35,45,49.9,50.1] {
+   var lo=0.0,hi=80.0
+   for _ in 0..<25 {
+    let mid=(lo+hi)/2
+    if WandSustainedScroll().linesPerSecond(peak:mid)<target {lo=mid}else{hi=mid}
+   }
+   let run=pageRun(sign,app,true,0,start:hi)
+   let u=min(1,(target-10)/40),distance=target*(10+30*u*u*(3-2*u))
+   expect(abs(run.speed-target)<0.001 && run.precise==(target<50),"expected speed and handover at "+String(target)+" got "+String(run.speed))
+   expect(abs(run.travel-distance)<(run.precise ? 0.25:8.01),"held travel within one delivered unit")
+  }
+  let h=Harness(),c=h.heldScroll
+  c.hasPageRamp=true;c.hasScrollDirectionLock=true;c.sustained.hasSmoothing=false
+  c.begin(now:0,sustain:true,resolving:true,hasContextualMouseHold:true)
+  precondition(c.setTarget(scrollable:true,now:0.02,confirmedPage:true,bundleIdentifier:app))
+  for i in 1...23 {h.sample(x:0,y:i<=12 ? sign*4:0,now:Double(i)/100)}
+  let step=c.finishPage(now:0.231,duration:0.231)
+  expect(step==Int32(sign) && c.lastStepWasFine,"one precise pixel when releasing before the first tick")
+  expect(c.finishPage(now:0.232,duration:0.232)==0,"no release tail")
+  c.begin(now:1,sustain:true,resolving:true,hasContextualMouseHold:true)
+  expect(!c.sustained.hasChromiumWheel && !c.setTarget(scrollable:true,now:1.3,confirmedPage:true,bundleIdentifier:app),"no stale or late target")
+ }
+ for app in ["com.apple.TextEdit",nil] {
+  expect(pageRun(sign,app,true,11.14113)==pageRun(sign,app,false,11.14113),"unidentified and unrelated windows keep 352")
+ }
+}
 for sign in [-1.0,1.0] {
  for step in [2,5,10,20] {
   let (first,h)=trial(sign*2,step:step)

@@ -171,6 +171,7 @@ const recipes={
   'direct-scroll':scrollTarget,
   'native-curve':scrollTarget,
   'smooth-page':scrollTarget,
+  'page-ramp':timeline(vertical,speed,button),
   'fine-page':timeline(vertical,speed,button),
   'scroll-smoothing':scrollTarget,
   'scroll-latch':timeline(speed,vertical,button,sideways,lock),

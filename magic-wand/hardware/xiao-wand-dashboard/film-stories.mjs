@@ -573,6 +573,14 @@ export const stories = {
     ['Reverse direction and opposite parts cancel each other out.', 'reverse', 'fractional'],
     ['Stop moving. Leftover parts cannot move the pointer alone.', 'rest', 'still'],
   ],
+  'page-ramp': [
+    ['Point at a page in Codex or Chrome.', 'rest', 'still'],
+    ['Hold the mouse button.', 'hold', 'still'],
+    ['Tilt slowly to start with small steps.', 'slow', 'scroll'],
+    ['Speed up. Each step grows until the wheel takes over.', 'scroll', 'scroll'],
+    ['Ease back to slow down. The steps get smaller again.', 'reverse', 'scroll'],
+    ['Release to stop.', 'release', 'still'],
+  ],
   'fine-page': [
     ['Turn off Smooth scrolling to try Fine scroll steps.', 'rest', 'still'],
     ['Hold the mouse button over the page.', 'hold', 'still'],

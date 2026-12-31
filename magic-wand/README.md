@@ -78,7 +78,7 @@ Building a Mac app? [Mark your existing header for one-press dragging](WINDOW_DR
 | Triple tap | Start screenshot selection; hold the mouse button and move to select the area, then release to capture |
 
 - In Control V3, a clear sideways flick can start before the usual 220 ms hold. On the touch wand, tilt steadily up or down over a page. As you pick up speed, the page can start scrolling sooner. Tap, then hold to drag as usual.
-- With Enhanced scrolling, slowing to a crawl can switch to small pixel steps even with Fine scroll steps off. As you speed up, some apps jump farther when whole wheel steps resume. With the default settings, another flick in the same direction adds speed straight away.
+- In Codex and Chrome, hold the mouse button and tilt slowly. The steps get bigger as you speed up and smaller as you ease back. Turn off Gradual scrolling in Codex and Chrome to compare the earlier wheel steps. With the default settings, another flick in the same direction adds speed straight away.
 - A plain hold scrolls a scroll area or drags a confirmed draggable target. Unknown targets keep scrolling. Tap, then hold the second press to drag explicitly. The pointer stays fixed while scrolling until release.
 - The HUD button switches to the HUD. The pointer stays within real display edges.
 - Releasing a completed scroll restores the mouse-follow choice from before scrolling. On stays on; off stays off. Recording preserves the current follow choice.
@@ -212,6 +212,7 @@ Tiny starting nudges and reversals need to cross the angular tolerance; Ethan co
 ## Status
 
 <!-- wand:status -->
+- Receiver 1.3.142 (353) · In Codex and Chrome, small scroll steps grow gradually as you speed up. Keep the same fast flicks and ease back to slow down. To compare, turn off Gradual scrolling in Codex and Chrome.
 - Receiver 1.3.141 (352) · A steady tilt that picks up speed can start scrolling a page sooner. On the second click with your thumb on the pad, a sudden jump of 4–8 points gets up to 20 ms to settle. Keep moving to drag. When you lift your thumb to move the Wand back, the next pointer movement starts from the time you touch down again.
 - Receiver 1.3.140 (351) · The Wand waits five minutes before sleeping on the desk. Brake until the page is barely moving, then flick again to reverse. Two light taps can centre the pointer even with a small wobble. Blue dims alongside red or green. With Agentic Mouse 560 or later, green pulses when you move between HUD items. Try a trail with your pointer and save a different look for each mode. Blue waves build more gently. The HUD trail keeps its leaves with the border off. Pictures start off. Settings shows which effects are on and keeps the Wand picker clear as you scroll.
 - Receiver 1.3.139 (350) · Power Mode starts on with a switch at first setup. Hold either button to keep drawing a screenshot or stay in Current app. In Codex, hold the mouse and left buttons, then move sideways and back to cycle speed with Agentic Mouse 559 or later. A small jolt on the second press can still count as a double-click. Two quick sweeps with a lift in between no longer centre the pointer. Try a trail in the app or browser. Show the Home pictures with or without ivy. Circle twice in the HUD to explore space. With the HUD closed, keep changing direction to cast. A brief thumb lift keeps your place if you keep shaking.
@@ -467,7 +468,7 @@ Tiny starting nudges and reversals need to cross the angular tolerance; Ethan co
 - HIGH dwell, held rough circles and VS Code review pass automated checks; physical acceptance is pending.
 - End-to-end latency, accuracy and battery life haven’t been measured.
 
-Receiver 1.3.141 (352) · device code `wand-7e734a872bfe` · bridge `f35a27bd` · updated 31 December 2026.
+Receiver 1.3.142 (353) · device code `wand-7e734a872bfe` · bridge `f35a27bd` · updated 31 December 2026.
 <!-- /wand:status -->
 
 Check [GitHub Releases](https://github.com/EthanSK/magic-wand/releases) for signed Apple silicon builds. See [Receiver updates](RECEIVER_UPDATES.md) for the first install and update settings. [BUILDING.md](BUILDING.md) explains building the receiver and loading the device code.

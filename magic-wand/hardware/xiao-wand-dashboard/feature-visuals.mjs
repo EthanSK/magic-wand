@@ -246,6 +246,7 @@ export const graphGuides={
   'quiet-hold':["Following after release","Hold the mouse button still and release. Check if the pointer stops following."],
   'review-axis':["Nods and sideways shakes","In a VS Code review, nod for next or shake sideways for previous. Compare the two speeds."],
   'inversion':["Which way is up","Move the Wand up and down. When reversed, the pointer should move the other way."],
+  'page-ramp':["Page speed in Codex and Chrome","Slow down and speed up again. The graph shows the speed the Wand asks for. Check the page for jumps."],
   'fine-page':["Start with a small step","Start slowly and keep holding. Check that the page starts with one small step."],
   'output-interpolation':["Reports and pointer moves","Move steadily. Compare the two rates. They can differ even when no moves were split."],
   'catchup':["Late moves combined","Watch the combined count. It rises when the receiver sends several late steps as one move."],
@@ -342,6 +343,7 @@ function observe(id,rows,r){
     case 'scroll-latch':return [button+' · '+target,hand+' · Watch the target while your hand is still.'];
     case 'scroll-smoothing':return [target,hand+' · Compare the turn with the change in target speed.'];
     case 'smooth-page':return [target,button+' · The app shows the size of each step.'];
+    case 'page-ramp':return [target,button+' · Compare the same small push in Codex or Chrome.'];
     case 'fine-page':return [target,button+' · Look for evenly spaced small steps.'];
     case 'early-scroll':{
       if(r.early)return [button,'Last early '+(r.early.vertical?'scroll':'swipe')+' · '+r.early.ms+' ms · '+r.early.beforeHold+' ms before the usual hold'];
