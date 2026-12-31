@@ -27,6 +27,8 @@ Whenever this skill is used, tell Ethan in commentary before taking any skill-di
 
 This skill owns build configuration, readiness between manufacturing stages, assembly repeatability, quality criteria and the production handoff. It is Wand-specific; do not apply its hardware assumptions to Control Stones.
 
+When sourcing a manufacturer, read and follow **Manufacturing** in the user's global `AGENTS.md` and the vetting skill it points to. Before recommending or choosing any factory, disclosing non-public designs or commissioning samples or orders, require a documented check for copying and selling customers’ products without permission. Include outsourced prints, assembly and subcontractors. If the guidance or evidence is missing, keep the candidate unvetted and pause those steps. Keep findings in the private supplier plan. User-requested — 2026-12-31.
+
 | Work | Owner |
 | --- | --- |
 | Mechanical requirements, corrections and fitted feedback | [model-user-requirements](../model-user-requirements/SKILL.md) |
@@ -65,6 +67,8 @@ Choose the next stage from current evidence and the actual requested quantity; d
 For assembly and QA, cover the complete Wand rather than PCB assembly alone: supplied parts, printing and cleanup, mechanical retention, protected battery and wiring, programming, pairing/calibration, functional checks and packaging as applicable. Use the wiring owner's unpowered checks before an authorised powered test. The carbon frame is not electrical insulation; inspect the actual solder, leads and insulating barrier through the assembly routes. Firmware programming and live acceptance belong to the private installation workflow, never this public checkout.
 
 ## Sourcing brief and production handoff
+
+Apply the [manufacturer check](#scope-and-owners) before a quote upload or handoff, including when a supplier changes sites or subcontracts work.
 
 Before preparing any supplier or manufacturer files, even for a prototype, read and follow [Development engraving](../magic-wand-print-design/SKILL.md#development-engraving). Verify the actual outgoing package is free of development marks.
 
