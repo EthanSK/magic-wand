@@ -30,14 +30,14 @@ keep its figures and tables tied to this manifest.
   or lower battery carriers. Its [preview](../carbon-rod-holders-r4/preview/index.html)
   and `cad.py` describe local accessory geometry. The short preview rod and
   coincident local origins do **not** define a complete 500 mm assembly.
-- Ethan confirmed the current wand has **three keys, one small battery, one
-  XIAO Sense and a carbon rod**. His corrected placement report puts the
-  **lower edge of the key cluster approximately 10 cm from the butt**. This is
-  not a hand-pivot measurement; the earlier combined keys/grip wording was ambiguous.
-- No recovered record establishes the currently fitted holder revision,
-  physical component positions, cut tube length, complete mass, balance point
-  or moment of inertia. The default `physical-current` profile preserves this
-  gap; it does not select the latest CAD automatically.
+- In November 2026 the blueprint recorded a Wand with **three keys, one
+  small battery, one XIAO Sense and a carbon rod**. The corrected placement
+  report puts the **lower edge of the key cluster approximately 10 cm from
+  the butt**. This is a key position. The hand pivot remains unmeasured.
+- The default `physical-current` profile preserves that report. The fitted
+  holder revision, component positions, cut tube length, complete mass,
+  balance point and moment of inertia were unresolved. See the
+  [hardware history](../../README.md#hardware) for later designs.
 
 The manifest lists every assembly group, including wiring, solder, insulation,
 tape/glue and connectors. Holder and carrier groups stay present even when

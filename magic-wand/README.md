@@ -147,13 +147,25 @@ The wand’s main HUD uses ordinary Enter, like the physical mice. Native wand i
 
 ## Hardware
 
-The [carbon-tube assembly blueprint](hardware/assembly-blueprint/README.md) records the current three-key hardware report, preserved CAD variants, weight evidence and reproducible length comparisons; it separates measured facts from design assumptions.
+Open [Wand Assembly](hardware/carbon-rod-holders/assembly/) without a version selected to see the default design. The viewer reads `current` from the [assembly catalogue](hardware/carbon-rod-holders/assembly/catalog.json). Choose a version first, then a component. The component’s own revision can be older than the assembly.
 
-The [R20 carbon-rod prototype](hardware/carbon-rod-holders-r20-finger-guard/README.md) is the latest prepared four-part A1 mini/PETG trial: a removable finger guard, lighter key carrier with firmer rod grip, shorter battery cage and walled XIAO board holder. Its [digital print audit](hardware/carbon-rod-holders-r20-finger-guard/AUDIT.md) covers the final toolpaths and assembly routes; physical fit, cleanup, retention, strength and comfort still need a trial. The close two-over-three key layout and bought-part interfaces are retained.
+### How the carbon-rod design evolved
 
-The separate [R21 cable clip](hardware/carbon-rod-holders-r21-cable-clip/README.md) is a 0.13 g split figure-of-eight guide for cables between the board and battery. Its prepared PETG trial prints flat; actual wire fit and spring grip are still unmeasured. It does not replace any R20 holder.
+| Date | Revision | What changed |
+| --- | --- | --- |
+| 8 Nov 2026 | [R16](hardware/carbon-rod-holders-r16-repair/README.md) | Five keys, a separate battery cage and a XIAO holder. The [older holder preview](hardware/carbon-rod-holders-r16-repair/preview/) shows this layout. |
+| 10 Nov | [R20](hardware/carbon-rod-holders-r20-finger-guard/README.md) | The four-part trial printed with a removable finger guard. It reused parts from [R19](hardware/carbon-rod-holders-r19-lightweight/preview/). The [R21 cable clip](hardware/carbon-rod-holders-r21-cable-clip/README.md) was separate. |
+| 23 Dec | [R125](hardware/carbon-rod-holders-r125-board-clips/) → [R126](hardware/carbon-rod-holders-r126-two-keys/) and [R127](hardware/carbon-rod-holders-r127-direct-dfrobot/) | The two-key trials kept the lower buttons from the four-key layout. R126 tried a Grove sensor and R127 used a rocking DFRobot board. |
+| 27 Dec | [R141](hardware/carbon-rod-holders-r141-braced-hinge/) | The two-key build gained a braced touch paddle. [R142](hardware/carbon-rod-holders-r142-round-plug/) added a separate rounded rod plug. |
+| 28–29 Dec | [R143](hardware/carbon-rod-holders-r143-keyboard-mount/) → [R144](hardware/carbon-rod-holders-r144-left-keyboard/) → [R145](hardware/carbon-rod-holders-r145-easy-swing/) | The optional keyboard mount evolved to a left rest. The ball sits between the keys and the XIAO. The Wand swings out without lifting it over the hook. |
+| 30 Dec | [R146](hardware/carbon-rod-holders-r146-wire-clips/) | Push-in wire clips were added to the two-key holder. The holder printed on its own after the ball sleeve tipped on two combined plates. The [braced keyboard plate](hardware/carbon-rod-holders-r146-wire-clips/README.md#keyboard-mount-on-its-own) still uses the R145 parts. |
+| 31 Dec | [R147](hardware/carbon-rod-holders-r147-sense-beam/) | The XIAO holder and slide support the board’s lower edge during USB insertion. The [assembly](hardware/carbon-rod-holders-r147-sense-beam/exports/assembly-guide.json) combines this with the R146 key holder, R141 paddle and optional R145 mount. Physical fit of the new support still needs a trial. |
 
-The [wand assembly guide](hardware/carbon-rod-holders/assembly/) has one component menu for the keys, finger guard, XIAO, battery and cable clip. It also shows the disposable timelapse tower from the actual slice. The [R19 assembly guide](hardware/carbon-rod-holders-r19-lightweight/preview/) shows the earlier holders and their door, keeper and spacer, which R20 reuses. The [R16 holder viewer](hardware/carbon-rod-holders/preview/) remains available for the earlier layout. Editable CAD, normal meshes and prepared projects stay with each revision, including [R15](hardware/carbon-rod-holders-r15-tight-pyramid/README.md), [R14](hardware/carbon-rod-holders-r14-pyramid/README.md), [R13](hardware/carbon-rod-holders-r13-printability/README.md) and [R12](hardware/carbon-rod-holders-r12-closer-thumb/README.md). Fit and tape the insulated sockets off the rod, supporting each socket while inserting its switch.
+Printing a part and checking its fit are separate steps. Check the revision’s fit notes for evidence of assembly and use. The [carbon-tube blueprint](hardware/assembly-blueprint/README.md) records an earlier three-key build and its measurement sources.
+
+Earlier work includes the [R20 print audit](hardware/carbon-rod-holders-r20-finger-guard/AUDIT.md) and the [R15](hardware/carbon-rod-holders-r15-tight-pyramid/README.md), [R14](hardware/carbon-rod-holders-r14-pyramid/README.md), [R13](hardware/carbon-rod-holders-r13-printability/README.md) and [R12](hardware/carbon-rod-holders-r12-closer-thumb/README.md) trials. Fit and tape the insulated sockets off the rod, supporting each socket while inserting its switch.
+
+### Original Puck hardware
 
 - Puck.js v2.1 at the tip of a roughly 50 cm carbon-fibre tube.
 - Three separate wired momentary buttons on the grip: Top to `D30`, Middle to `D2`, Bottom to `D1`, each also to `GND`. The Puck’s internal pull-ups make a press read low.

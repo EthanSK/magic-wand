@@ -10,11 +10,11 @@ One repository for Magic Wand, Control Stones and future controller projects. Ea
 
 The [published Magic Wand website](https://ethansk.github.io/magic-wand/) keeps its existing address and is served from `docs/`.
 
-The current [carbon-rod holder test prototype](magic-wand/hardware/carbon-rod-holders-r16-repair/README.md) has five keys, a separate sliding battery cage and a XIAO board holder. Use the [current 3D viewer](magic-wand/hardware/carbon-rod-holders/preview/) and the revision’s print and assembly checks before a physical trial.
+For Magic Wand hardware, start with the [assembly guide](magic-wand/hardware/carbon-rod-holders/assembly/) and [revision history](magic-wand/README.md#hardware). One revision can change a single part while keeping earlier parts in the assembly.
 
 ## Magic Wand extensions
 
-[Keyboard mount](magic-wand/hardware/carbon-rod-holders-r145-easy-swing/) · An unprinted concept for pointing and typing with a compact Apple keyboard on your lap. The design notes cover the fit, the moving joint and the first physical tests.
+[Keyboard mount](magic-wand/hardware/carbon-rod-holders-r145-easy-swing/) · The two-key Wand rests across a compact Apple keyboard and swings out for pointing. The [separate print trial](magic-wand/hardware/carbon-rod-holders-r146-wire-clips/README.md#keyboard-mount-on-its-own) adds temporary braces to the ball sleeve.
 
 ## Development
 
