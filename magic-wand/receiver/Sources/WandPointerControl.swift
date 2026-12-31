@@ -2244,7 +2244,7 @@ final class WandRecenterGesture {
     private var pressedAt:Double?,lastRelease:Double?,second=false
     // Ethan lifts and regrips to carry the pointer across screens. Count
     // accepted travel, even backtracking or pushing against a display edge.
-    // This instance belongs to the pad. Never filter or delay movement.
+    // Read the full stroke before any tap-specific reduction. Never wait for lift to post movement.
     var ignoreMovingTouches=false {
         didSet { if oldValue != ignoreMovingTouches { cancel() } }
     }
@@ -2302,6 +2302,9 @@ final class WandRecenterGesture {
     var recognizesTapPair=false {
         didSet { if oldValue != recognizesTapPair { cancel() } }
     }
+    var acceptsLargerKnocks=false {
+        didSet {if oldValue != acceptsLargerKnocks {cancel()}}
+    }
     // Only the existing local timing opt-in installs a listener. A reason
     // at lift explains a miss without saving pointer positions or paths.
     var rejectedTap:((String)->Void)?
@@ -2310,7 +2313,9 @@ final class WandRecenterGesture {
     private struct Contact {
         private static let slice=0.02
         private(set) var x=0.0,y=0.0,path=0.0
-        private var far=0.0,squares=0.0
+        private var far=0.0,squares=0.0,peakX=0.0,peakY=0.0
+        private var firstAt:Double?,lastAt:Double?,peakAt=0.0
+        private var softening=false,remainderX=0.0,remainderY=0.0
         private var xx=0.0,yy=0.0,xy=0.0,travel=0.0
         private var sliceX=0.0,sliceY=0.0,sliceAt:Double?,timed=true
         private mutating func closeSlice() {
@@ -2326,26 +2331,61 @@ final class WandRecenterGesture {
                         closeSlice()
                         sliceAt=began+((now-began)/Self.slice).rounded(.down)*Self.slice
                     }
-                } else {sliceAt=now}
+                } else {sliceAt=now;firstAt=now}
+                if let lastAt,now<lastAt {timed=false}
+                lastAt=now
             } else {timed=false}
             let length=hypot(dx,dy)
             xx+=dx*dx/length;yy+=dy*dy/length;xy+=dx*dy/length
             travel+=length
             x+=dx;y+=dy;sliceX+=dx;sliceY+=dy
-            far=max(far,hypot(x,y))
+            let reach=hypot(x,y)
+            if reach>far {
+                far=reach;peakX=x;peakY=y
+                peakAt=(lastAt ?? 0)-(firstAt ?? 0)
+            }
+        }
+
+        private var straight:Bool {hypot(xx-yy,2*xy) >= 0.982*travel}
+        private var returns:Bool {hypot(x,y)<=0.80*travel}
+        private var sharp:Bool {far>=9 && peakAt<=0.055 && !straight && returns}
+        // A second landing can reproduce the first knock. Soften just the
+        // quick, matching impulse, on arrival. Never hold a step for a later
+        // decision. Leave the first contact and a clean sweep alone.
+        mutating func step(dx:Int,dy:Int,age:Double,after first:Contact)->(Int,Int) {
+            guard timed,age>=0,age<=0.075,first.sharp,travel<=210 else{return (dx,dy)}
+            if !softening {
+                let repeatKick=age<=0.038 && far>=10 && far>=age*600 &&
+                    x*first.peakX+y*first.peakY>0.80*far*first.far
+                guard repeatKick || sharp else{return (dx,dy)}
+                softening=true
+            }
+            let ax=0.36*Double(dx)+remainderX,ay=0.36*Double(dy)+remainderY
+            let ix=ax.rounded(),iy=ay.rounded()
+            remainderX=ax-ix;remainderY=ay-iy
+            return (Int(ix),Int(iy))
         }
         /// Call once, at the lift. `clean` is V3's verdict and always counts.
         /// Longer or untimed contacts have only that. A short one may also be
         /// a larger knock, but never a steady stroke.
-        mutating func rejection(clean:Bool,seconds:Double)->String? {
+        mutating func rejection(clean:Bool,seconds:Double,larger:Bool)->String? {
             closeSlice()
             if clean {return nil}
             guard timed,seconds<=0.17 else{return "moving"}
+            if larger,far>8,far<=140,travel<=330,!straight,let firstAt,let lastAt {
+                // A much larger tip movement can still be a short tap. Demand
+                // evidence of a knock within this contact, not just cancellation
+                // between two contacts moving in opposite directions.
+                let brief=lastAt-firstAt<=0.064
+                let concentrated=squares*seconds>=1.6*Self.slice*path*path
+                let shaken=travel>1.65*far && hypot(x,y)<0.52*travel
+                if (sharp && (brief || concentrated || shaken)) ||
+                    (shaken && concentrated && peakAt<=0.095) {return nil}
+            }
             guard far<=40 else{return "reach"}
             // A fast out-and-back, even within a single slice, can end at
             // zero. Look at the axes of the original steps before summing.
             // A clean reversal still follows one line. — GPT-6.3 Astra
-            let straight=hypot(xx-yy,2*xy) >= 0.982*travel
             if straight && (far>8 || travel>=3.5*far) {return "sweep"}
             // Even speed for the whole contact scores 1, and a smooth stroke
             // stays under 1.5. A knock packs its travel into a few slices.
@@ -2362,8 +2402,14 @@ final class WandRecenterGesture {
         }
         /// Regrips add up in one direction. Knocks leave little behind for
         /// all their movement. Two V3 taps can never exceed the 8 points.
-        func pairs(with first:Contact)->Bool {
-            hypot(x+first.x,y+first.y)<=max(8,0.5*(path+first.path))
+        func pairs(with first:Contact,larger:Bool)->Bool {
+            let carried=hypot(x+first.x,y+first.y)
+            if carried<=max(8,0.5*(path+first.path)) {return true}
+            guard larger,sharp || first.sharp else{return false}
+            // A very noisy knock can disappear inside a 20 ms slice.
+            // Compare it with the full path, but reject two forward carries.
+            return carried<=0.55*(travel+first.travel) &&
+                (x*first.x+y*first.y<=0 || hypot(x,y)<=0.6*travel || hypot(first.x,first.y)<=0.6*first.travel)
         }
     }
     private var contact=Contact(),firstContact:Contact?
@@ -2386,6 +2432,10 @@ final class WandRecenterGesture {
         }
         travel += hypot(Double(dx),Double(dy))
         if travel > 4 { cancel() }
+    }
+    func tapStep(dx:Int,dy:Int,age:Double)->(Int,Int) {
+        guard acceptsLargerKnocks,recognizesTapPair,isSecondPress,let firstContact else{return (dx,dy)}
+        return contact.step(dx:dx,dy:dy,age:age,after:firstContact)
     }
     /// Ethan's "double click with the second one held" is a deliberate drag.
     /// A short second release still belongs to the existing recenter gesture.
@@ -2430,10 +2480,10 @@ final class WandRecenterGesture {
         guard now>=start && (touchOnly ? now<=start+0.3+1e-9 : now-start<0.22) else{lastRelease=nil;tapAt=nil;second=false;firstContact=nil;return false}
         if ignoreMovingTouches && allowTapRebound {
             if recognizesTapPair {
-                if let reason=contact.rejection(clean:clean && jolt.isTap,seconds:now-start) {
+                if let reason=contact.rejection(clean:clean && jolt.isTap,seconds:now-start,larger:acceptsLargerKnocks) {
                     rejectedTap?(reason);cancel();return false
                 }
-                if let firstContact,!contact.pairs(with:firstContact) {
+                if let firstContact,!contact.pairs(with:firstContact,larger:acceptsLargerKnocks) {
                     rejectedTap?("carried");cancel();return false
                 }
                 firstContact=second ? nil:contact
@@ -3150,7 +3200,9 @@ final class WandSustainedScroll {
     var brakeVersion=0
     private var shortBrake:Bool {brakeVersion==1 || brakeVersion==2}
     private var brakeQuiet=0.0,returnLimit=0.0,returnDuration=0.0
-    var relativeBrakeVersion=0
+    var relativeBrakeVersion=0 {
+        didSet {if oldValue != relativeBrakeVersion {forgetPageEnd()}}
+    }
     private var dipSeconds=0.0,reverseDebt=0.0
     private static let creepSpeed=4.0
     private static let creepSlope=creepSpeed*log(2.0)/halfSpeedDegrees
@@ -3183,9 +3235,86 @@ final class WandSustainedScroll {
     // creeping. Use the brake's existing four lines/sec, before any pixel
     // conversion. A third of a fast scroll can still be much too fast.
     private var needsCrawl:Bool {easierSecondFlick && relativeBrakeVersion != 7}
+    private var fineBrake:Bool {needsCrawl && relativeBrakeVersion != 8}
     // Page speed the last accepted stroke set, before any braking.
     private var brakeStart=0.0
     private var counterstroke=Counterstroke()
+    // Ethan wants the next flick to leave the bottom (or top) even when
+    // the held speed is high. Only a real bar can establish that the page
+    // has already stopped. Keep the speed, output and V8 brake intact.
+    typealias EdgeReader = (CGPoint,Int32,Bool,@escaping (UInt?,Double)->Void)->Void
+    var readPageEdge:EdgeReader?
+    private var pageOwner:Int32?
+    private var edgeEpoch:UInt=0, edgeBusy=false, nextEdgeCheck=0.0
+    private var edgePoint:CGPoint?, edgeSign=0
+    private struct EndOfPage {
+        var bar:UInt?, confirmedAt = -Double.infinity
+        var readings=0, quiet=0.0
+        var stroke=false, pulse=Counterstroke()
+        mutating func observe(_ id:UInt?,at time:Double) {
+            // Read only after a real wheel event, never on a tap.
+            // A new target, a bounce or a growing page starts over.
+            if bar != id || time-confirmedAt>0.24 || id==nil {
+                readings=0;stroke=false;pulse=Counterstroke()
+            }
+            bar=id
+            if id != nil {readings=min(3,readings+1);confirmedAt=time}
+        }
+        mutating func move(x:Double,y:Double,dt:Double,now:Double,back:Bool,rest:Double)->Bool {
+            let settled=quiet>=0.055
+            let fresh=readings==3 && now>=confirmedAt && now-confirmedAt<=0.20
+            if hypot(x,y)<rest {
+                quiet=min(0.1,quiet+dt);stroke=false;pulse=Counterstroke()
+                return false
+            }
+            quiet=0
+            // Establish permission only on a new stroke, using evidence
+            // already present before it began. Never replay a late reply.
+            guard fresh,back,abs(x)<=abs(y) else{stroke=false;pulse=Counterstroke();return false}
+            if settled {stroke=true}
+            if stroke {pulse.edgeFlick(abs(y),dt:dt)}
+            return settled
+        }
+    }
+    private var edge=EndOfPage()
+    private var atPageEnd:Bool {edge.stroke && edge.pulse.qualifies(tuning)}
+    private var checksPageEnd:Bool {
+        fineBrake && hasScrollBrake && canBrake &&
+            hasConfirmedPage && pageOwner != nil && readPageEdge != nil
+    }
+    private func forgetPageEnd() {
+        edgeEpoch &+= 1;edge=EndOfPage();edgeSign=0;edgePoint=nil
+    }
+    func bindPage(_ owner:Int32?) {
+        forgetPageEnd()
+        pageOwner=owner
+    }
+    func postedWheel(x:Int32,y:Int32,at point:CGPoint,now:Double) {
+        guard checksPageEnd,x==0,y != 0,
+              velocityX==0,Double(y)*velocityY>0,point.x.isFinite,point.y.isFinite else {
+            if edgeSign != 0 {forgetPageEnd()}
+            return
+        }
+        let sign=y>0 ? 1 : -1
+        if edgeSign != sign || edgePoint != point {
+            forgetPageEnd();edgeSign=sign;edgePoint=point
+        }
+        checkPageEnd(now)
+    }
+    private func checkPageEnd(_ now:Double) {
+        guard !edgeBusy,now>=nextEdgeCheck,checksPageEnd,let pageOwner,let readPageEdge,
+              let point=edgePoint,velocityX==0,Double(edgeSign)*velocityY>0 else{return}
+        edgeBusy=true;nextEdgeCheck=now+0.10
+        let epoch=edgeEpoch
+        readPageEdge(point,pageOwner,edgeSign>0) { [weak self] bar,received in
+            guard let self else{return}
+            self.edgeBusy=false
+            guard epoch==self.edgeEpoch,self.checksPageEnd else{return}
+            let fresh=received>=now && received-now<=0.06
+            self.edge.observe(fresh ? bar:nil,at:now)
+        }
+    }
+
     private struct Counterstroke {
         private var last=0.0,pace=0.0,steady=0.0,softer=0.0
         private var low=0.0,valley=0.0,paid=false
@@ -3302,6 +3431,10 @@ final class WandSustainedScroll {
             }
             return threshold
         }
+        mutating func edgeFlick(_ rate:Double,dt:Double) {
+            countPulse(rate>=8,rate:rate,dt:dt)
+            last=rate
+        }
         private mutating func countPulse(_ active:Bool,rate:Double,dt:Double) {
             if active {
                 if pulseSeconds>0 {pulsePeak=max(pulsePeak,min(last,rate))}
@@ -3389,7 +3522,7 @@ final class WandSustainedScroll {
     }
     private var climb=Climb(),turnReference=0.0
     private var reverseFlick:Bool {
-        if brakeFirst {return counterstroke.qualifies(tuning)}
+        if brakeFirst {return counterstroke.qualifies(tuning) || atPageEnd}
         // Don't let a single bad sample on a long, gentle return count as
         // a flick. The normal stroke still has to clear its recoil check.
         if flickTravel>=tuning.changeTravel && flickTravel-flickPeakStep>=0.5*tuning.changeTravel {return true}
@@ -3544,6 +3677,19 @@ final class WandSustainedScroll {
             if distance>beforeKnee {
                 let slope=knee*log(2.0)/Self.halfSpeedDegrees
                 next=min(knee,current)-slope*(distance-beforeKnee)
+                let fineKnee=2.5
+                if fineBrake && next<fineKnee {
+                    // Ethan wants more thumb travel between a very slow page
+                    // and a stop. Continue with the same slope at 2.5 lines/s,
+                    // then slow the cube root of speed by the distance left.
+                    // This gives repeatable fine control at any report rate.
+                    let start=min(current,fineKnee)
+                    let remaining=(start-next)/slope
+                    let root=max(0,cbrt(start)-remaining*slope/(3*cbrt(fineKnee*fineKnee)))
+                    // Below half a pixel a second, park and clear any debt.
+                    next=root*root*root
+                    if next<0.05 {next=0}
+                }
                 if next<0 {next*=Self.creepSlope/slope}
                 // Only older versions can coast through zero. On Latest,
                 // a new flick turns in track(), never from brake travel.
@@ -3598,6 +3744,7 @@ final class WandSustainedScroll {
     var nativeSwipe:Bool {velocityX != 0 && velocityY == 0}
     var horizontalStrokeActive:Bool {stroking && nativeSwipe}
     func reset(now:Double=0){
+        bindPage(nil)
         smallPage=SmallPage();usedSmallPage=false;rampScale=nil;rampDebt=0
         velocityX=0;velocityY=0;summary=Summary();fractionX=0;fractionY=0;initialX=0;initialY=0;lastTick=now;horizontalBoundary=nil
         lastPageSpeed=0;rise=nil;sentPixels=false;stillSeconds=0;quietPage=0;gentleCandidate=false;endBrake();hasChromiumWheel=false
@@ -3621,6 +3768,12 @@ final class WandSustainedScroll {
         if hasScrollDirectionLock && !hasSmoothPageScroll && summary.strokes<=1 {
             smallPage.observe(x:x,y:y,dt:dt,minimum:tuning.slowStartSpeed)
         }
+        if edgeSign != 0 {
+            if let now,checksPageEnd,Double(edgeSign)*velocityY>0 {
+                let back=y*velocityY<0 && !stroking && clock-endedAt>0.085
+                if edge.move(x:x,y:y,dt:dt,now:now,back:back,rest:tuning.restSpeed) {moving=false}
+            } else {forgetPageEnd()}
+        }
         observeReturn(x:x,y:y,dt:dt)
         latestInputX=x;latestInputY=y
         clock+=dt
@@ -3639,6 +3792,7 @@ final class WandSustainedScroll {
         track(x:x,y:y,dt:dt,speed:speed)
     }
     private func interrupt(){
+        forgetPageEnd()
         smallPage=SmallPage()
         buildingReverse=false
         if stroking {finishStroke(cancelled:true)}
@@ -3847,7 +4001,7 @@ final class WandSustainedScroll {
         }
         let change=velocity>0 && !same
         let directTurn=change && brakeFirst && canBrake && output.x==0 && output.y*velocityY<0
-        if change && !(directTurn && counterstroke.separated) && moveStart-endedAt<=tuning.recoilSeconds {
+        if change && !(directTurn && (counterstroke.separated || atPageEnd)) && moveStart-endedAt<=tuning.recoilSeconds {
             required=max(required,min(tuning.recoilMaxTravel,tuning.recoilShare*endedTravel))
         }
         // A pause is not a flick. The gentle path crosses zero in
@@ -3872,7 +4026,8 @@ final class WandSustainedScroll {
             }
             return
         }
-        if directTurn {movePeak=min(movePeak,counterstroke.pulsePeak)}
+        if directTurn {movePeak=min(movePeak,max(counterstroke.pulsePeak,edge.pulse.pulsePeak))}
+        if edgeSign != 0 {forgetPageEnd()}
         establishingReference = velocity==0 || output.y*velocityY<=0
         moving=false;stroking=true;directionX=unitX;directionY=unitY;strokeX=moveX;strokeY=moveY;peak=movePeak
         leaning=output.leaning
@@ -3938,6 +4093,9 @@ final class WandSustainedScroll {
     }
     func tick(now:Double,pageUnitsPerLine:Double=1,fineStart:Bool=false)->(x:Int32,y:Int32){
         guard now.isFinite,now>=lastTick,pageUnitsPerLine.isFinite,pageUnitsPerLine>=1,pageUnitsPerLine<=1024 else{return (0,0)}
+        // A crawl can take a second between pixels. Keep the evidence
+        // fresh during a held crawl at an end without inventing wheel steps.
+        if edgeSign != 0 && abs(velocityY)<=Self.creepSpeed && abs(velocityY)>1e-8 {checkPageEnd(now)}
         let smoothPage=hasSmoothPageScroll && velocityY != 0
         let elapsed=now-lastTick
         let startingPage=smoothPage && (initialX != 0 || initialY != 0)
@@ -4395,7 +4553,7 @@ final class WandHeldScroll {
         return (grip.x,grip.y)
     }
     @discardableResult
-    func setTarget(scrollable:Bool,now:Double,confirmedPage:Bool=false,bundleIdentifier:String?=nil,resizeCursor:Bool=false,wandPanel:Bool=false,panelWindow:Int?=nil)->Bool {
+    func setTarget(scrollable:Bool,now:Double,confirmedPage:Bool=false,bundleIdentifier:String?=nil,pageOwner:Int32?=nil,resizeCursor:Bool=false,wandPanel:Bool=false,panelWindow:Int?=nil)->Bool {
         // AXGroup can win the race with the exact window hit. Promote only
         // this pending grab, never a committed scroll, banner or other drag.
         let panel=wandPanel && !hasEarlyScroll && bannerMotion==nil && !confirmedPanel &&
@@ -4410,6 +4568,7 @@ final class WandHeldScroll {
         // An unknown target keeps ordinary scrolling, never a speculative flick.
         hasPageTarget=hasContextualMouseHold && scrollable && confirmedPage
         sustained.hasConfirmedPage=hasPageTarget
+        sustained.bindPage(hasPageTarget ? pageOwner:nil)
         sustained.hasChromiumWheel=scrollable && (sustained.hasSmoothPageScroll || sustained.hasPageRamp) &&
             (bundleIdentifier=="com.google.Chrome" || bundleIdentifier=="com.openai.codex")
         resolving=false;self.scrollable=scrollable;return true

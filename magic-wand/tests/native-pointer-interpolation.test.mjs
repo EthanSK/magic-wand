@@ -31,7 +31,7 @@ final class Harness {
  // The passive click test is off. Any attempt to show its feedback is a failure.
  struct Feedback {func showClickAim(_ text:String){preconditionFailure("Unexpected click feedback")}}
  let aimFeedback=Feedback()
- let touchRecenter=WandRecenterGesture(),rawLastSample=0.0
+ let touchRecenter=WandRecenterGesture();var rawLastSample=0.0
  var nativeClicks=WandNativeClicks()
  static var events:[Posted]=[],counts:[Int64]=[]
  static var testsCounts=false, failNextButton=false
@@ -61,6 +61,41 @@ final class Harness {
 }
 func p(_ x:Double,_ y:Double=100)->CGPoint {CGPoint(x:x,y:y)}
 // Real default-off path: immediate, separate moves; no timer or future endpoint.
+// Use the real post-filter route to check the visible jolt separately
+// from what the detector receives. No later replay or unpaired steps.
+do {
+    func land(_ soft:Bool,_ held:Bool=false)->[Double] {
+        let hand=Harness();hand.hasPointerOutputInterpolation=false
+        let g=hand.touchRecenter;g.ignoreMovingTouches=true;g.allowTapRebound=true
+        g.recognizesTapPair=true;g.acceptsLargerKnocks=soft
+        hand.pointerInputPolicy.jolts.enabled=true
+        hand.pointerInputPolicy.touchPin="D7"
+        hand.pointerInputPolicy.requiresTouch=true
+        _=hand.pointerInputPolicy.observe("in D7=0:0 t7=0",at:0)
+        var reach=[Double]()
+        let base=ProcessInfo.processInfo.systemUptime-1
+        for phase in [1,2] {
+            var point=p(100),peak=0.0
+            let time=1+Double(phase)*0.16
+            _=hand.pointerInputPolicy.observe("in D7=1:"+String(2*phase-1)+" t7="+String(Int(time*1000)),at:base+time-1)
+            precondition(!g.edge(down:true,now:time,touchOnly:true))
+            if held && phase==2 {g.cancel()}
+            for (i,d) in [(16,2),(18,12),(14,5),(-7,-15),(-26,-5),(-12,0)].enumerated(){
+                hand.rawLastSample=base+time-1+0.006*Double(i+1)
+                point=hand.postPointerMove(dx:d.0,dy:d.1,from:point)
+                peak=max(peak,abs(point.x-100))
+            }
+            reach.append(peak)
+            _=hand.pointerInputPolicy.observe("in D7=0:"+String(2*phase)+" t7="+String(Int(time*1000)+107),at:base+time-1+0.107)
+            let result=g.edge(down:false,now:time+0.107,touchOnly:true)
+            precondition(result==(phase==2 && soft && !held),"unexpected tap "+String(phase)+" soft "+String(soft)+" held "+String(held))
+        }
+        return reach
+    }
+    let previous=land(false),latest=land(true)
+    precondition(previous[0]==48 && latest[0]==48 && latest[1]>0 && latest[1]<20,"peak "+String(describing:previous)+" "+String(describing:latest))
+    precondition(land(true,true)==previous,"cancel must restore the unmodified motion")
+}
 // A regrip must leave both the arrival point and the event sequence intact.
 for leg in [0,1] {
  let hand=Harness()

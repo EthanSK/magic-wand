@@ -229,11 +229,11 @@ precondition(r.pendingRecenter==nil,"mouse-button double click is no longer rece
 // D7 edges arrive separately from travel. Replay the same gestures with
 // normal spacing and with consecutive reports delivered in one batch.
 do {
-func pair(_ timing:[Int], _ latest:Bool, _ samples:[(Int,Int)], _ span:Double, _ which:Int=3,_ blocked:Int=0,_ batched:Bool=false)->Int {
+func pair(_ timing:[Int], _ latest:Bool, _ samples:[(Int,Int)], _ span:Double, _ which:Int=3,_ blocked:Int=0,_ batched:Bool=false,_ larger:Bool=true,_ other:Steps?=nil)->Int {
  let pad=Rig();pad.pointerInputPolicy.requiresTouch=true
  pad.pointerInputPolicy.touchPin="D7"
  pad.touchRecenter.ignoreMovingTouches=true; pad.touchRecenter.allowTapRebound=true
- pad.touchRecenter.recognizesTapPair=latest
+ pad.touchRecenter.recognizesTapPair=latest;pad.touchRecenter.acceptsLargerKnocks=larger && latest
  func edge(_ n:Int) {
    let ms=n==0 ? timing[0]-700 : timing[n-1]
    let t=batched ? 1.0+Double(n)*0.0001 : Double(ms)/1000
@@ -246,6 +246,7 @@ func pair(_ timing:[Int], _ latest:Bool, _ samples:[(Int,Int)], _ span:Double, _
    edge(1+i*2)
    if which & (1<<i) != 0 {
     let start=Double(timing[2*i])/1000
+    let samples=i==1 ? (other ?? samples):samples
     for (n,v) in samples.enumerated(){
      let t=start+Double(n+1)/Double(samples.count+1)*min(span,Double(timing[2*i+1]-timing[2*i])/1000)
      pad.touchRecenter.acceptedTravel(dx:v.0,dy:v.1,at:t)
@@ -262,6 +263,30 @@ func pair(_ timing:[Int], _ latest:Bool, _ samples:[(Int,Int)], _ span:Double, _
  return pad.centers
 }
 
+ // Wider, uneven impulses and incomplete rebounds at actual tap intervals.
+ for times in [[1000,1109,1171,1278],[1000,1107,1152,1261]] {
+    let large:Steps=[(22,15),(24,25),(15,6),(-4,-18),(-33,-17),(-12,3)]
+    let other:Steps=[(10,-24),(17,-21),(4,-7),(-25,15),(-5,18)]
+    for batch in [false,true] {
+      precondition(pair(times,true,large,0.058,3,0,batch,false)==0,"V4 rejects a longer knock")
+      for which in 1...3 {
+        precondition(pair(times,true,large,0.058,which,0,batch,true,other)==1,"uneven tap pair")
+        for hz in [104.0,167,208,416] {
+          for sign in [-1.0,1] {
+            let shake=trace(hz,0.046){u in
+              (sign*85*sin(Double.pi*0.92*u),sign*45*sin(Double.pi*1.34*u))
+            }
+            precondition(pair(times,true,shake,0.046,which,0,batch)==1,"larger diagonal rebound")
+            for size in [9.0,55,118,168] {
+              let sweep=trace(hz,0.09){u in (sign*size*u,0.7*size*u)}
+              precondition(pair(times,true,sweep,0.09,which,0,batch)==0,"quick regrip")
+            }
+          }
+        }
+        for block in 1...8 {precondition(pair(times,true,large,0.06,which,block,batch)==0)}
+      }
+    }
+ }
  for times in [[1000,1121,1195,1302],[1000,1076,1181,1274],[1000,1090,1164,1257]] {
   let diagonal:Steps=[(3,2),(-1,0),(-1,0)]
   precondition(pair(times,false,diagonal,0.03)==0,"V3 comparison")

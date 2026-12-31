@@ -135,7 +135,18 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
     var flickScrollChoice=false
     var quietMouseHoldChoice=false
     let flickScroll=WandFlickScroll()
-    let heldScroll=WandHeldScroll()
+    let heldScroll:WandHeldScroll = {
+        let hold=WandHeldScroll()
+        let worker=DispatchQueue(label:"wand.scroll.edge",qos:.utility)
+        let probe=WandScrollRange.Probe()
+        hold.sustained.readPageEdge={point,owner,positive,reply in
+            worker.async {
+                let bar=probe.pageEdge(at:point,owner:owner,positive:positive)
+                WandInputLane.shared.async {reply(bar,ProcessInfo.processInfo.systemUptime)}
+            }
+        }
+        return hold
+    }()
     private lazy var previousStoryTrail=WandPointerTrail(jet:true, elemental:true, selection:true, stories:true, counted:false, readRange: WandScrollRange.Probe(trackContent:true).read)
     private lazy var storyTrail=WandPointerTrail(jet:true, elemental:true, selection:true, stories:true, readRange: WandScrollRange.Probe(trackContent:true).read)
     private lazy var selectionTrail=WandPointerTrail(jet:true, elemental:true, selection:true, readRange: WandScrollRange.Probe(trackContent:true).read)
@@ -711,8 +722,9 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         hasBetterDoubleTap=debugControlFlags[.betterDoubleTap] == true
         let taps = settings.sessionNumber(.touchTapVersion,otherwise:0)
         touchRecenter.ignoreMovingTouches = hasBetterDoubleTap && taps != 1
-        touchRecenter.allowTapRebound = hasBetterDoubleTap && (taps == 0 || taps == 3)
-        touchRecenter.recognizesTapPair = hasBetterDoubleTap && taps == 0
+        touchRecenter.allowTapRebound = hasBetterDoubleTap && (taps == 0 || taps == 3 || taps == 4)
+        touchRecenter.recognizesTapPair = hasBetterDoubleTap && (taps == 0 || taps == 4)
+        touchRecenter.acceptsLargerKnocks = hasBetterDoubleTap && taps == 0
         if WandTrailTiming.detailed {
             touchRecenter.rejectedTap = { reason in log("TOUCH_RECENTER_REJECT",reason) }
         }
@@ -2542,7 +2554,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
                 let headerSafe = !probe.nativeTitleBar || !contextual ||
                     (self.holdOptions.header && self.heldScroll.wheelTicks == 0 && !self.heldScroll.hasEarlyScroll)
                 let applied=current && headerSafe && self.heldScroll.setTarget(scrollable:!drags,now:ProcessInfo.processInfo.systemUptime,
-                    confirmedPage:probe.target == .scroll,bundleIdentifier:probe.bundleIdentifier)
+                    confirmedPage:probe.target == .scroll,bundleIdentifier:probe.bundleIdentifier,pageOwner:probe.recipient)
                 // Post down while the third press is still held, even if the Wand
                 // stays still. Waiting for motion could miss the viewer's click window.
                 if applied && drags && probe.viewerDrag && self.ready && !self.restoring &&
@@ -2922,6 +2934,11 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         guard x != 0 || y != 0 else{return}
         if heldScroll.sustained.velocityY == 0 {postHeldScroll(x:x,y:y,at:point);return}
         finishNativeScroll(cancelled:true)
+        func delivered() {
+            guard let point else{return}
+            heldScroll.sustained.postedWheel(x:x,y:y,at:point,now:ProcessInfo.processInfo.systemUptime)
+            WandPointerEffects.sink?.scroll(at:point,x:Double(x),y:Double(y))
+        }
         if heldScroll.lastStepWasFine {
             // Keep diagonal page movement in one precise, unphased event.
             guard let event=CGEvent(scrollWheelEvent2Source:nil,units:.pixel,wheelCount:x==0 ? 1:2,
@@ -2930,7 +2947,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
             let start=ProcessInfo.processInfo.systemUptime
             event.post(tap:.cghidEventTap)
             WandScrollTiming.shared.posted(since:start)
-            if let point { WandPointerEffects.sink?.scroll(at:point,x:Double(x),y:Double(y)) }
+            delivered()
             return
         }
         let events=Self.wheelEvents(x:x,y:y,at:point)
@@ -2939,7 +2956,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
             event.post(tap:.cghidEventTap)
             WandScrollTiming.shared.posted(since:start)
         }
-        if !events.isEmpty, let point { WandPointerEffects.sink?.scroll(at:point,x:Double(x),y:Double(y)) }
+        if !events.isEmpty {delivered()}
     }
     /// A clear early flick owns this press, including its later up.
     /// Clear all tap recognizers now, before any physical-release ordering.
@@ -3387,6 +3404,13 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
     func deliverPointerStep(dx:Int,dy:Int,from point:CGPoint)->CGPoint {
         // After ordinary aim and jolt checks, before coalescing or clipping.
         touchRecenter.acceptedTravel(dx:dx,dy:dy,at:rawLastSample)
+        var dx=dx,dy=dy
+        if touchRecenter.acceptsLargerKnocks && touchRecenter.isSecondPress,
+           buttons==0,!hudSession,!screenshot.ownsPointer,pointerInputPolicy.jolts.enabled,
+           pointerInputPolicy.touched==true,let start=pointerInputPolicy.touchedAt {
+            (dx,dy)=touchRecenter.tapStep(dx:dx,dy:dy,age:rawLastSample-start)
+            if dx==0 && dy==0 {return point}
+        }
         let delivery=catchUpPointerMove(dx:dx,dy:dy,from:point)
         if delivery.handled {return delivery.point}
         let point=delivery.point

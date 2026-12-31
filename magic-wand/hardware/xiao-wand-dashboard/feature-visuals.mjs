@@ -190,7 +190,7 @@ export const graphGuides={
   'pulse-speed':['What drives the light','Watch the blue pulse while changing page speed. A button press alone doesn’t confirm recording.'],
   'better-taps':['Two touches, no click','Tap lightly twice without clicking. Try again with a small wobble.'],
   'update-room':['Input during updates','This shows the connection to the Receiver. The white room only appears for a change of version.'],
-  'relative-brake':['Turn speed and page speed','Brake until the page is barely moving. A fresh flick can then reverse it.'],
+  'relative-brake':['Turn speed and page speed','Brake to a crawl and flick again. At a confirmed page end, flick back once.'],
   'scroll-brake':['Hand speed and page speed','Flick down, then ease back up. Look for Braking as the page slows down.'],
   'direct-scroll':['Hand movement and page travel','Hold the mouse button, move up, then stop. Direct stops sending movement. With Direct off, a flick keeps scrolling.'],
   'native-curve':["Scroll speed during one hold","Flick twice, pause, then move slowly the same way. Look for a faster target, then a slower one."],

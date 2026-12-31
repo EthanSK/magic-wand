@@ -62,8 +62,11 @@ go past straight up and come back down. Start with the tip below the ceiling
 if you wake the Wand at a steep angle. V2 keeps track of twists close to
 straight up but can reverse the pointer beyond it. V1 follows handle twist.
 
-**Better double tap detection V4** checks how the tip moves across two
-light touches. A short tap of up to 170 ms can wobble in different directions.
+**Better double tap detection V5** recognises a larger knock on either
+touch when the tip changes direction quickly. With touch jolt protection on,
+a matching second kick moves the pointer less. A quick reach after a jolty
+tap can also start shorter. V4 checks both taps together but rejects
+movement past 40 points. A short tap can last up to 170 ms.
 The 300 ms limits for each touch and the gap stay the same. Moving the
 pointer still works immediately. V3 lets a tap wobble up to eight points
 if it springs at least halfway back. Each touch is checked separately.
@@ -269,12 +272,14 @@ If a temporary choice differs from the default, the card highlights
 **Ease back to slow down** works separately. Flick down and keep holding.
 Ease back up a little, right away or after a pause. The page keeps going
 down. Move farther back to keep slowing down. Hold still to keep that speed.
-With **Reverse gradually or quickly** on Latest, the first move back always
-slows or stops the page, even if you started slowly and flick back hard.
+With **Reverse gradually or quickly** on Latest, you have more room to
+slow down below 2.5 lines a second. At the top or bottom, flick back once
+if the app confirms the page has stopped there. If it cannot tell, or the
+page is still moving, your first move back slows or stops the page.
 Keep holding. Before you flick again, the page must already be stopped
 or barely moving, at most four scroll lines per second. Then ease off and
-give it a fresh flick to reverse. A flick that starts above that speed can
-only slow the page or stop it. V7 allows a turn after a smaller slowdown.
+give it a fresh flick to reverse. V8 needs the brake even at the ends and
+has less room at a crawl. V7 allows a turn after a smaller slowdown.
 V6 takes a firmer second flick. V5 needs a clearer dip or a longer pause.
 Choose V4 to reverse in one much faster flick or with a steady return
 through a stop. V3 reverses as you approach the speed of your first stroke.

@@ -2871,6 +2871,22 @@ struct WandScrollRange {
         guard normalized, (0...1).contains(value), !(row[1] is NSNumber), !(row[2] is NSNumber) else { return nil }
         return Self(minimum:0,maximum:1,value:value)
     }
+    // AppKit scroll bars may omit both limits and expose a 0...1 value.
+    // Only accept the explicit omissions on an enabled vertical scroll bar.
+    // A failed read, a partial range or a disabled control isn't a page end.
+    static func pageRange(_ row:[AnyObject],role:String?,enabled:Bool) -> Self? {
+        guard enabled,role==kAXScrollBarRole,row.count==3 else{return nil}
+        func omitted(_ item:AnyObject) -> Bool {
+            if item is NSNull {return true}
+            guard CFGetTypeID(item)==AXValueGetTypeID() else{return false}
+            var error=AXError.success
+            return AXValueGetValue(item as! AXValue,.axError,&error) &&
+                (error == .attributeUnsupported || error == .noValue)
+        }
+        guard let range=reported(row,normalized:omitted(row[1]) && omitted(row[2])),
+              range.minimum<range.maximum else{return nil}
+        return range
+    }
     func blocked(positive: Bool) -> Bool {
         if let motion { return motion.stopped }
         guard minimum.isFinite && maximum.isFinite && value.isFinite,
@@ -2879,11 +2895,28 @@ struct WandScrollRange {
         return positive ? value == minimum : value == maximum
     }
 
-    /// Owned only by one trail's serial worker. Re-reading the same bar
+    /// Each serial worker owns a separate probe. Re-reading the same bar
     /// avoids walking up the app's Accessibility tree on every scroll pulse.
     final class Probe {
         fileprivate let trackContent: Bool
         init(trackContent: Bool = false) { self.trackContent = trackContent }
+        // Page turns are independent of the visual effect. Follow the actual
+        // hit on every check, never the cached bar or a motionless child.
+        fileprivate var requestedOwner:pid_t?, window:Int?
+        private var prior:(bar:AXUIElement,window:Int,lo:Double,hi:Double)?
+        private var token:UInt=0
+        func pageEdge(at point:CGPoint,owner:pid_t,positive:Bool)->UInt? {
+            guard owner>0,owner != getpid(),!trackContent else{return nil}
+            requestedOwner=owner
+            defer {requestedOwner=nil}
+            guard let range=read(at:point,vertical:true,epoch:0),let bar,let window,
+                  range.motion==nil,range.minimum<range.maximum,range.blocked(positive:positive)
+            else {prior=nil;return nil}
+            if let p=prior,p.window==window,p.lo==range.minimum,p.hi==range.maximum,CFEqual(p.bar,bar) {return token}
+            prior=(bar,window,range.minimum,range.maximum)
+            token &+= 1
+            return token
+        }
         fileprivate var witness: AXUIElement?
         fileprivate var motion = Motion()
         fileprivate var bar: AXUIElement?
@@ -2909,9 +2942,14 @@ struct WandScrollRange {
         func range(_ bar: AXUIElement) -> Self? {
             guard prepare(bar) else { return nil }
             var reply: CFArray?
-            let fields = [kAXValueAttribute,kAXMinValueAttribute,kAXMaxValueAttribute] as CFArray
-            guard AXUIElementCopyMultipleAttributeValues(bar,fields,[],&reply) == .success,
+            var fields = [kAXValueAttribute,kAXMinValueAttribute,kAXMaxValueAttribute]
+            if cache.requestedOwner != nil {fields += [kAXRoleAttribute,kAXEnabledAttribute]}
+            guard AXUIElementCopyMultipleAttributeValues(bar,fields as CFArray,[],&reply) == .success,
                   let row = reply as? [AnyObject], CACurrentMediaTime() <= deadline else { return nil }
+            if cache.requestedOwner != nil {
+                guard row.count==5 else{return nil}
+                return Self.pageRange(Array(row.prefix(3)),role:row[3] as? String,enabled:row[4] as? Bool==true)
+            }
             return Self.reported(row, normalized:cache.trackContent)
         }
         func observe(_ child: AXUIElement) -> Self? {
@@ -2924,7 +2962,8 @@ struct WandScrollRange {
             cache.motion.observe(vertical ? point.y : point.x)
             return Self(minimum:0,maximum:0,value:0,motion:cache.motion)
         }
-        if epoch == cache.epoch, CACurrentMediaTime() < cache.expires {
+        let strict=cache.requestedOwner != nil
+        if !strict,epoch == cache.epoch, CACurrentMediaTime() < cache.expires {
             if let bar=cache.bar, let result=range(bar) {return result}
             if let child=cache.witness, let result=observe(child) {
                 // An edge can last longer than the lookup cache. Keep testing
@@ -2939,13 +2978,19 @@ struct WandScrollRange {
         // Settings can still scroll normally. No decorative range query
         // should call into the Receiver itself, even if the window changes
         // between resolving its owner and asking for a hit.
-        guard let pid=WandProbeWindow.external(at:point,windows:WandProbeWindow.near(point)) else {return nil}
+        let windows=WandProbeWindow.near(point)
+        guard let pid=WandProbeWindow.external(at:point,windows:windows) else {return nil}
+        if let owner=cache.requestedOwner {
+            guard owner==pid,let window=windows.first(where:{$0.frame.contains(point)})?.number,window>0 else{return nil}
+            cache.window=window
+        }
         let app=AXUIElementCreateApplication(pid)
         var hit:AXUIElement?
         guard prepare(app),AXUIElementCopyElementAtPosition(app,Float(point.x),Float(point.y),&hit) == .success else { return nil }
         let barKey = vertical ? kAXVerticalScrollBarAttribute : kAXHorizontalScrollBarAttribute
         var item = hit
         var webContainer = false
+        var candidate:WandScrollRange?
         func witness(_ area: AXUIElement) -> Self? {
             guard cache.trackContent, let hit, !CFEqual(hit,area), let result=observe(hit) else {return nil}
             cache.witness=hit; cache.epoch=epoch; cache.expires=CACurrentMediaTime()+2
@@ -2960,6 +3005,31 @@ struct WandScrollRange {
             guard AXUIElementCopyMultipleAttributeValues(current,fields,[],&reply) == .success,
                   let row = reply as? [AnyObject], row.count == 3 else { return nil }
             let role = row[0] as? String
+            if strict {
+                // An outer scroll bar can be at its limit while an inner list
+                // is still moving. Require a single, enabled vertical bar up
+                // to the containing window, including on Chromium pages.
+                guard let role else{return nil}
+                var owner:pid_t=0
+                guard AXUIElementGetPid(current,&owner) == .success,owner==pid else{return nil}
+                if role==kAXWindowRole {return CACurrentMediaTime()<=deadline ? candidate:nil}
+                let bar=element(row[1])
+                if webContainer && role != kAXScrollAreaRole {return nil}
+                webContainer=false
+                if let bar {
+                    if let first=cache.bar {
+                        guard CFEqual(first,bar) else{return nil}
+                    } else {
+                        guard AXUIElementGetPid(bar,&owner) == .success,owner==pid,let value=range(bar) else{return nil}
+                        cache.bar=bar;candidate=value
+                    }
+                } else if role=="AXWebArea" {
+                    guard candidate==nil else{return nil}
+                    webContainer=true
+                } else if role==kAXScrollAreaRole || role==kAXApplicationRole {return nil}
+                item=element(row[2])
+                continue
+            }
             // A web document can have its own bar or be the content
             // of a native scroll area. Only accept its immediate scroll
             // container. Never walk out to a different enclosing panel.

@@ -16,7 +16,7 @@ test('V3 smooth page scrolling preserves the native horizontal gesture in both m
  assert(!method('beginMouseButtonHold').includes('pageUnitsPerLine:'));
  assert(method('beginMouseButtonHold').includes('self.postSustainedScroll('));
  assert(method('handleRaw').includes('postHeldScroll(x:x,y:y,at:heldScrollAnchor)'),'V2 retains its existing route');
- const methods=['postSustainedScroll','postHeldScroll','postNativeScroll','finishNativeScroll','finishHorizontalStrokeIfNeeded','wheelEvents'].map(method).join('\n').replaceAll('event.post(tap:.cghidEventTap)','posted.append(event)');
+ const methods=['postSustainedScroll','postHeldScroll','postNativeScroll','finishNativeScroll','finishHorizontalStrokeIfNeeded','wheelEvents'].map(method).join('\n').replaceAll('event.post(tap:.cghidEventTap)','posted.append(event)').replace('at:point,now:ProcessInfo.processInfo.systemUptime','at:point,now:edgeTime');
  assert(!methods.includes('.post('),'tests must not post live events');
  const code=`import Cocoa
 func log(_ args:Any...){}
@@ -33,7 +33,8 @@ final class Harness {
  func currentPointerOrigin()->CGPoint{anchor}
  ${methods}
  func sample(x:Double,y:Double,now:Double){heldScroll.confirmHeld(now:now);_=heldScroll.sample(x:x,y:y,dt:0.01,now:now);finishHorizontalStrokeIfNeeded();if heldScroll.hasDirectStep(now:now) {tick(now)}}
- func tick(_ now:Double){let v=heldScroll.continuation(now:now);if v.x != 0 || v.y != 0 {postSustainedScroll(x:v.x,y:v.y,at:anchor)}}
+ var edgeTime=0.0
+ func tick(_ now:Double){edgeTime=now;let v=heldScroll.continuation(now:now);if v.x != 0 || v.y != 0 {postSustainedScroll(x:v.x,y:v.y,at:anchor)}}
 }
 func expect(_ ok:Bool,_ message:String){if !ok {print("FAIL: "+message);fflush(stdout);exit(1)}}
 func ordinaryPage(_ event:CGEvent)->Bool {let n=NSEvent(cgEvent:event)!;return !n.hasPreciseScrollingDeltas && n.phase.isEmpty && n.momentumPhase.isEmpty}
@@ -906,6 +907,109 @@ for sign in [-1.0,1.0] {
     expect(oldBrake(3,95,38,0.4).1>0 && oldBrake(0,95,38,0.4).1<0,"earlier 45 degree threshold")
     expect(oldBrake(0,95,38,0.4)==oldBrake(99,95,38,0.4),"unknown does not select an earlier brake")
 }
+// Deliver real Quartz wheel objects into the harness, with an inert serial
+// range reader. No live app, actual posting, trail or screenshot required.
+do {
+ func edgeCase(_ test:String,_ hz:Int,_ sign:Double,_ app:String,_ speed:Double,_ flick:Double) -> Bool {
+    let harness=Harness(),h=harness.heldScroll,s=h.sustained
+    h.hasEarlyRecognition=true;h.hasScrollDirectionLock=true;h.hasScrollBrake=true
+    h.hasPageRamp=true;h.hasRelativeBrake=test != "disabled";s.hasSmoothing=false
+    s.relativeBrakeVersion=test=="prior" ? 8:0
+    var now=0.0,next=0.02,probes=0
+    let dt=1.0/Double(hz)
+    weak var scroll=s
+    s.readPageEdge={p,pid,positive,done in
+        probes+=1
+        expect(pid==99 && p==CGPoint(x:20,y:30) && positive==(scroll!.velocityY>0),"probe the posted wheel owner, anchor and direction")
+        let id:UInt?
+        switch test {
+        case "missing":id=nil
+        case "late":id=now>=0.86 ? 1:nil
+        case "changed":id=UInt(probes)
+        case "growing":id=now<0.76 ? 1:nil
+        case "bounce":id=probes%2==0 ? 1:nil
+        default:id=1
+        }
+        done(id,now+(test=="stale" ? 0.07:0))
+    }
+    h.begin(now:0,sustain:true,resolving:true,hasContextualMouseHold:true)
+    expect(h.setTarget(scrollable:true,now:0.005,confirmedPage:test != "unknown",bundleIdentifier:app,pageOwner:test=="noOwner" ? nil:99),"start")
+    for n in 1...Int(Double(hz)*1.25) {
+        now=Double(n)*dt
+        let v=now<0.34 ? speed : now<0.86 ? 0:now<1.0 ? -flick:0
+        h.confirmHeld(now:now)
+        _=h.sample(x:0,y:sign*v,dt:dt,now:now)
+        if now>=next {next+=0.02;harness.tick(now)}
+    }
+    expect(probes<=13,"limit AX work")
+    if ["unknown","noOwner","prior","disabled"].contains(test) {expect(probes==0,"unexpected probe")}
+    let deltas=harness.posted.map(dy)
+    expect(deltas.contains{Double($0)*sign>0},"must start in original direction")
+    _=h.end(now:now)
+    let count=deltas.count
+    harness.tick(now+0.02);expect(count==harness.posted.count,"no tail")
+    return deltas.contains{Double($0)*sign<0}
+ }
+ for hz in [104,167,208,416] {
+    for sign in [-1.0,1.0] {
+        for app in ["com.openai.codex","com.google.Chrome","native"] {
+            for speed in [12.0,60] {
+                expect(edgeCase("edge",hz,sign,app,speed,42),"single turn at a confirmed edge "+app+" "+String(hz)+" "+String(speed))
+                for test in ["missing","unknown","noOwner","prior","late","changed","growing","bounce","stale"] {
+                    expect(!edgeCase(test,hz,sign,app,speed,42),"brake while unconfirmed "+test)
+                }
+                expect(!edgeCase("edge",hz,sign,app,speed,4),"gentle movement at the edge")
+            }
+        }
+    }
+ }
+}
+// Measure the brake range and actual slow steps, then hold still. Continuing
+// past a full stop must clear fractions, and must never turn on this return.
+do {
+ func creep(_ version:Int,_ sign:Double,_ hz:Int,_ app:String) -> (Double,Double) {
+    let harness=Harness(),h=harness.heldScroll,s=h.sustained
+    h.hasEarlyRecognition=true;h.hasScrollDirectionLock=true;h.hasRelativeBrake=true;h.hasScrollBrake=true
+    h.hasPageRamp=true;s.hasSmoothing=false;s.relativeBrakeVersion=version
+    h.begin(now:0,sustain:true,resolving:true,hasContextualMouseHold:true)
+    expect(h.setTarget(scrollable:true,now:0.005,confirmedPage:true,bundleIdentifier:app),"start")
+    var now=0.0,next=0.02,travel=0.0,underOne=0.0,belowFour=0.0
+    let dt=1.0/Double(hz)
+    func move(_ rate:Double) {
+        now+=dt;h.confirmHeld(now:now)
+        _=h.sample(x:0,y:sign*rate,dt:dt,now:now)
+        if now>=next {next+=0.02;harness.tick(now)}
+    }
+    for _ in 0..<(hz/3) {move(20)}
+    for _ in 0..<(hz/5) {move(0)}
+    while sign*s.velocityY>0.24 && now<12 {
+        let rate=abs(s.velocityY)>5 ? 6.0:1.5
+        move(-rate);travel+=rate*dt
+        if abs(s.velocityY)<=4 && belowFour==0 {belowFour=travel}
+        if abs(s.velocityY)<=1 && underOne==0 {underOne=travel}
+    }
+    let speed=sign*s.velocityY
+    expect(speed>0.12 && speed<=0.24 && now<12,"reachable tiny speed "+String(speed))
+    harness.posted=[]
+    for i in 1...hz*4 {move(0.18*sin(Double(i)*0.5))}
+    let steps=harness.posted.map(dy)
+    expect(steps.allSatisfy{Double($0)*sign==1} && abs(Double(steps.count)-40*speed)<=1.1,"tiny single pixels "+String(steps.count))
+    while sign*s.velocityY>1e-8 && now<20 {move(-1.5);travel+=1.5*dt}
+    harness.posted=[]
+    for _ in 0..<hz*2 {move(-1.5)}
+    for _ in 0..<hz*2 {move(0)}
+    expect(now<25 && abs(s.velocityY)<1e-8 && harness.posted.isEmpty,"a real stop")
+    return (belowFour,travel-underOne)
+ }
+ for hz in [104,167,208,416] {
+    for sign in [-1.0,1.0] {
+        for app in ["com.openai.codex","com.google.Chrome","native"] {
+            let previous=creep(8,sign,hz,app),latest=creep(0,sign,hz,app)
+            expect(previous.0==latest.0 && latest.1>previous.1*1.8,"more room below one line a second")
+        }
+    }
+ }
+}
 // Ethan: the first return can be a brake even when it is faster. Only a
 // distinct push after easing should turn the page at a lower hand speed.
 // Exercise the real held path, including 60 Hz wheel output and release.
@@ -1062,14 +1166,17 @@ for hz in [104.0,167,208,416] {
      let actual=counterstroke(kind)
      let expected = ["creep","creepControl","overrun","softCreep","newAfterStop"].contains(kind)
      expect(actual.reversed==expected && (actual.rate<0)==expected,"V8 crawl test "+kind+" "+String(start)+" at "+String(hz))
-     expect(actual==counterstroke(kind,8),"Latest must match explicit V8")
+     let prior=counterstroke(kind,8)
+     expect(actual.reversed==prior.reversed && (actual.rate<0)==(prior.rate<0),"retain V8 reversal rules")
+     // Slowing the page to a complete stop now takes more brake travel.
+     if kind != "overrun" {expect(actual.when==prior.when,"no added wait for a fresh flick "+kind)}
      for scale in [3.0,10] {
         let scaled=counterstroke(kind,scale:scale)
         expect(scaled.reversed==expected && scaled.rate==actual.rate,"wheel scaling must not change reversal: "+kind)
      }
      if kind=="above" {expect(counterstroke(kind,7).reversed,"V7 could turn while moving faster")}
    }
-   expect(counterstroke("hard",7)==counterstroke("hard"),"single braking unchanged")
+   expect(counterstroke("hard",7)==counterstroke("hard",8),"V8 single braking unchanged")
    for kind in ["dent","briefDent","fasterTail","bumpyStop","fineBump","gentleRamp","steadyNoise","unused"] {
      expect(!counterstroke(kind).reversed,"no second flick: "+kind+" at "+String(hz))
    }

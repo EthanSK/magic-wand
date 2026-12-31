@@ -1,5 +1,11 @@
 # Verified lessons
 
+## 2026-12-31 — Verify a real page end and replay the full contact
+
+An enabled AppKit scroll bar can expose a zero-to-one value without explicit limits. Check its identity, range, direction and freshness across readings. A stalled wheel or missing scroll bar cannot establish that the page has reached an end. At a crawl, test several seconds of delivered distance in both directions and then verify zero output at rest.
+
+A short tap can travel farther than 40 points. Replay both contacts with asymmetric impulses and compare the delivered pointer movement with the underlying travel used for recognition. Include repeated lift-and-carry movements.
+
 ## 2026-12-31 — Turn past straight up and replay both light taps
 
 Check the direction of an actual turn around room vertical as well as

@@ -205,7 +205,7 @@ export const stories = {
     ["Move down. The Wand remembers the speed of that stroke.", "flick", "flick"],
     ["Move back up at about the same speed. The page slows down.", "scroll", "scroll"],
     ["Brake until the page is barely moving or stopped. Ease off.", "hold", "scroll"],
-    ["Flick up again. A fresh flick can now turn the page.", "reverse", "scroll"],
+    ["Flick up again to turn. At a confirmed page end, flick back just once.", "reverse", "scroll"],
     ["Let go. Your next scroll can start either way.", "release", "still"],
   ],
   'better-taps': [

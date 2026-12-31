@@ -1057,6 +1057,22 @@ precondition(WandScrollRange.reported(top,normalized:false)==nil)
 precondition(WandScrollRange.reported(top,normalized:true)!.blocked(positive:true))
 let bottom:[AnyObject]=[NSNumber(value:1),NSNull(),NSNull()]
 precondition(WandScrollRange.reported(bottom,normalized:true)!.blocked(positive:false))
+do {
+    let role=kAXScrollBarRole
+    precondition(WandScrollRange.pageRange(top,role:role,enabled:true)!.blocked(positive:true))
+    precondition(WandScrollRange.pageRange(bottom,role:role,enabled:true)!.blocked(positive:false))
+    precondition(WandScrollRange.pageRange(bottom,role:role,enabled:false)==nil)
+    precondition(WandScrollRange.pageRange(bottom,role:kAXSliderRole,enabled:true)==nil)
+    let a=NSNumber(value:1)
+    var error=AXError.cannotComplete
+    let failure=AXValueCreate(.axError,&error)!
+    error = .attributeUnsupported
+    let omitted=AXValueCreate(.axError,&error)!
+    precondition(WandScrollRange.pageRange([a,omitted,omitted],role:role,enabled:true)!.blocked(positive:false))
+    for row:[AnyObject] in [[a,a,a],[a,NSNull(),a],[a,failure,failure],[a,failure,omitted]] {
+        precondition(WandScrollRange.pageRange(row,role:role,enabled:true)==nil)
+    }
+}
 precondition(WandScrollRange.reported([NSNull(),NSNull(),NSNull()],normalized:true)==nil)
 precondition(WandScrollRange.reported([NSNumber(value:5),NSNumber(value:0),NSNumber(value:12)],normalized:true)!.blocked(positive:false)==false)
 for sign in [1.0,-1.0] {

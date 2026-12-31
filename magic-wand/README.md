@@ -212,6 +212,7 @@ Tiny starting nudges and reversals need to cross the angular tolerance; Ethan co
 ## Status
 
 <!-- wand:status -->
+- Receiver 1.3.144 (355) · Slow a page to a crawl with more control. Flick back once at a confirmed page end. Double tapping to centre the pointer allows a larger jolt.
 - Receiver 1.3.143 (354) · Two light taps can centre the pointer even with a small jolt. Moving past straight up keeps pointer movement the right way round.
 - Receiver 1.3.142 (353) · In Codex and Chrome, small scroll steps grow gradually as you speed up. Keep the same fast flicks and ease back to slow down. To compare, turn off Gradual scrolling in Codex and Chrome.
 - Receiver 1.3.141 (352) · A steady tilt that picks up speed can start scrolling a page sooner. On the second click with your thumb on the pad, a sudden jump of 4–8 points gets up to 20 ms to settle. Keep moving to drag. When you lift your thumb to move the Wand back, the next pointer movement starts from the time you touch down again.
@@ -469,7 +470,7 @@ Tiny starting nudges and reversals need to cross the angular tolerance; Ethan co
 - HIGH dwell, held rough circles and VS Code review pass automated checks; physical acceptance is pending.
 - End-to-end latency, accuracy and battery life haven’t been measured.
 
-Receiver 1.3.143 (354) · device code `wand-7e734a872bfe` · bridge `f35a27bd` · updated 31 December 2026.
+Receiver 1.3.144 (355) · device code `wand-7e734a872bfe` · bridge `f35a27bd` · updated 31 December 2026.
 <!-- /wand:status -->
 
 Check [GitHub Releases](https://github.com/EthanSK/magic-wand/releases) for signed Apple silicon builds. See [Receiver updates](RECEIVER_UPDATES.md) for the first install and update settings. [BUILDING.md](BUILDING.md) explains building the receiver and loading the device code.
