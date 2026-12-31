@@ -1,0 +1,34 @@
+{
+  "source": "Complete.gcode.3mf",
+  "source_sha256": "4a37d0c51816fbb610e0a2c168a190a1dc1cae2e8d2fbc8efde13d77c40022a4",
+  "file": "R148-Removable-Guards-and-XIAO-A1-mini-PETG-print-only.3mf",
+  "sha256": "991d8e4df9a70567acab28d167dbd304e7463be9ef9630f71d46bc49170768d1",
+  "gcode_sha256": "584dee5cd1a538454906b4602815986d5ef2b5a1fc61fd24515d70e2b30e5d80",
+  "gcode_bytes_unchanged": true,
+  "parts": [
+    "Cable_Clip_12_Wire",
+    "DFR_Clip_Left",
+    "DFR_Clip_Right",
+    "DFR_Post_Bar",
+    "Hinge_Pin",
+    "Left_Finger_Guard",
+    "Long_Hinge_Holder",
+    "OP1_Connector_End_Post",
+    "OP1_Rounded_End_Post",
+    "Pin_Clip",
+    "Pin_Clip_Spare",
+    "Right_Finger_Guard",
+    "Touch_Paddle",
+    "XIAO_Keeper_Lock_Peg",
+    "XIAO_Keeper_Lock_Peg_Spare",
+    "XIAO_Near_Keeper",
+    "XIAO_Rod_Holder",
+    "XIAO_Second_Lock_Peg",
+    "XIAO_Second_Lock_Peg_Spare"
+  ],
+  "reviewed_reports_sha256": {
+    "checks.json": "a27271db89c0d7e646d14dbbe0ae8667350b32b5e2a070758e2f4c4ef4872741",
+    "layout.frame.json": "7933b1edea3f665a0618ed622ca279bd6abd7da0c6f8a0f05f89d5e554b801a9",
+    "fit.json": "540f5d11edb45e311cdb5f4798f62cc0970c40ec37d62ed728eb5cb7c1060ab0"
+  }
+}

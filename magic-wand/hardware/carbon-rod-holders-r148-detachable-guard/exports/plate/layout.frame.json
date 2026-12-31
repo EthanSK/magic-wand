@@ -1,0 +1,720 @@
+{
+  "parent_layout_sha256": "3c7b02ba1e733f0f39333092959a26b1cb79d225843e7cc2258a9e14c8732013",
+  "xiao_layout_sha256": "22b285adbc206aff1126ecb6472236a65c6aaa4a2c303d54e8c216fc6dc36d1a",
+  "guide": "9631dc9d2439def5dbbb573a24c2877e34fde2f7efd8d26969bc8875c8333d85",
+  "names": [
+    "Long_Hinge_Holder",
+    "Touch_Paddle",
+    "DFR_Post_Bar",
+    "OP1_Rounded_End_Post",
+    "OP1_Connector_End_Post",
+    "Hinge_Pin",
+    "Pin_Clip",
+    "Pin_Clip_Spare",
+    "DFR_Clip_Left",
+    "DFR_Clip_Right",
+    "Left_Finger_Guard",
+    "Right_Finger_Guard",
+    "XIAO_Rod_Holder",
+    "XIAO_Near_Keeper",
+    "XIAO_Keeper_Lock_Peg",
+    "XIAO_Second_Lock_Peg",
+    "Cable_Clip_12_Wire",
+    "XIAO_Keeper_Lock_Peg_Spare",
+    "XIAO_Second_Lock_Peg_Spare"
+  ],
+  "parts": {
+    "Long_Hinge_Holder": {
+      "source": "../key-carrier.stl",
+      "source_sha256": "74106cb15aa6c97ab3b3d2294dd10b57a090bfd05d6c3623fc5d1231185d1ffc",
+      "assembly_to_machine": [
+        [
+          0.0,
+          0.0,
+          -1.0,
+          116.5
+        ],
+        [
+          1.0,
+          0.0,
+          0.0,
+          40.3
+        ],
+        [
+          0.0,
+          -1.0,
+          0.0,
+          42.05017852783203
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "donor_layout_sha256": "3c7b02ba1e733f0f39333092959a26b1cb79d225843e7cc2258a9e14c8732013"
+    },
+    "Touch_Paddle": {
+      "source": "../../../carbon-rod-holders-r141-braced-hinge/exports/Touch_Paddle-assembly.stl",
+      "source_sha256": "d1ab6d084be3ec189b2fc986937754cc58b4ae2c7b1c54fdc7306f84ac2256b7",
+      "assembly_to_machine": [
+        [
+          -1.0,
+          0.0,
+          0.0,
+          91.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          103.0
+        ],
+        [
+          0.0,
+          0.0,
+          -1.0,
+          20.100000381469727
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "donor_layout_sha256": "3c7b02ba1e733f0f39333092959a26b1cb79d225843e7cc2258a9e14c8732013"
+    },
+    "DFR_Post_Bar": {
+      "adhesion_panel": {
+        "size": [
+          32,
+          18
+        ],
+        "ties": [
+          [
+            0,
+            -1
+          ]
+        ],
+        "tie_width": 2.0
+      },
+      "assembly_to_machine": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          156.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          102.61000000000001
+        ],
+        [
+          0.0,
+          -1.0,
+          0.0,
+          17.90999984741211
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "source": "../../../carbon-rod-holders-r125-board-clips/exports/DFR_Post_Bar-assembly.stl",
+      "source_sha256": "ae52c3db13b4fd2bdddaa69e6f58e6b5b078d062e3ef7a43d0efead7fadca3f3",
+      "donor_layout_sha256": "3c7b02ba1e733f0f39333092959a26b1cb79d225843e7cc2258a9e14c8732013"
+    },
+    "OP1_Rounded_End_Post": {
+      "source": "../../../carbon-rod-holders-r111-compact-click/exports/models/OP1_Rounded_End_Post.stl",
+      "source_sha256": "67ec376ff882de18d33314c49a1c03dbbcb4fdac4c0a5b80aeb74500d8447795",
+      "assembly_to_machine": [
+        [
+          -1.0,
+          0.0,
+          0.0,
+          162.1499999012177
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          91.25499995425352
+        ],
+        [
+          0.0,
+          0.0,
+          -1.0,
+          12.199999809265137
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "donor_layout_sha256": "3c7b02ba1e733f0f39333092959a26b1cb79d225843e7cc2258a9e14c8732013"
+    },
+    "OP1_Connector_End_Post": {
+      "source": "../../../carbon-rod-holders-r111-compact-click/exports/models/OP1_Connector_End_Post.stl",
+      "source_sha256": "3fe8c9a45df886110779ba4f370dbb5df49e881846ccd05ea431a651d98ea38b",
+      "assembly_to_machine": [
+        [
+          -1.0,
+          0.0,
+          0.0,
+          168.1500000671566
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          94.1049997410563
+        ],
+        [
+          0.0,
+          0.0,
+          -1.0,
+          11.699999809265137
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "donor_layout_sha256": "3c7b02ba1e733f0f39333092959a26b1cb79d225843e7cc2258a9e14c8732013"
+    },
+    "Hinge_Pin": {
+      "pad_to_machine": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          152.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          100.7
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "assembly_to_machine": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          152.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          100.7
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          -15.069999694824219
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "source": "../../../carbon-rod-holders-r136-open-frame/exports/Hinge_Pin-assembly.stl",
+      "source_sha256": "f94be050c26a34506f452ef999c4404d5978a8c59c5408c55ec4692420a8d7b4",
+      "donor_layout_sha256": "3c7b02ba1e733f0f39333092959a26b1cb79d225843e7cc2258a9e14c8732013"
+    },
+    "Pin_Clip": {
+      "source": "../../../carbon-rod-holders-r109-paddle-lift/exports/Pin_Clip-assembly.stl",
+      "source_sha256": "899173cb4e99a2f78736d9f78431f53c740991f17a0115ad8819c5c422229aa9",
+      "assembly_to_machine": [
+        [
+          0.0,
+          1.0,
+          0.0,
+          74.75
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          144.49000024795532
+        ],
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.6000000238418579
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "donor_layout_sha256": "3c7b02ba1e733f0f39333092959a26b1cb79d225843e7cc2258a9e14c8732013",
+      "donor_object_id": "803"
+    },
+    "Pin_Clip_Spare": {
+      "source": "../../../carbon-rod-holders-r109-paddle-lift/exports/Pin_Clip-assembly.stl",
+      "source_sha256": "899173cb4e99a2f78736d9f78431f53c740991f17a0115ad8819c5c422229aa9",
+      "assembly_to_machine": [
+        [
+          0.0,
+          1.0,
+          0.0,
+          93.75
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          144.49000024795532
+        ],
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.6000000238418579
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "donor_layout_sha256": "3c7b02ba1e733f0f39333092959a26b1cb79d225843e7cc2258a9e14c8732013",
+      "donor_object_id": "805"
+    },
+    "DFR_Clip_Left": {
+      "adhesion_panel": {
+        "size": [
+          13.0,
+          13.0
+        ],
+        "ties": [
+          [
+            0,
+            1
+          ]
+        ],
+        "tie_width": 1.4,
+        "clip_mouth": [
+          0,
+          -1
+        ]
+      },
+      "assembly_to_machine": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          159.75
+        ],
+        [
+          0.0,
+          -1.0,
+          0.0,
+          176.32999999999998
+        ],
+        [
+          0.0,
+          0.0,
+          -1.0,
+          22.299999237060547
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "source": "../../../carbon-rod-holders-r132-open-clips/exports/DFR_Clip_Left-assembly.stl",
+      "source_sha256": "71ea8663cdee4b834ec716f6df54015ac2400a6606f3c7bcceaf036e18c98a87",
+      "donor_layout_sha256": "3c7b02ba1e733f0f39333092959a26b1cb79d225843e7cc2258a9e14c8732013"
+    },
+    "DFR_Clip_Right": {
+      "adhesion_panel": {
+        "size": [
+          13.0,
+          13.0
+        ],
+        "ties": [
+          [
+            0,
+            1
+          ]
+        ],
+        "tie_width": 1.4,
+        "clip_mouth": [
+          0,
+          -1
+        ]
+      },
+      "assembly_to_machine": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          161.25
+        ],
+        [
+          0.0,
+          -1.0,
+          0.0,
+          176.32999999999998
+        ],
+        [
+          0.0,
+          0.0,
+          -1.0,
+          22.299999237060547
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "source": "../../../carbon-rod-holders-r132-open-clips/exports/DFR_Clip_Right-assembly.stl",
+      "source_sha256": "9b4ff6e75047d0cf5395a34e9276402a4f52860d0c7aedb5e092815c35b380db",
+      "donor_layout_sha256": "3c7b02ba1e733f0f39333092959a26b1cb79d225843e7cc2258a9e14c8732013"
+    },
+    "Left_Finger_Guard": {
+      "source": "../guard_left.stl",
+      "source_sha256": "ddb714cec2966467bedc066e5fb9985472bd3ca1ef1ec2c343e52fa444057033",
+      "assembly_to_machine": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          40.299999713897705
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          65.35499988496304
+        ],
+        [
+          0.0,
+          -1.0,
+          0.0,
+          21.18000030517578
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    "Right_Finger_Guard": {
+      "source": "../guard_right.stl",
+      "source_sha256": "c7c7279c1b366eee59614b97774254b29746ce25a9edae8eb26b2e5c4fa920e5",
+      "assembly_to_machine": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          30.700000286102295
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          65.35499988496304
+        ],
+        [
+          0.0,
+          -1.0,
+          0.0,
+          21.18000030517578
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    "XIAO_Rod_Holder": {
+      "source": "../../../carbon-rod-holders-r147-sense-beam/exports/XIAO_Rod_Holder-assembly.stl",
+      "source_sha256": "1b1d06c9ee689cf192fd3b36eb51df335b59bbff47acc0788e128bd75bdd4c7b",
+      "assembly_to_machine": [
+        [
+          0.0,
+          -6.123233995736766e-17,
+          -1.0,
+          59.17037105560303
+        ],
+        [
+          1.0,
+          0.0,
+          0.0,
+          127.84000038146972
+        ],
+        [
+          0.0,
+          -1.0,
+          6.123233995736766e-17,
+          23.399999618530273
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "donor_layout_sha256": "22b285adbc206aff1126ecb6472236a65c6aaa4a2c303d54e8c216fc6dc36d1a"
+    },
+    "XIAO_Near_Keeper": {
+      "source": "../../../carbon-rod-holders-r147-sense-beam/exports/XIAO_Near_Keeper-assembly.stl",
+      "source_sha256": "17b12140249202a047c072911ef884f7064bd116a996ef5e1faa676eda272603",
+      "assembly_to_machine": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          157.30000019073486
+        ],
+        [
+          0.0,
+          -1.0,
+          -1.2246467991473532e-16,
+          18.079999923706055
+        ],
+        [
+          0.0,
+          1.2246467991473532e-16,
+          -1.0,
+          11.949999809265138
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "donor_layout_sha256": "22b285adbc206aff1126ecb6472236a65c6aaa4a2c303d54e8c216fc6dc36d1a"
+    },
+    "XIAO_Keeper_Lock_Peg": {
+      "source": "../../../carbon-rod-holders-r111-compact-click/exports/models/XIAO_Keeper_Lock_Peg-assembly.stl",
+      "source_sha256": "ea28f6367f602b0c06257aec96ee4fceca3738136356c2260ecbec4766e3a175",
+      "assembly_to_machine": [
+        [
+          0.0,
+          1.0,
+          0.0,
+          152.1399998664856
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          27.050000190734863
+        ],
+        [
+          1.0,
+          0.0,
+          0.0,
+          -11.050000190734863
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "print_allowance_per_face_mm": 0.08,
+      "donor_layout_sha256": "22b285adbc206aff1126ecb6472236a65c6aaa4a2c303d54e8c216fc6dc36d1a"
+    },
+    "XIAO_Second_Lock_Peg": {
+      "source": "../../../carbon-rod-holders-r111-compact-click/exports/models/XIAO_Keeper_Lock_Peg-assembly.stl",
+      "source_sha256": "ea28f6367f602b0c06257aec96ee4fceca3738136356c2260ecbec4766e3a175",
+      "assembly_to_machine": [
+        [
+          0.0,
+          1.0,
+          0.0,
+          161.1399998664856
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          27.050000190734863
+        ],
+        [
+          1.0,
+          0.0,
+          0.0,
+          -11.050000190734863
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "print_allowance_per_face_mm": 0.08,
+      "donor_layout_sha256": "22b285adbc206aff1126ecb6472236a65c6aaa4a2c303d54e8c216fc6dc36d1a"
+    },
+    "Cable_Clip_12_Wire": {
+      "source": "../../../carbon-rod-holders-r22-integrated-guard/exports/Cable_Clip_12_Wire-assembly.stl",
+      "source_sha256": "aa5c140054e25616aded0fd2101d4a207fa4d69f3bc86a93150326cdd65f7881",
+      "assembly_to_machine": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          116.79848384857178
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          96.05380535125732
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "donor_layout_sha256": "3c7b02ba1e733f0f39333092959a26b1cb79d225843e7cc2258a9e14c8732013"
+    },
+    "XIAO_Keeper_Lock_Peg_Spare": {
+      "source": "../../../carbon-rod-holders-r111-compact-click/exports/models/XIAO_Keeper_Lock_Peg-assembly.stl",
+      "source_sha256": "ea28f6367f602b0c06257aec96ee4fceca3738136356c2260ecbec4766e3a175",
+      "assembly_to_machine": [
+        [
+          0.0,
+          1.0,
+          0.0,
+          170.1399998664856
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          27.050000190734863
+        ],
+        [
+          1.0,
+          0.0,
+          0.0,
+          -11.050000190734863
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "print_allowance_per_face_mm": 0.08,
+      "donor_layout_sha256": "22b285adbc206aff1126ecb6472236a65c6aaa4a2c303d54e8c216fc6dc36d1a",
+      "spare_of": "XIAO_Keeper_Lock_Peg"
+    },
+    "XIAO_Second_Lock_Peg_Spare": {
+      "source": "../../../carbon-rod-holders-r111-compact-click/exports/models/XIAO_Keeper_Lock_Peg-assembly.stl",
+      "source_sha256": "ea28f6367f602b0c06257aec96ee4fceca3738136356c2260ecbec4766e3a175",
+      "assembly_to_machine": [
+        [
+          0.0,
+          1.0,
+          0.0,
+          179.1399998664856
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          27.050000190734863
+        ],
+        [
+          1.0,
+          0.0,
+          0.0,
+          -11.050000190734863
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "print_allowance_per_face_mm": 0.08,
+      "donor_layout_sha256": "22b285adbc206aff1126ecb6472236a65c6aaa4a2c303d54e8c216fc6dc36d1a",
+      "spare_of": "XIAO_Second_Lock_Peg"
+    }
+  },
+  "development": {
+    "credit": "GPT 6.3 R141",
+    "carrier": "GPT 6.3 R148",
+    "identifies": [
+      "Long_Hinge_Holder",
+      "Left_Finger_Guard",
+      "Right_Finger_Guard"
+    ],
+    "xiao": {
+      "credit": "GPT 6.3",
+      "on": "REMOVE AFTER PRINT - XIAO keeper peel tab",
+      "identifies": [
+        "XIAO_Rod_Holder",
+        "XIAO_Near_Keeper"
+      ],
+      "center": [
+        13.300000190734863,
+        -4.420000076293947
+      ],
+      "pitch": 0.68,
+      "depth": 0.4
+    }
+  },
+  "layout_sha256": "19b182106c852c490ed427777d20f88fdd503a7b379e84a9a5ec304c0b23133e"
+}

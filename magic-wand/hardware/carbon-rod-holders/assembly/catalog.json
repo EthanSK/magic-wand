@@ -1,6 +1,12 @@
 {
-  "current": "r147",
+  "current": "r148",
   "versions": [
+    {
+      "id": "r148",
+      "label": "R148 \u00b7 Removable finger guards",
+      "guide": "../../carbon-rod-holders-r148-detachable-guard/exports/assembly-guide.json",
+      "groupKeys": true
+    },
     {
       "id": "r147",
       "label": "R147 \u00b7 XIAO lower edge",

@@ -27,7 +27,7 @@
   {
     "id": "guard-integral",
     "status": "active",
-    "text": "Protect fingers from the metal underneath the keys with comfortable, rounded, integral wireframe beams. Both outside edges need support from below. The guard must withstand normal finger pressure."
+    "text": "Protect fingers from the metal underneath the keys with comfortable, rounded wireframe beams. Both outside edges need support from below. Keep integral attachments on older frames. For the two-key version from R148 follow guard-two-key-detachable. The guard must withstand normal finger pressure."
   },
   {
     "id": "guard-lower-blend",
@@ -148,5 +148,10 @@
     "id": "two-key-matched-return",
     "status": "active",
     "text": "With the battery above the two-key holder, match the lower arm attachment to the left one viewed from underneath. Mirror the comfortable bottom right curve onto the bottom left viewed from above. Clear obsolete projections without sacrificing contact protection, two strong roots or wired socket access."
+  },
+  {
+    "id": "guard-two-key-detachable",
+    "status": "active",
+    "text": "On the next two-key carrier replace only the integral attachment in guard-integral. Leave both rounded guards off to install the prewired black sockets, then push them on by hand. Use one retained through-fit near the top of each guard and two shallow closed locating seats below the keys. Keep the lower seats clear of the keys through full travel. Support finger pressure on the frame, preserve protection and comfort, and allow intentional removal without disturbing the wires."
   }
 ]
