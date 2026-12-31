@@ -70,6 +70,43 @@ jitter.handleRaw("10000,268,0,0",sampleTime:1.231)
 precondition(jitter.recorded.last!.x != 0)
 let normal=make(),delayed=make();trace(normal,stalled:false);trace(delayed,stalled:true)
 func signature(_ h:Harness)->[String]{h.recorded.map{"\\($0.x),\\($0.y),\\($0.highX),\\($0.quietForClick),\\($0.fineMoving)"}}
+// The bridge measures between readings, including any time before
+// a lift and regrip. Only the fresh portion can move the free pointer.
+func regrip(_ x:Int,_ y:Int,_ span:Int,_ since:Int,held:Bool=false,hud:Bool=false,
+            gated:Bool=true,delayed:Bool=false) -> Harness {
+ let h=make()
+ h.motionFilter.hasDirectPointerSmoothing=false
+ h.motionFilter.hasPointerAcceleration=false
+ h.pointerInputPolicy.requiresTouch=true;h.pointerInputPolicy.touchGateEnabled=gated
+ h.pointerInputPolicy.jolts.enabled=true
+ h.hudSession=hud
+ for turn in 0..<3 {
+  let at=Double(turn+2)
+  precondition(h.pointerInputPolicy.observe("in D4=0:"+String(2*turn),at:at-0.04))
+  precondition(h.pointerInputPolicy.observe("in D4=1:"+String(2*turn+1),at:at))
+  h.motionFilter.reset();h.rawLastSample=0;h.rawLastArrival=0
+  let t=at+Double(since)*0.000001
+  h.hostTime=t+(delayed ? 0.08:0)
+  let packet=[span,x,y,held ? 3:2].map(String.init).joined(separator:",")
+  h.handleRaw(packet,sampleTime:t)
+ }
+ return h
+}
+for (x,y) in [(4020,0),(-4020,0),(0,4020),(0,-4020),(268,-268),(0,0)] {
+ let fresh=regrip(x,y,2000,2000)
+ for width in [2404,4808,9615,25000,50000] {
+  let overlapping=regrip(x,y,width,2000,delayed:true)
+  precondition(signature(overlapping)==signature(fresh),"free pointer included time before contact")
+  precondition(overlapping.motionFilter.gapCounts["lastUs"]==2000)
+ }
+ for other in [regrip(x,y,10000,2000,held:true),regrip(x,y,10000,2000,hud:true),regrip(x,y,10000,2000,gated:false),regrip(x,y,10000,12000)] {
+  precondition(other.motionFilter.gapCounts["lastUs"]==10000,"unrelated input was shortened")
+ }
+ let h=regrip(x,y,10000,2000)
+ h.hostTime+=0.01
+ h.handleRaw("10000,2680,0,0",sampleTime:h.hostTime)
+ precondition(h.motionFilter.gapCounts["lastUs"]==10000,"ordinary travel stays whole")
+}
 precondition(signature(normal)==signature(delayed),"host delivery stall reset smoothing/stillness despite continuous sensor time")
 let sn=make(),sd=make();trace(sn,stalled:false,screenshot:true);trace(sd,stalled:true,screenshot:true)
 precondition(signature(sn)==signature(sd),"screenshot aiming reset on host delay")

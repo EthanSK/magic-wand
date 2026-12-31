@@ -2356,6 +2356,8 @@ struct WandNativeClicks {
         // Accepted screen travel not yet posted. It lives and dies with
         // this one unposted press, so no later press can inherit it.
         fileprivate var joltX=0,joltY=0
+        fileprivate var checkedJump=false
+        fileprivate(set) var settleAt:Double?
     }
     var onPadDoubleClick=false {
         didSet {if oldValue != onPadDoubleClick {cancel()}}
@@ -2369,16 +2371,50 @@ struct WandNativeClicks {
     // direction. Never undo a drag once it has started.
     static let pressJoltPoints=3.0
     var guardPressJolt=false {
-        didSet {if oldValue != guardPressJolt {pending?.joltX=0;pending?.joltY=0}}
+        didSet {if oldValue != guardPressJolt {discardPadTravel()}}
+    }
+    var settlePressJump=false {
+        didSet {if oldValue != settlePressJump {discardPadTravel()}}
+    }
+    mutating func discardPadTravel() {
+        pending?.joltX=0;pending?.joltY=0;pending?.settleAt=nil
+    }
+    // Ethan approved at most 20 ms for ONE abrupt 4–8 point jump on
+    // click two. The original tap deadline always wins. A continued
+    // stroke gets every point, but a returning jolt never posts a drag.
+    static let jumpSeconds=0.020
+    func settledPadTravel(press time:Double,until:Double)->(dx:Int,dy:Int)? {
+        guard let held=pending,press==time,held.time==time,held.settleAt==until,
+              posted,release==nil else{return nil}
+        return (held.joltX,held.joltY)
     }
     // A quick release or the existing deadline settles a held jolt as a
     // stationary press. Count every new step after the deadline, even if the
     // hold timer runs late. V1 always accepts the first step.
     mutating func padTravel(dx:Int,dy:Int,at now:Double)->(dx:Int,dy:Int)? {
         guard guardPressJolt,var held=pending,now<held.deadline else{return (dx,dy)}
+        let oldX=held.joltX,oldY=held.joltY
         held.joltX+=dx;held.joltY+=dy
-        pending=held
-        guard hypot(Double(held.joltX),Double(held.joltY))>Self.pressJoltPoints else{return nil}
+        let distance=hypot(Double(held.joltX),Double(held.joltY))
+        defer {pending=held}
+        if distance<=Self.pressJoltPoints {
+            held.settleAt=nil
+            return nil
+        }
+        if settlePressJump && distance<=8 {
+            let along=Double(oldX)*Double(dx)+Double(oldY)*Double(dy)
+            if let until=held.settleAt {
+                // A deflection back toward the press can still settle.
+                // A second outward report, including a curve, confirms drag.
+                if now<until && along<0 {return nil}
+            } else if !held.checkedJump && distance>=4 &&
+                        (4...8).contains(hypot(Double(dx),Double(dy))) && along<=0 {
+                held.checkedJump=true
+                held.settleAt=min(held.deadline,now+Self.jumpSeconds)
+                return nil
+            }
+        }
+        held.settleAt=nil
         return (held.joltX,held.joltY)
     }
 
@@ -3803,9 +3839,32 @@ struct WandEarlyScrollIntent {
     private(set) var horizontal=false
     private var x=0.0,y=0.0,path=0.0,largest=0.0,strongX=0,strongY=0,alignedSamples=0
     private var alignedTime=0.0,lastAlong=0.0
+    // Ethan feels the wait before a page starts. A hand smoothly building
+    // speed gives us evidence sooner than a short, constant moving tap.
+    // Compare two parts of the same uninterrupted stroke. These counters
+    // never retain readings, apply gain, or authorise a later reversal.
+    private var risingTime=0.0, leadTravel=0.0, laterTravel=0.0
+    private mutating func observeRise(x:Double,y:Double,dt:Double) {
+        if abs(y)<2.5 || abs(x)>abs(y)*0.30 || y*lastAlong<0 {
+            risingTime=0;leadTravel=0;laterTravel=0
+            return
+        }
+        let first=min(dt,max(0,0.030-risingTime))
+        risingTime+=dt
+        leadTravel+=abs(y)*first
+        laterTravel+=abs(y)*(dt-first)
+    }
+    private var building:Bool {
+        guard risingTime>=0.065, alignedSamples>=6,
+              abs(y)>=0.6, abs(y)>=path*0.975, largest<=path*0.24 else{return false}
+        let initial=leadTravel/0.030, recent=laterTravel/(risingTime-0.030)
+        return recent>=max(initial*1.30,initial+2) && abs(lastAlong)>=recent*0.80
+    }
+
 
     mutating func sample(x dx:Double,y dy:Double,dt:Double,canSwipe:Bool) {
         guard !horizontal,dx.isFinite,dy.isFinite,dt>0,dt<=0.05 else{return}
+        observeRise(x:dx,y:dy,dt:dt)
         let step=hypot(dx,dy)*dt
         x+=dx*dt;y+=dy*dt;path+=step;largest=max(largest,step)
         if abs(dx)>=40 {strongX+=1}
@@ -3834,6 +3893,7 @@ struct WandEarlyScrollIntent {
         guard !horizontal,velocity*travel>0,velocity*lastAlong>0,alignedSamples>=4,
               largest<=path*Self.maximumStepShare else{return false}
         if abs(travel)>=8 && abs(travel)>=path*0.90 {return true}
+        if version != 2 && building {return true}
         return (slowStart || held>=0.180) && alignedTime>=Self.alignedSeconds && abs(travel)>=path*Self.axisShare
     }
 }
@@ -4271,7 +4331,8 @@ final class WandHeldScroll {
                 abs(velocity)<sustained.linesPerSecond(peak:sustained.tuning.strokeSpeed)
             let page=hasPageTarget && sustained.velocityX==0 && sustained.summary.strokes==1 &&
                 (earlyVertical ||
-                 earlyIntent.allowsPageFlick(velocity:velocity,held:now-started,slowStart:slowStart,version:activeEarlyScrollVersion))
+                 earlyIntent.allowsPageFlick(velocity:velocity,held:now-started,slowStart:slowStart,
+                    version:heldPageEligible || activeEarlyScrollVersion==1 ? activeEarlyScrollVersion:2))
             guard sideways || page else{clearDirectPage();return(0,0)}
         }
         if directPage && sustained.velocityY != 0 {

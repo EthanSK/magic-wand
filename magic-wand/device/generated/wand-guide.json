@@ -146,7 +146,7 @@
     ],
     "double": [
       "Double-click on the pad",
-      "Click twice in the same place. Let go of the second press in under 220 ms to double-click. Move more than 3 points to drag from where you pressed."
+      "Click twice in the same place. Let go of the second press in under 220 ms to double-click. Keep moving on the second press to drag from where you pressed. A sudden jump of 4–8 points gets up to 20 ms to settle within the same 220 ms."
     ],
     "doubleLifted": [
       "Double-click off the pad",

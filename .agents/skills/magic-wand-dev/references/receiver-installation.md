@@ -64,7 +64,11 @@ Only `prepare`, `swap`, `complete` and guarded recovery are production operation
 directory/signature callbacks exist for disposable tests and must not replace the native
 provider/signature validation in the private installer. No CLI is provided to bypass its caller.
 
-User-requested — 2026-12-29. When a requested change needs a Receiver update, give a prominent, coloured advance notice before the idle restart. Follow the shared local installation policy for permission and timing. Preserve any limits on where the new behaviour applies.
+### Receiver updates during use
+
+“You can just install it while I'm using it.” For an authorised Receiver update, give the prominent, coloured advance notice and allow normal pointer movement and thumb contact. Distinguish touch from held buttons using the current board’s verified layout. Do not ask Ethan to stop using the computer or create an idle gap. Wait automatically for a safe handover and check again immediately before stopping the app. Protect held actions, unsaved work, the HUD, review, transfers and Agent Flow. Keep retrying through temporary activity without repeated notices. Stop on a changed target or failed verification. User-requested 29 and 31 Dec 2026.
+
+Use the existing restart light on supported connected Wands. Claim the private `update.inprogress` marker exclusively just for shutdown so the running Receiver requests the loading colours. Never overwrite or clear another update’s marker. Clear this install’s marker on exit or failure. Leave sleeping boards asleep. Verify the new process, controls, session overrides and action state. Report physical light behaviour only if observed. This is an app restart and needs no firmware write.
 
 ## Agent Flow boundary
 

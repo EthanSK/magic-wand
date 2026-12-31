@@ -56,7 +56,7 @@ final class Harness {
   if testsCounts {counts.append(clickCount)} else {precondition(clickCount==1,"interpolated movement cannot create a multi-click")}
   return Event(.init(kind:down ? "down":"up",from:at,to:at))
  }
- ${['cancelPointerInterpolation','queueInterpolatedPointerMove','tickPointerInterpolation','emitPointerMovement','postPointerMove','commitPadPress','postMouseEdge','transition'].map(method).join('\n')}
+ ${['cancelPointerInterpolation','queueInterpolatedPointerMove','tickPointerInterpolation','emitPointerMovement','postPointerMove','deliverPointerStep','commitPadPress','postMouseEdge','transition'].map(method).join('\n')}
  init(){motionFilter.path = .direct}
 }
 func p(_ x:Double,_ y:Double=100)->CGPoint {CGPoint(x:x,y:y)}
@@ -429,6 +429,66 @@ for (x,y) in [(4,0),(-3,1),(0,-9)] {
  up(jt+0.15,at:100+Double(x),y:100+Double(y),travel:Double(abs(x)+abs(y)))
  precondition(Harness.counts==[1,1,1,1])
 }
+// V3 gives just an abrupt 4–8 point displacement one short chance
+// to return. Drive the real motion, transition, timer and release route.
+sequence.nativeClicks.settlePressJump=true
+for (dx,dy) in [(4,0),(-8,0),(0,-5),(-3,4),(0,8)] {
+ jt=guarded()
+ let stationary=WandRunLoop.last!
+ let began=ProcessInfo.processInfo.systemUptime
+ precondition(sequence.postPointerMove(dx:dx,dy:dy,from:p(100))==p(100))
+ let settle=WandRunLoop.last!
+ let until=sequence.nativeClicks.pending!.settleAt!
+ precondition(stationary !== settle && until>=began+0.01999 && until<=ProcessInfo.processInfo.systemUptime+0.02001)
+ precondition(sequence.postPointerMove(dx:-dx+1,dy:-dy+1,from:p(100))==p(100))
+ settle.fire()
+ precondition(kinds()==["down","up"])
+ up(jt+0.122)
+ stationary.fire()
+ precondition(Harness.counts==[1,1,2,2] && witness.counts==[1,2])
+}
+// A release wins even when it beats the settle callback. No pending movement
+// can follow the up or be inherited by the next click.
+jt=guarded()
+_=sequence.postPointerMove(dx:6,dy:0,from:p(100))
+let releasedJumpTimer=WandRunLoop.last!
+up(jt+0.106)
+precondition(Harness.counts==[1,1,2,2])
+jt=guarded(ahead+1)
+_=sequence.postPointerMove(dx:6,dy:0,from:p(100))
+releasedJumpTimer.fire()
+precondition(kinds()==["down","up"])
+let settle=WandRunLoop.last!
+settle.fire()
+precondition(kinds()==["down","up","down","drag"] && Harness.events[2].to==p(100) && Harness.events[3].to==p(106))
+up(jt+0.162,at:106,travel:6)
+precondition(Harness.counts==[1,1,1,1])
+// Continued movement straight or round a corner, slow travel, and a
+// decisive initial step are delivered in full without waiting for a timer.
+for (dx,dy,x,y) in [(4,0,1,0),(0,-6,2,0),(2,0,2,0),(1,0,5,0),(0,0,0,9)] {
+ jt=guarded()
+ if dx != 0 || dy != 0 {precondition(sequence.postPointerMove(dx:dx,dy:dy,from:p(100))==p(100))}
+ let t=WandRunLoop.last!
+ let end=sequence.postPointerMove(dx:x,dy:y,from:p(100))
+ precondition(end==p(100+Double(dx+x),100+Double(dy+y)))
+ t.fire()
+ precondition(kinds()==["down","up","down","drag"] && Harness.events[3].from==p(100) && Harness.events[3].to==end)
+ up(jt+0.12,at:end.x,y:end.y,travel:6)
+ precondition(Harness.counts==[1,1,1,1])
+}
+jt=guarded()
+_=sequence.postPointerMove(dx:-5,dy:0,from:p(100))
+sequence.nativeClicks.cancel()
+WandRunLoop.last!.fire()
+up(jt+0.15)
+precondition(Harness.counts==[1,1])
+jt=guarded()
+var clocked=sequence.nativeClicks
+precondition(clocked.padTravel(dx:4,dy:0,at:jt+0.211)==nil && clocked.pending?.settleAt==clocked.pending?.deadline)
+precondition(clocked.padTravel(dx:1,dy:0,at:jt+0.220)!.dx==1)
+up(jt+0.227)
+precondition(Harness.counts==[1,1,1,1])
+sequence.nativeClicks.settlePressJump=false
 // A deliberate drag built from single points keeps its anchor and loses
 // none of its travel. Everything after it is immediate.
 jt=guarded()

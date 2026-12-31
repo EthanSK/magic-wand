@@ -74,6 +74,7 @@ final class Harness {
  ${method('currentPointerOrigin')}
  ${['catchUpPointerMove','flushPointerCatchup','cancelPointerCatchup','pointerCatchupButtonPoint','cancelPointerPlayback','playPointerMove','postPlayback','tickPointerPlayback'].map(catchupMethod).join('\n')}
  ${method('postPointerMove')}
+ ${method('deliverPointerStep')}
  ${method('emitPointerMovement')}
  ${method('commitPadPress')}
  ${method('postMouseEdge')}

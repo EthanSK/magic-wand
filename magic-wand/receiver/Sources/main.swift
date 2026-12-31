@@ -765,7 +765,9 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         hasNativeTripleClick=settings.sessionFlag(.nativeTripleClick,otherwise:WandSetting.nativeTripleClick.defaultFlag)
         debugControlFlags[.nativeTripleClick]=hasNativeTripleClick
         nativeClicks.onPadDoubleClick=settings.sessionFlag(.onPadDoubleClick,otherwise:WandSetting.onPadDoubleClick.defaultFlag)
-        nativeClicks.guardPressJolt=settings.sessionNumber(.padClickVersion,otherwise:0) != 1
+        let padVersion=settings.sessionNumber(.padClickVersion,otherwise:0)
+        nativeClicks.guardPressJolt=padVersion != 1
+        nativeClicks.settlePressJump=padVersion==0 || padVersion>=3
         debugControlFlags[.onPadDoubleClick]=nativeClicks.onPadDoubleClick
         hasPadFreeDoubleClick=settings.sessionFlag(.padFreeDoubleClick,otherwise:WandSetting.padFreeDoubleClick.defaultFlag)
         debugControlFlags[.padFreeDoubleClick]=hasPadFreeDoubleClick
@@ -3070,6 +3072,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         // Keep clicks steady still checks travel and the actual click location.
         // Recentring, shortcuts and disconnects always break the sequence.
         if !padContactChanged || (!motionFilter.hasButtonJoltGuard && nativeClicks.pending == nil) {nativeClicks.cancel()}
+        if nativeClicks.settlePressJump {nativeClicks.discardPadTravel()}
         cancelPointerCatchup()
         cancelPointerInterpolation()
         // A fresh follow/cancel/recenter boundary must not inherit a prior click hold.
@@ -3351,12 +3354,27 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         }
         // Decide after aim filtering and before coalescing. Post the down
         // at the press point before the drag, including all held travel.
-        if nativeClicks.pending != nil {
-            guard dx != 0 || dy != 0,
-                  let travel=nativeClicks.padTravel(dx:dx,dy:dy,at:ProcessInfo.processInfo.systemUptime),
-                  commitPadPress(releasing:false,at:point) else{return point}
+        if let held=nativeClicks.pending {
+            guard dx != 0 || dy != 0 else{return point}
+            let now=ProcessInfo.processInfo.systemUptime
+            guard let travel=nativeClicks.padTravel(dx:dx,dy:dy,at:now) else {
+                if held.settleAt==nil, let until=nativeClicks.pending?.settleAt, until<held.deadline {
+                    _=WandRunLoop.commonTimer(interval:until-now,repeats:false){[weak self] _ in
+                        guard let self,let step=self.nativeClicks.settledPadTravel(press:held.time,until:until),
+                              self.pointerInputPolicy.allowsPointer(at:ProcessInfo.processInfo.systemUptime) else{return}
+                        let origin=self.currentPointerOrigin()
+                        guard self.commitPadPress(releasing:false,at:origin) else{return}
+                        _=self.deliverPointerStep(dx:step.dx,dy:step.dy,from:origin)
+                    }
+                }
+                return point
+            }
+            guard commitPadPress(releasing:false,at:point) else{return point}
             dx=travel.dx;dy=travel.dy
         }
+        return deliverPointerStep(dx:dx,dy:dy,from:point)
+    }
+    func deliverPointerStep(dx:Int,dy:Int,from point:CGPoint)->CGPoint {
         // After ordinary aim and jolt checks, before coalescing or clipping.
         touchRecenter.acceptedTravel(dx:dx,dy:dy,at:rawLastSample)
         let delivery=catchUpPointerMove(dx:dx,dy:dy,from:point)
@@ -3657,11 +3675,28 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         // Only an ordinary free pointer can recover a slow start. Sharing
         // the raw feed with the HUD, a drag or a scroll must not give the
         // next aim any distance that belonged to that gesture.
-        let freeAim = v[3]&1 == 0 && buttons==0 && !heldScroll.active && !pointerRouter.mouseButtonHeld
+        let ordinaryAim = v[3]&1 == 0 && buttons==0 && !heldScroll.active && !pointerRouter.mouseButtonHeld
             && !flickScroll.active && !hudSession && !hudButtonHeld && !hudEntryPress && !pointerInHUD
-            && !recordingPointerPaused && !pointerInputPolicy.jolts.armed
+            && !recordingPointerPaused
             && (!pointerInputPolicy.requiresTouch || pointerInputPolicy.allowsPointer(at:now))
-        guard let sample=motionFilter.sample(rawX:v[1],rawY:v[2],microseconds:v[0],held:heldPrecision,
+        let freeAim = ordinaryAim && !pointerInputPolicy.jolts.armed
+
+        // Ethan lifts to reposition the Wand. The first @RAW after contact
+        // can span that lift even though the filter and queued motion were
+        // reset. Integrate only its time on the pad. Keep the reading itself,
+        // including a deliberate instant reversal. No dead zone or wait.
+        var interval=v[0]
+        if rawLastSample==0, ordinaryAim, v[3]&4==0,
+           pointerInputPolicy.requiresTouch, pointerInputPolicy.touchGateEnabled,
+           let contact=pointerInputPolicy.touchedAt, let time=sampleTime, time.isFinite {
+            // Both times are in Mac uptime. The board tap clock is relative.
+            let elapsed=time-contact
+            guard elapsed>0 else{return}
+            if elapsed<Double(interval)*0.000001 {
+                interval=max(1,Int((elapsed*1_000_000).rounded()))
+            }
+        }
+        guard let sample=motionFilter.sample(rawX:v[1],rawY:v[2],microseconds:interval,held:heldPrecision,
             resetState:v[3]&2 != 0 || sensorGap>0.25,applyStillness:!gesture,tapGuard:tapGuard,freeAim:freeAim) else{return}
         rawLastArrival=now;rawLastSample=sampledAt
         // Held Switch App moves straight forward and back with real left/right
@@ -3927,8 +3962,8 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
             let count=button == .left ? nativeClicks.count(down:down,at:point,
                 canWait:buttons==0 && next==1 && !op1Tap && heldScroll.hasNativeMouseDrag && hasContextualMouseHold) : 1
             if button == .left,down,let pending=nativeClicks.pending {
-                // Only a stationary second press reaches this deadline. A quick
-                // release or the first accepted move resolves it synchronously.
+                // A quick release or confirmed drag resolves this earlier.
+                // Never extend a press to wait for a jump or a third click.
                 let delay=max(0,pending.deadline-ProcessInfo.processInfo.systemUptime)
                 _=WandRunLoop.commonTimer(interval:delay,repeats:false){[weak self] _ in
                     guard let self,self.nativeClicks.pending?.time==pending.time else{return}

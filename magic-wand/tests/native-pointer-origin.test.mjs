@@ -81,6 +81,7 @@ final class Harness {
  var nativeClicks=WandNativeClicks()
  func commitPadPress(releasing:Bool,at:CGPoint)->Bool {fatalError("unexpected repeat")}
  ${method('postPointerMove')}
+ ${method('deliverPointerStep')}
  ${method('emitPointerMovement')}
  /// One receiveText batch, as the receiver runs it: the origin is chosen
  /// once, then each move carries the delivered point within the batch.
@@ -154,7 +155,7 @@ print("PASS: stale cursor reads never move the pointer back; stop-to-click press
  try {
   writeFileSync(join(dir,'main.swift'),code);
   const S=f=>new URL('../receiver/Sources/'+f,import.meta.url).pathname;
-  const built=spawnSync('swiftc',['-Onone',S('WandPointerInputPolicy.swift'),S('WandActionPause.swift'),S('WandPointerControl.swift'),join(dir,'main.swift'),'-o',join(dir,'check')],{encoding:'utf8'});
+  const built=spawnSync('swiftc',['-Onone',S('WandRunLoop.swift'),S('WandPointerInputPolicy.swift'),S('WandActionPause.swift'),S('WandPointerControl.swift'),join(dir,'main.swift'),'-o',join(dir,'check')],{encoding:'utf8'});
   assert.equal(built.status,0,built.stderr);
   const run=spawnSync(join(dir,'check'),[],{encoding:'utf8'});
   assert.equal(run.status,0,run.stdout+run.stderr);

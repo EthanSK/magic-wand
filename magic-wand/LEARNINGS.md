@@ -1,5 +1,15 @@
 # Verified lessons
 
+## 2026-12-31 — Check the time covered by the first reading after contact
+
+A fresh reading can describe an interval that started with the thumb off
+the pad. Resetting the motion filter alone still applied the entire interval
+in a replay. Compare the first step with a reference that covers only time
+since contact, including after repeated lifts and delayed delivery. Use
+aligned sample time and host uptime for this comparison. Board tap stamps
+are relative. A merged gyro average cannot identify the individual samples
+on each side of contact.
+
 ## 2026-12-30 — Verify a second flick during fine speed adjustments
 
 A fixed half-speed dip missed a clear second push after slowing down.

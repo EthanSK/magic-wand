@@ -299,6 +299,64 @@ func firstPage(_ dx:Double,_ dy:Double,confirmed:Bool=true,context:Bool=true,ans
  expect(h.posted.count==count,"no page tail after release")
  return first
 }
+// Use the actual held-scroll timer and the signed line events. Keep
+// the same 50 ms press protection, with target lookup running in parallel.
+func pageStart(hz:Int,sign:Double,peak:Double,probe:Double,version:Int,kind:String="rise")->Int {
+ let h=Harness(), c=h.heldScroll
+ c.hasEarlyRecognition=true;c.earlyScrollVersion=version
+ c.hasScrollDirectionLock=true;c.hasScrollBrake=true;c.hasRelativeBrake=true
+ c.sustained.hasSmoothing=false
+ c.begin(now:0,sustain:true,resolving:true,hasContextualMouseHold:true)
+ var tick=c.timerInterval, first=0
+ for i in 1...Int(Double(hz)*0.40) {
+  let t=Double(i)/Double(hz)
+  while tick<t-1e-10 {
+   if tick>=0.05 {
+    let count=h.posted.count
+    h.tick(tick)
+    if h.posted.count>count && first==0 {
+     first=Int((tick*1000).rounded())
+     // A diagonal still builds a separate horizontal line event.
+     let vertical=h.posted[count...].filter{$0.getIntegerValueField(.scrollWheelEventDeltaAxis1) != 0}
+     expect(vertical.count==1 && (kind=="diagonal" || h.posted.count==count+1),"no burst of page events")
+     let e=vertical[0]
+     expect(ordinaryPage(e) && sign*Double(e.getIntegerValueField(.scrollWheelEventDeltaAxis1))>0 &&
+            e.location==h.anchor,"signed page start")
+    }
+   }
+   tick+=c.timerInterval
+  }
+  if c.resolving && t>=probe {
+   _=c.setTarget(scrollable:true,now:t,confirmedPage:kind != "unknown")
+  }
+  c.confirmHeld(now:t);c.settleTarget(now:t)
+  if t>=0.05 {
+   let ramp=peak*min(1,(t-0.05)/0.090)
+   let y=kind=="knock" ? (t<0.075 ? peak:0) : kind=="constant" ? peak :
+          kind=="jitter" && i%2==0 ? -ramp : ramp
+   _=c.sample(x:kind=="diagonal" ? y*0.6:0.08*sin(t*32),y:sign*y,dt:1/Double(hz),now:t)
+  }
+ }
+ let end=h.posted.count
+ _=c.end(now:0.4);h.tick(0.45)
+ expect(end==h.posted.count,"start must not leave a tail")
+ return first
+}
+for hz in [104,167,208,416] {
+ for sign in [-1.0,1.0] {
+  for peak in [8.0,16,25,60,120] {
+   let old=pageStart(hz:hz,sign:sign,peak:peak,probe:0.029,version:2)
+   let now=pageStart(hz:hz,sign:sign,peak:peak,probe:0.029,version:0)
+   expect(now>0 && now<=old,"an established stroke never starts later")
+   if peak>=16 && peak<=60 {expect(now<old && now>=110,"rising tilt starts earlier on a confirmed page")}
+  }
+  for kind in ["unknown","knock","jitter","diagonal","constant"] {
+   let previous=pageStart(hz:hz,sign:sign,peak:25,probe:0.013,version:2,kind:kind)
+   expect(pageStart(hz:hz,sign:sign,peak:25,probe:0.013,version:0,kind:kind)==previous,"reject or preserve "+kind)
+  }
+  expect(pageStart(hz:hz,sign:sign,peak:25,probe:0.240,version:0)>=220,"no guessed early scroll on an unresolved target")
+ }
+}
 // A single physical knock must not qualify even if smaller samples
 // carry the total past the travel and strong-reading thresholds.
 var knock=WandEarlyScrollIntent()

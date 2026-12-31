@@ -150,13 +150,16 @@ function timingFor(setting,active,values){
   if(!timing)return;
   const [badge,combines,detail,when,extra,why,marginal]=timing;
   const firstPoint=setting==='onPadDoubleClick'&&values?.padClickVersion===1;
+  const settle=setting==='onPadDoubleClick'&&(values?.padClickVersion===0||values?.padClickVersion>=3);
   const {rank,count,ms}=timings[setting];
   const overlap=setting==='heldScrolling'&&values?.buttonJoltGuard===true;
   const drop=setting==='dropJoltGuard'&&values?.buttonJoltGuard===true;
   const contribution=active&&drop?'Up to 50 ms more after a drop':active?(overlap?'Up to +170 ms':extra):'+0 ms now';
   const explanation=drop?'On a click release, the existing 70 ms fits inside this 120 ms window. Only the final 50 ms is extra, and only a brief upward kick is affected. Touch alone gets its own window. ':overlap?'The first 50 ms of the 220 ms hold overlap click protection. That leaves up to 170 ms beyond it. ':'';
-  return {badge,combines,detail:firstPoint?'The first movement starts a drag. Release before 220 ms without moving to double-click.':detail,when,why,rank,count,ms,contribution,
-    marginal:(active?'':('No delay from this setting right now. If active, '+(overlap?'up to +170 ms':extra)+'. '))+explanation+(firstPoint?'Moving or releasing ends the wait immediately. There is no wait for a third click.':marginal),
+  return {badge,combines,detail:firstPoint?'The first movement starts a drag. Release before 220 ms without moving to double-click.':
+      settle?'Release quickly to double-click. A sudden jump of 4–8 points can take up to 20 ms to settle. Keep moving to drag sooner.':detail,when,why,rank,count,ms,contribution,
+    marginal:(active?'':('No delay from this setting right now. If active, '+(overlap?'up to +170 ms':extra)+'. '))+explanation+(firstPoint?'Moving or releasing ends the wait immediately. There is no wait for a third click.':
+      settle?'Up to 3 points of wobble are ignored. At 100 points per second, crossing 3 points takes about 30 ms. A sudden jump of 4–8 points gets up to 20 ms inside the same 220 ms limit. A short, quick drag may double-click instead. There is no wait for a third click.':marginal),
     links:DELAY_LINKS[setting]??[]};
 }
 // Pointer filtering replaces this whole set. The inactive reason below
@@ -253,7 +256,7 @@ const addedAt=new Map([
 ].flatMap(([seconds,ids])=>ids.split(' ').map(id=>[id,seconds*1000])));
 // Last moved to More first. Keep this separate from the date a flag
 // was introduced, the user's own pinned order and the native defaults.
-export const movedToMore=['hud-aim','native-curve','hud-colours','op1-aim','shot-preview','elevation-gain','resume-hud','sensor-step-limit','early-scroll','single-resize','smooth-page','scroll-smoothing','pad-free-double','scroll-direction-lock','desk-calibration','gyro-rotation','upward-aim','control-drag','beam-drag','output-interpolation','playback','rotation','flick','auto-click'];
+export const movedToMore=['hud-aim','native-curve','hud-colours','op1-aim','shot-preview','elevation-gain','resume-hud','sensor-step-limit','single-resize','smooth-page','scroll-smoothing','pad-free-double','scroll-direction-lock','desk-calibration','gyro-rotation','upward-aim','control-drag','beam-drag','output-interpolation','playback','rotation','flick','auto-click'];
 // Ethan wants new features marked Experimental until explicitly accepted.
 // A default, a pin, or a positive rating says nothing about trial status.
 // Keep the pre-trial controls here so even a brand-new ID gets the badge.
@@ -261,7 +264,7 @@ const establishedFlags=new Set((
   // On 27 Dec Ethan accepted the existing More list. These were the last
   // nine trials in those 48 cards. New arrivals in More are still trials.
   'native-curve hud-colours op1-aim shot-preview elevation-gain resume-hud slow-aim '+
-  'press-point hud-aim smoothing scroll early-scroll single-resize scroll-smoothing pad-free-double scroll-direction-lock desk-calibration '+
+  'press-point hud-aim smoothing scroll single-resize scroll-smoothing pad-free-double scroll-direction-lock desk-calibration '+
   'gyro-rotation upward-aim control-drag beam-drag playback rotation flick auto-click acceleration native-triple '+
   'touch drag guide touch-light touch-centre hud-right-click screenshot held-hud-pointer scroll-latch fractional-steps '+
   'circle-shot shot-cursor swap quiet-hold output-interpolation catchup hud-touch rainbow-shot review-axis inversion smooth-page sensor-step-limit'
@@ -382,7 +385,7 @@ export function trailStatus(view,settings){
 }
 // Show each revised control once, then respect any new order Ethan picks.
 const revisionKeys = {
-  'on-pad-double':'pad','held-shortcuts':'pair','pulse-speed':'light','pointer-trail':'trail',
+  'on-pad-double':'pad','early-scroll':'start','held-shortcuts':'pair','pulse-speed':'light','pointer-trail':'trail',
   'better-taps':'taps','relative-brake':'brake','nature-trail':'ivy','hud-backgrounds':'pictures',
   'wand-animations':'power',
 };
@@ -419,6 +422,8 @@ const ageUnits=[[365.25*86400,'year'],[365.25*7200,'month'],[604800,'week'],[864
 // Record the most recent change a person can feel or use. A build,
 // reordered pin or copy edit alone is not a new version of a feature.
 const updatedAt=new Map([
+  [1798727347,'early-scroll','On a page, a clear tilt that picks up speed can scroll sooner. In V2 a small movement usually waits 180 ms.'],
+  [1798727346,'on-pad-double','A sudden jump of 4–8 points on your second press gets up to 20 ms to settle. Keep moving to drag straight away. V2 starts a drag past 3 points.'],
   [1798723775,'relative-brake','The page must already be crawling or stopped before a fresh flick can reverse it. V7 can turn while it’s still moving quickly.'],
   [1798723774,'wand-animations','Power Mode shows when your trail is off. You can bring it back without resetting your other choices.'],
   [1798723773,'pointer-trail','Use Try a trail to choose a look for each mode. Electricity builds more gently. V22 keeps the earlier effects.'],
@@ -630,7 +635,8 @@ const decisionHistory=Object.freeze({
   'on-pad-double':[changeOfMind(
     '29 Dec 2026 · You wanted the second press on the pad to start a precise drag straight away.',
     '30 Dec 2026 · You chose to double-click on the pad too. Only the second press can wait up to 220 ms. Turn this off for the earlier immediate press.'),
-    '31 Dec 2026 · A small jolt could select one letter. You approved up to 3 points of movement before a drag starts. Choose V1 for the first point.'],
+    '31 Dec 2026 · A small jolt could select one letter. You approved up to 3 points of movement before a drag starts. Choose V1 for the first point.',
+    '31 Dec 2026 · A sharper bump still started a drag. You approved up to 20 ms for it to settle, inside the same 220 ms limit.'],
   'calibration-notice':['30 Dec 2026 · You trust automatic calibration and only want these confirmations when troubleshooting.'],
   'voice-notice':['27 Dec 2026 · You wanted to know when an update stops the speech button working.'],
   'outer-levels':['27 Dec 2026 · Now on by default and pinned so you can try it straight away.','27 Dec 2026 · First released switched off. Explore the space outside the universe without leaving a scene while you play.'],
@@ -913,6 +919,7 @@ const decisionHistory=Object.freeze({
     "23 Dec 2026 · Started on so holding over the sky aims the beam without scrolling the page."
   ],
   "early-scroll": [
+    "31 Dec 2026 · A steady tilt could still feel late. When the speed builds clearly on a page, scrolling can start sooner. V2 keeps the previous timing.",
     "13 Dec 2026 · Asked to recognise a clear direction, even when moving slowly. The 220 ms safeguard for clicks already existed.",
     "23 Dec 2026 · Kept on because steady movement in one direction could start a scroll sooner.",
     "24 Dec 2026 · Tried off for a predictable start. It was hard to feel a difference.",
@@ -1329,7 +1336,7 @@ export function receiverFeatures(actions,ageMs=0){
     flag('acceleration','Speed response',facts?.settings?.values?.pointerAcceleration,'Move slowly to aim. Move faster to travel farther.',!direct),
     flag('scroll-smoothing','Scroll-speed smoothing',facts?.settings?.values?.heldScrollSmoothing,'Smooths changes in scroll speed while you hold the mouse button.',facts?.controlVersion!==3),
     flag('on-pad-double','Double-click on the pad',facts?.settings?.values?.onPadDoubleClick,
-      'Keep your thumb on the pad. Click twice in the same place and release the second press in under 220 ms. Move more than 3 points to drag instead. Turn this off to send the second press straight away.',
+      'Keep your thumb on the pad. Click twice in the same place and release the second press in under 220 ms. Keep moving on the second press to drag. Turn this off to send the second press straight away.',
       !contextual||native!==true||facts?.settings?.values?.nativeDragging===false||facts?.settings?.values?.screenshotTripleClick===true),
     flag('pad-free-double','Double-click off the pad',facts?.settings?.values?.padFreeDoubleClick,'Lift your finger and click twice to open an item. Keep touching to drag and select.',!sense||native!==true||facts?.settings?.values?.screenshotTripleClick===true),
     flag('native-triple','Native triple-click',facts?.settings?.values?.nativeTripleClick,'Click three times in one place. The app decides what to select.',!sense||native!==true||facts?.settings?.values?.screenshotTripleClick===true),
@@ -1378,11 +1385,22 @@ export function receiverFeatures(actions,ageMs=0){
       settings.unavailable?.[menu.key]||'Release the buttons to try a version.';
     row.version={key:menu.key,labels:menu.labels,value,choice,current,allowed,blocked,
       summary:value?'Previewing '+choice+' · '+current:'Latest · '+current};
+    if(row.id==='on-pad-double'&&menu.labels.length>=3&&!value){
+      row.processingPath='Press again within 300 ms of letting go. Up to 3 points can still count as a double-click. A sudden jump of 4–8 points gets up to 20 ms to settle. Keep moving to drag from the original spot. A quick release can double-click instead. The 220 ms limit still starts at the second press.';
+      row.experiment='Click twice on a word. Then start dragging on the second press. Compare a small nudge with V2.';
+    }
+    if(row.id==='early-scroll'&&menu.labels.length>=3&&!value) {
+      row.processingPath+=' On a known page with direction lock on, tilt steadily and build speed. A small tilt can start sooner than 180 ms. Direct and smooth scrolling keep their own timing.';
+    }
     if(!value)continue;
     // State, history and the version menu refer to the same receiver.
     // Do not pass off Latest's prediction or delay as a legacy result.
     row.note=choice+' preview · '+current+'. '+(row.state==='on'?'':'Applies when active.');
     row.processingPath='This comparison lasts until you choose Latest, reset overrides or restart the Receiver. The On/Off switch is independent.';
+    if(row.id==='early-scroll'){
+      if(value===1)row.processingPath='A strong flick can start the scroll early. Smaller movements wait for the usual hold.';
+      else if(value===2)row.processingPath='A steady, smaller movement can start a scroll after 180 ms. A strong flick can start earlier.';
+    }
     if(row.id==='pulse-speed'){
       row.experiment=value===4?'Move between HUD items. V4 keeps the earlier blue level and only pulses green when you start aiming or choose an item.':
         value===1?'Scroll to see blue pulse. Pointer movement alone keeps a steady light.':
@@ -1410,6 +1428,10 @@ export function receiverFeatures(actions,ageMs=0){
     if(row.id==='flow-circling'&&value===1){
       row.processingPath='V1 needs about two and a half matching loops while the mic is recording in Agent Flow. '+row.processingPath;
       row.experiment='While recording, circle a word three times with the Wand. Choose Latest to try a shorter gesture.';
+    }
+    if(row.id==='on-pad-double'&&value===2){
+      row.processingPath='V2 starts a drag as soon as you move more than 3 points. Release in under 220 ms within that distance to double-click.';
+      row.experiment='Compare clicking twice on a word with a short drag on the second press.';
     }
     if(row.id==='on-pad-double'&&value===1){
       row.processingPath='V1 starts dragging on the first movement. Keep still and release in under 220 ms to double-click.';
