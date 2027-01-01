@@ -166,6 +166,19 @@ export function animateBackdrop(canvas,loadScene=()=>import('./lair.mjs')) {
     frames.clear();cancelNap();sync();
   });
   const outerLevels=()=>canvas.wandOuterLevels?.()===true;
+  const zonePlay=()=>canvas.wandZonePlay?.()!==false;
+  // Settings can change from the other Debug window. Clear the old press
+  // and any idle image so they cannot play a move in the new room. — GPT-6.3 Astra
+  canvas.addEventListener('wand-zone-play',async()=>{
+    const live=engine;
+    if(!live?.journey)return;
+    beam?.cancel();frames.clear();
+    try{await live.journey.setZonePlay(zonePlay());}
+    catch(error){
+      if(live===engine)navigation?.recover(error);
+    }
+    if(live===engine){frames.clear();sync();}
+  });
   canvas.addEventListener('wand-outer-levels',()=>{
     if(!engine)return;
     engine.setOuterLevels?.(outerLevels());
@@ -191,6 +204,9 @@ export function animateBackdrop(canvas,loadScene=()=>import('./lair.mjs')) {
     frames.clear();cancelNap();over=false;cursor=null;mouseY=null;dirty=true;
     beam?.cancel();
     navigation?.hide();departure=null;
+    // Chrome can paint with Reduce Motion already set before the media
+    // query's change callback. Both paths should show the still poster.
+    if(quiet.matches||disabled())canvas.classList.remove('lit');
     if(button)button.hidden=true;
     if(idle)idle.hidden=true;
     cancelAnimationFrame(frame);frame=then=0;
@@ -250,6 +266,7 @@ export function animateBackdrop(canvas,loadScene=()=>import('./lair.mjs')) {
         const collapse=!departure && engine.draw(seconds,x,y,offset,offset>=opening?null:cast,open,hover,zoom,cx,cy);
         if(button.hidden)button.hidden=false;
         navigation?.show();
+        if(cast?.age===0)navigation?.reveal();
         if(collapse===true){
           const trip=navigation?.leaveUniverse();
           if(trip){
@@ -283,7 +300,6 @@ export function animateBackdrop(canvas,loadScene=()=>import('./lair.mjs')) {
     cancelNap();
     if(!active()){
       stop();
-      if(quiet.matches||disabled())canvas.classList.remove('lit');
       if(disabled()){
         navigation?.cancel();travelling=false;door.close();approach=zoom=0;
         playing=false;hover=0;drawnCursor=null;widen(0);
@@ -305,9 +321,10 @@ export function animateBackdrop(canvas,loadScene=()=>import('./lair.mjs')) {
         if(!active()||token!==generation)return;
         const gl=canvas.getContext('webgl2',{antialias:true,powerPreference:'low-power'});
         if(!gl){fallback();return;}
-        const scene=await observatory(canvas,gl,{outerLevels:outerLevels()});
+        const scene=await observatory(canvas,gl,{outerLevels:outerLevels(),zonePlay:zonePlay()});
         if(failed||disabled()||token!==generation){scene.dispose();return;}
         scene.setOuterLevels?.(outerLevels());
+        scene.journey?.setZonePlay?.(zonePlay());
         engine=scene;
       }catch{if(token===generation)fallback();}
       finally{

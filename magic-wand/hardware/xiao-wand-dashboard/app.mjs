@@ -1066,7 +1066,10 @@ function liveUsage(now){
 const skyCanvas=document.querySelector('canvas[data-lair]');
 // The picker, missions and journey share the live state of the Receiver’s
 // Beyond the white room switch. A demo or an older Receiver starts without it.
-if(localMode&&skyCanvas)skyCanvas.wandOuterLevels=()=>featureNodes.get('outer-levels')?.flag.state==='on';
+if(localMode&&skyCanvas){
+  skyCanvas.wandOuterLevels=()=>featureNodes.get('outer-levels')?.flag.state==='on';
+  skyCanvas.wandZonePlay=()=>featureNodes.get('zone-play')?.flag.selected!==false;
+}
 if(localMode&&skyCanvas)skyCanvas.wandBeam=now=>{
   const current=actions?.available&&now-actionsReceived<3000;
   const live=current&&actions.connected&&actions.ready&&state.fresh(now)&&!actions.paused;
@@ -1677,7 +1680,7 @@ function renderFeatures(now){
   // when compiled defaults arrive or the connected controller changes.
   const main=[],more=[],older=[],bad=[];
   const updateAges=featureNodes.size!==view.flags.length;
-  const previousSky=skyCanvas?.wandOuterLevels?.();
+  const previousSky=skyCanvas?.wandOuterLevels?.(), previousPlay=skyCanvas?.wandZonePlay?.();
   for(const flag of view.flags){
     const node=featureNodes.get(flag.id)??createFeatureCard(flag);node.flag=flag;visuals?.sync(node);
     const {card,label,value,baseline,note,button,trial,reason}=node;
@@ -1723,6 +1726,7 @@ function renderFeatures(now){
     node.syncVersion?.();
     if(node.input){node.input.disabled=disabled;if(document.activeElement!==node.input)node.input.value=flag.parameter.value??'';}
   }
+  if(previousPlay!==skyCanvas?.wandZonePlay?.())skyCanvas.dispatchEvent(new Event('wand-zone-play'));
   if(previousSky!==skyCanvas?.wandOuterLevels?.())skyCanvas.dispatchEvent(new Event('wand-outer-levels'));
   renderDelay(view);
   if(updateAges)refreshAges();

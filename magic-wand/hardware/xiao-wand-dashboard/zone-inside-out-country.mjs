@@ -1393,7 +1393,7 @@ function makeTerrain(random) {
   };
 }
 
-export function create({ scene, random, glow }) {
+export function create({ scene, random, glow, zonePlay = true }) {
   const between = (low, high) => low + (high - low) * random();
   scene.background = new T.Color('#04060d');
 
@@ -2067,8 +2067,121 @@ export function create({ scene, random, glow }) {
     return { angle, along, frost, growth: (growth + 1) % 1, dusk: inside ? 1 : 0, mist: inside ? 0.5 : 0, pace: between(0.7, 1.45) };
   });
 
+  // Ring different village bells to pass a harvest lantern between them. Three bells close
+  // the circuit. Work in land coordinates so even a spinning ceiling keeps its own crops. — GPT-6.3 Astra
+  function makeRelay() {
+    const group = new T.Group();
+    group.name = 'Village lantern relay';
+    valley.add(group);
+    const stops = [], intervals = 32;
+    const track = new T.BufferAttribute(new Float32Array((3 * intervals + 1) * 3), 3);
+    const geometry = new T.BufferGeometry().setAttribute('position', track);
+    const thread = new T.Line(geometry, new T.LineBasicMaterial({ color: '#ffcb75', transparent: true, depthWrite: false }));
+    thread.frustumCulled = false;
+    const beacon = glow('#ffb543', 1.0), next = glow('#ffe7a4', 0.8);
+    const lamp = new T.Mesh(new T.OctahedronGeometry(0.115), new T.MeshBasicMaterial({ color: '#fff4bf' }));
+    group.add(thread, beacon, next, lamp);
+    const guide = new T.Mesh(new T.TorusGeometry(0.18, 0.016, 5, 24),
+      new T.MeshBasicMaterial({ color: '#ffe6a0', transparent: true, depthWrite: false }));
+    group.add(guide);
+    const visited = new Float32Array(plots.length).fill(-1);
+    let travel = 0, litAt = 0, lastSweep = -1;
+    const height = v => v.height + v.tall + 0.09;
+    const tower = (v, out) => wrapPoint(v.angle, v.along, height(v), out);
+    function choose(village) {
+      if (stops.length === 3 && travel >= 3) {
+        stops.length = 0;
+        travel = 0;
+        lastSweep = -1;
+      }
+      if (stops.includes(village) || stops.length === 3) return;
+      stops.push(village);
+      litAt = clock;
+      const count = stops.length === 3 ? 3 : stops.length - 1;
+      tower(stops[0], point).toArray(track.array);
+      for (let leg = 0; leg < count; leg++) {
+        const a = stops[leg], b = stops[(leg + 1) % stops.length];
+        for (let n = 1; n <= intervals; n++) {
+          const t = n / intervals;
+          const arch = mix(height(a), height(b), t) + 0.96 * Math.sin(Math.PI * t);
+          wrapPoint(a.angle + turn(b.angle - a.angle) * t, mix(a.along, b.along, t), arch, point);
+          point.toArray(track.array, (leg * intervals + n) * 3);
+        }
+      }
+      track.needsUpdate = true;
+    }
+    function advance(dt) {
+      group.rotation.z = spin.angle;
+      const complete = stops.length === 3;
+      const end = complete ? 3 : stops.length - 1;
+      const before = travel;
+      if (travel < end) {
+        travel = Math.min(end, travel + dt * 0.8);
+        litAt = clock;
+        if (Math.floor(travel) > Math.floor(before)) {
+          const bell = stops[Math.floor(travel) % stops.length];
+          uniforms.uBell.value.set(bell.angle, bell.along, 1, 0);
+          launchLantern(bell, true);
+          if (travel === 3) for (const flock of flocks) flock.scare = 1;
+        }
+      }
+      if (stops.length && clock - litAt > (complete ? 4 : 16)) {
+        stops.length = 0;
+        travel = 0;
+        lastSweep = -1;
+      }
+      lamp.visible = beacon.visible = !!stops.length;
+      thread.visible = travel > 0;
+      if (stops.length) {
+        const at = travel * intervals, i = Math.floor(at);
+        lamp.position.fromBufferAttribute(track, i);
+        if (at > i) lamp.position.lerp(point.fromBufferAttribute(track, i + 1), at - i);
+        lamp.rotation.y = clock * 2;
+        beacon.position.copy(lamp.position);
+        const fade = 1 - smooth(complete ? 2 : 14, complete ? 4 : 16, clock - litAt);
+        lamp.scale.setScalar(fade);
+        beacon.material.opacity = fade * (0.72 + 0.18 * Math.sin(clock * 4));
+        geometry.setDrawRange(0, i + 1);
+        thread.material.opacity = 0.72 * fade;
+      }
+      const target = nearestVillage();
+      guide.visible = next.visible = !press.dragging && !complete && !stops.includes(target);
+      if (next.visible) {
+        tower(target, next.position);
+        next.material.opacity = 0.36 + 0.18 * Math.sin(clock * 4);
+        guide.position.copy(next.position);
+        guide.scale.setScalar((0.78 + 0.032 * target.along) * (1 + 0.12 * Math.sin(clock * 4)));
+        guide.material.opacity = stops.length ? 0.88 : 0.54;
+      }
+    }
+    // One sweep per season tick. Plant and bale the fields directly beneath the flight,
+    // then leave them to the ordinary day/night cycle. — GPT-6.3 Astra
+    function sow() {
+      const at = Math.floor(travel * intervals);
+      if (!stops.length || at === lastSweep) return;
+      for (let i = lastSweep + 1; i <= at; i++) {
+        const angle = Math.atan2(track.getX(i), -track.getY(i)), along = -track.getZ(i);
+        const row = Math.floor(along / CELL_LENGTH);
+        for (let j = Math.max(0, row - 2); j <= Math.min(CELLS_ALONG - 1, row + 2); j++) {
+          for (let k = j * CELLS_AROUND; k < (j + 1) * CELLS_AROUND; k++) {
+            const plot = plots[k];
+            if ((turn(plot.angle - angle) * RADIUS) ** 2 + (plot.along - along) ** 2 < 2.15) {
+              visited[k] = clock;
+              plot.frost *= 0.1;
+              plot.growth = 0.12;
+            }
+          }
+        }
+      }
+      lastSweep = at;
+    }
+    return { choose, advance, sow, visited };
+  }
+  const relay = zonePlay ? makeRelay() : null;
+
   function stepSeasons(dt) {
     const chill = great.on ? 0.036 : 0.078;
+    relay?.sow();
     plots.forEach((plot, index) => {
       const dark = nightAt(plot.angle, plot.along);
       plot.dusk = clamp(plot.dusk + (dark > 0.5 ? 0.42 : -1.1) * dt, 0, 1);
@@ -2078,6 +2191,9 @@ export function create({ scene, random, glow }) {
       } else if (dark < 0.5 && plot.frost < 0.3) {
         const pace = plot.growth < 0.5 ? 1 / 88 : plot.growth < 0.72 ? 1 / 380 : 1 / 170;
         plot.growth = (plot.growth + pace * plot.pace * dt) % 1;
+      }
+      if (relay && relay.visited[index] >= 0 && clock - relay.visited[index] < 3) {
+        plot.growth = 0.12 + 0.68 * smooth(0.15, 3, clock - relay.visited[index]);
       }
       const thaw = dark < 0.5 && plot.frost > 0.08 && plot.frost < 0.6 ? 0.5 : 0;
       const damp = Math.max(dark * (1 - smooth(0.35, 0.8, plot.frost)), thaw);
@@ -2314,19 +2430,33 @@ export function create({ scene, random, glow }) {
     lanternTint.needsUpdate = true;
   }
 
-  function tap() {
+  function nearestVillage() {
     const along = Math.min(hand.along, 28);
-    touchData.set([hand.land, hand.along, 0, 1], touchNext * 4);
-    touchNext = (touchNext + 1) % TOUCHES;
     let nearest = villages[0];
     let least = Infinity;
     for (const village of villages) {
-      const span = Math.hypot(turn(hand.land - village.angle) * RADIUS, along - village.along);
+      let span = Math.hypot(turn(hand.land - village.angle) * RADIUS, along - village.along);
+      if (relay) {
+        // A tower stands proud of the cylinder. The aim ray can hit its tip long before
+        // the ground, so pick the bell by apparent distance as well as showing its ring.
+        wrapPoint(village.angle + spin.angle, village.along, village.height + village.tall, point);
+        point.sub(eye).normalize();
+        span = 1 - point.dot(ray);
+      }
       if (span < least) {
         least = span;
         nearest = village;
       }
     }
+    return nearest;
+  }
+
+  function tap() {
+    const along = Math.min(hand.along, 28);
+    touchData.set([hand.land, hand.along, 0, 1], touchNext * 4);
+    touchNext = (touchNext + 1) % TOUCHES;
+    const nearest = nearestVillage();
+    relay?.choose(nearest);
     uniforms.uBell.value.set(nearest.angle, nearest.along, 1, 0);
     launchLantern(nearest, true);
     for (const flock of flocks) {
@@ -2652,6 +2782,7 @@ export function create({ scene, random, glow }) {
     hand.land = turn(hand.angle - spin.angle);
     if (press.dragging && great.on) press.previous = hand.land;
     stepNight(dt);
+    relay?.advance(dt);
     seasonClock += dt;
     if (seasonClock > 0.1) {
       stepSeasons(seasonClock);

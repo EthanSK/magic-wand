@@ -23,6 +23,10 @@ struct WandOrbitEffects {
     private var last: CGFloat = 0, tail: CGFloat = 0, budget: CGFloat = 0
     private var launch = 0
     private var prior = CGPoint.zero
+    // The evolving solid's own clock, and the heading and hand it began with.
+    // It only moves forward, so picking a fading cast up again never rewinds it.
+    private var flow = 0.0, aim = 0.0, hand = 1.0
+    private var detail: CGFloat = -1
 
     mutating func reset() { self = Self() }
 
@@ -102,6 +106,84 @@ struct WandOrbitEffects {
             path.addQuadCurve(to:a,control:CGPoint(x:midX-dy*hi,y:midY+dx*hi))
             path.closeSubpath()
         }
+
+        /// One long edge of a solid. The halo, body and core share a single
+        /// clearance test, and the line parts around the hotspot instead of
+        /// going out: he draws inside the shape, so something is always close.
+        /// `arch` is the height of the curve over its length.
+        func beam(_ a: CGPoint, _ b: CGPoint, _ start: CGFloat, _ end: CGFloat, _ arch: CGFloat,
+                  halo: CGFloat = 0, body: Int, core: Int = -1, heart: CGFloat = 0.42) {
+            let wa = start*weight, wb = end*weight, wide = max(wa,wb)
+            guard wide > 0.1 else { return }
+            let dx = b.x-a.x, dy = b.y-a.y, sq = dx*dx+dy*dy
+            guard sq > 0.2 else { return }
+            let length = sqrt(sq), nx = -dy/length, ny = dx/length
+            let bend = arch*length
+            let straight = abs(bend) < 0.05
+
+            func piece(_ s: CGFloat, _ e: CGFloat, _ w0: CGFloat, _ w1: CGFloat) {
+                let h0 = 4*s*(1-s)*bend, h1 = 4*e*(1-e)*bend
+                let hm = 2*(s+e-2*s*e)*bend, um = (s+e)*0.5
+                let sx = a.x+dx*s+nx*h0, sy = a.y+dy*s+ny*h0
+                let ex = a.x+dx*e+nx*h1, ey = a.y+dy*e+ny*h1
+                let mx = a.x+dx*um+nx*hm, my = a.y+dy*um+ny*hm
+                func lay(_ band: Int, _ k: CGFloat) {
+                    let p0 = w0*k, p1 = w1*k, pm = (p0+p1)*0.5
+                    guard max(p0,p1) > 0.085 else { return }
+                    let path = paint(band)
+                    // Same winding as blade and addEllipse.
+                    path.move(to:CGPoint(x:sx-nx*p0,y:sy-ny*p0))
+                    let far = CGPoint(x:ex-nx*p1,y:ey-ny*p1)
+                    let back = CGPoint(x:sx+nx*p0,y:sy+ny*p0)
+                    if straight { path.addLine(to:far) }
+                    else { path.addQuadCurve(to:far,control:CGPoint(x:mx-nx*pm,y:my-ny*pm)) }
+                    path.addLine(to:CGPoint(x:ex+nx*p1,y:ey+ny*p1))
+                    if straight { path.addLine(to:back) }
+                    else { path.addQuadCurve(to:back,control:CGPoint(x:mx+nx*pm,y:my+ny*pm)) }
+                    path.closeSubpath()
+                }
+                if halo > 0 { lay(0,halo) }
+                lay(body,1)
+                if core >= 0 { lay(core,heart) }
+            }
+
+            let px = ink.pointer.x-a.x, py = ink.pointer.y-a.y
+            let along = (px*dx+py*dy)/sq, near = unit(along)
+            let off = px*nx+py*ny-4*near*(1-near)*bend
+            let clear = 19+wide
+            if abs(off) < clear {
+                let half = sqrt(clear*clear-off*off)/length
+                let from = unit(along-half), to = unit(along+half)
+                if to > from {
+                    // The cut ends start at full width, then sharpen as the gap opens.
+                    let lip = 1-smooth((to-from)*length/16)
+                    if from > 0 { piece(0,from,wa,(wa+(wb-wa)*from)*lip) }
+                    if to < 1 { piece(to,1,(wa+(wb-wa)*to)*lip,wb) }
+                    return
+                }
+            }
+            piece(0,1,wa,wb)
+        }
+
+        /// A sheet of tinted glass between four corners. It opens from its
+        /// middle, and stays small enough never to reach the hotspot.
+        func pane(_ a: CGPoint, _ b: CGPoint, _ c: CGPoint, _ d: CGPoint, _ open: CGFloat) {
+            let x = (a.x+b.x+c.x+d.x)*0.25, y = (a.y+b.y+c.y+d.y)*0.25
+            let one = max(hypot(a.x-x,a.y-y),hypot(b.x-x,b.y-y))
+            let reach = max(one,max(hypot(c.x-x,c.y-y),hypot(d.x-x,d.y-y)))
+            guard reach > 2 else { return }
+            let away = hypot(ink.pointer.x-x,ink.pointer.y-y)
+            let k = min(open*weight,max(0,(away-20)/reach))
+            let area = (c.x-a.x)*(d.y-b.y)-(c.y-a.y)*(d.x-b.x)
+            guard k > 0.04, abs(area)*k*k > 6 else { return }
+            func at(_ p: CGPoint) -> CGPoint { CGPoint(x:x+(p.x-x)*k,y:y+(p.y-y)*k) }
+            let path = paint(0)
+            path.move(to:at(a))
+            path.addLine(to:at(area > 0 ? b:d))
+            path.addLine(to:at(c))
+            path.addLine(to:at(area > 0 ? d:b))
+            path.closeSubpath()
+        }
     }
 
     private enum Scene: Int, CaseIterable {
@@ -129,7 +211,7 @@ struct WandOrbitEffects {
     // resets. Successive passes through a motif also change its source, twist,
     // speed and orientation. There's no fixed-duration movie or reset frame.
     @discardableResult
-    mutating func draw(_ ink: WandSpellCanvas, mode: WandTrailElement, desktop: CGRect, fitted: Bool = false, expanded: Bool) -> Badge {
+    mutating func draw(_ ink: WandSpellCanvas, mode: WandTrailElement, desktop: CGRect, fitted: Bool = false, expanded: Bool, evolving: Bool = false) -> Badge {
         let c = CGPoint(x:ink.fit.tx,y:ink.fit.ty)
         guard ink.time.isFinite, ink.time >= 0, c.x.isFinite, c.y.isFinite,
               ink.pointer.x.isFinite, ink.pointer.y.isFinite, ink.minor.isFinite,
@@ -143,6 +225,9 @@ struct WandOrbitEffects {
             budget = 4
         }
         let dt = max(t-last, max(0,out-tail)*0.9)
+        // Cast time stands still during the fade. Recover the real seconds from
+        // the length of that fade, so the solid coasts to rest and never rushes.
+        let glide = evolving ? max(t-last,max(0,out-tail)*(0.16+1.44*(1-exp(-t/6)))) : 0
         last = t
         tail = out
         if dt > 0.32 { flights.removeAll(keepingCapacity:true); budget = 1; prior = c }
@@ -157,6 +242,12 @@ struct WandOrbitEffects {
         let shape = fitted ? CGAffineTransform(a:ink.fit.a/radius,b:ink.fit.b/radius,
             c:ink.fit.c/radius,d:ink.fit.d/radius,tx:0,ty:0) : .identity
         let spin: CGFloat = ink.direction < 0 ? -1:1
+        if evolving && (mode == .electricity || mode == .fire) {
+            let b = Brush(ink:ink,mode:mode,center:c,shape:Self.roomy(shape),time:t,phase:0,
+                          size:max(24,size),power:force,intensity:intensity,spin:spin,weight:1,
+                          seed:ink.seed)
+            return evolve(b,desktop:desktop,dt:step,glide:glide,elapsed:long,ending:out)
+        }
         let clock = min(t,1e9)
         let page = Int(clock/8)
         let local = clock-8*CGFloat(page)
@@ -223,15 +314,18 @@ struct WandOrbitEffects {
 // Particle physics and trail launch by GPT Astra. A different force bends the
 // stream every chapter. Velocities persist across hand-offs and display edges.
 private extension WandOrbitEffects {
+    // The evolving spell passes a share, a limit and a bound. The defaults
+    // leave every earlier version exactly as it was.
     mutating func advance(_ b: Brush, desktop: CGRect, dt: CGFloat, elapsed: CGFloat,
-                          ending: CGFloat, chapter: Int) {
+                          ending: CGFloat, chapter: Int, share: CGFloat = 1,
+                          limit: Int = 156, bound: CGFloat = .infinity) {
         let c = b.center
         let span = desktop.isEmpty || desktop.isInfinite ? b.ink.display : desktop
         let dx = max(abs(span.minX-c.x),abs(span.maxX-c.x))
         let dy = max(abs(span.minY-c.y),abs(span.maxY-c.y))
-        let reach = min(16000,max(1200,hypot(dx,dy)))
+        let reach = min(bound,min(16000,max(1200,hypot(dx,dy))))
         let horizon = span.insetBy(dx:-80,dy:-80)
-        let cap = b.simple ? 86 : 156
+        let cap = min(limit,b.simple ? 86 : 156)
         let phase = 0.61*b.time
         let bearing = atan2(b.ink.pointer.y-c.y,b.ink.pointer.x-c.x)
         let azimuth = phase*b.spin + bearing*0.4
@@ -240,7 +334,7 @@ private extension WandOrbitEffects {
         // Integrate emission time instead of emitting per frame. Do not
         // backfill a stall or draw a line across an origin jump.
         if ending == 0 {
-            budget += dt * (b.simple ? 14+16*b.power:21+31*b.power)
+            budget += share * (dt * (b.simple ? 14+16*b.power:21+31*b.power))
             let n = min(6,Int(budget))
             budget -= CGFloat(n)
             let steady = hypot(prior.x-c.x,prior.y-c.y) < 190
@@ -1562,6 +1656,764 @@ private extension WandOrbitEffects {
                 let back = place(hole + span * tail, angle, min(1.1, pow(tail, 1.5)))
                 bead(front.p, spark * gate * alive * front.s, 5)
                 b.blade(back.p, front.p, min(4, 0.6 * spark * alive * front.s), 3)
+            }
+        }
+    }
+}
+
+// The evolving spell by Claude Opus. Ethan: "Just have it keep going and going",
+// "turn into things like geometrically, hyperdimensionally" and, for the mouse,
+// "Tesseract, yeah, let's do that."
+//
+// There are no scenes to swap. Each colour is one solid that grows out of the
+// moving core and never leaves. A new corner or edge starts exactly on top of an
+// old one, or with no length or width, so the lists below can change size without
+// a visible cut. Both solids are functions of one forward clock. They store
+// nothing per mark, and their cost has a ceiling however long he goes on.
+private extension WandOrbitEffects {
+    typealias Four = SIMD4<Double>
+
+    struct Site {
+        let p: CGPoint
+        let pen: CGFloat      // near lines are heavier than far ones
+    }
+
+    struct Link {
+        let a, b, id, axis: Int
+    }
+
+    static func ramp(_ f: Double, _ from: Double, _ over: Double) -> Double {
+        let t = min(1,max(0,(f-from)/over))
+        return t*t*(3-2*t)
+    }
+    static func wave(_ x: Double) -> CGFloat { CGFloat(sin(x)) }
+    // Gathers speed from rest, then runs at one second per second forever.
+    static func windUp(_ s: Double, _ r: Double) -> Double {
+        s > 0 ? s-r*(1-exp(-s/r)) : 0
+    }
+    static func side(_ v: Int, _ k: Int) -> Double { (v >> k) & 1 == 0 ? -1:1 }
+    static func blend4(_ a: Four, _ b: Four, _ t: Double) -> Four {
+        let d: Four = b-a
+        return a+d*t
+    }
+
+    /// A camera in four dimensions. Four columns say where each axis points.
+    /// The fourth is divided out first, then the third, like two lenses.
+    struct Lens4 {
+        var x, y, z, w: Four
+        let center: CGPoint
+        let shape: CGAffineTransform
+        let scale: Double
+
+        mutating func turn(_ i: Int, _ j: Int, _ angle: Double) {
+            let c = cos(angle), s = sin(angle)
+            func spin(_ v: inout Four) {
+                let a = v[i], b = v[j]
+                v[i] = c*a-s*b
+                v[j] = s*a+c*b
+            }
+            spin(&x); spin(&y); spin(&z); spin(&w)
+        }
+        func image(_ p: Four) -> Four {
+            var q: Four = x*p.x
+            q += y*p.y
+            q += z*p.z
+            q += w*p.w
+            return q
+        }
+        func see(_ p: Four) -> Site {
+            let q = image(p)
+            let far = 1.55/max(0.42,1.55-q.w)
+            let k = far*3.4/max(1.1,3.4-q.z*far)
+            let u = CGFloat(q.x*k*scale), v = CGFloat(q.y*k*scale)
+            return Site(p:CGPoint(x:center.x+shape.a*u+shape.c*v,y:center.y+shape.b*u+shape.d*v),
+                        pen:CGFloat(min(1.65,max(0.5,k))))
+        }
+        // The same object seen after each axis has moved to a, b, c and d.
+        func carrying(_ a: Four, _ b: Four, _ c: Four, _ d: Four) -> Lens4 {
+            Lens4(x:image(a),y:image(b),z:image(c),w:image(d),center:center,shape:shape,scale:scale)
+        }
+    }
+
+    // A nearly straight sweep would iron the solid flat. Keep his centre, tilt
+    // and length, but let the short side settle towards 42% of the long one.
+    static func roomy(_ m: CGAffineTransform) -> CGAffineTransform {
+        let q = min(1,max(0,m.a+m.d-1))
+        guard q < 0.999 else { return m }
+        let q4 = q*q*q*q
+        let r = sqrt(sqrt(q4+0.031*(1-q4)))
+        let k = (1-r)/(1-q), shift = r-q*k
+        return CGAffineTransform(a:m.a*k+shift,b:m.b*k,c:m.c*k,d:m.d*k+shift,tx:0,ty:0)
+    }
+
+    // How far the true midpoint stands off the chord, over the chord's length.
+    static func rise(_ p: CGPoint, _ q: CGPoint, _ top: CGPoint) -> CGFloat {
+        let dx = q.x-p.x, dy = q.y-p.y, sq = dx*dx+dy*dy
+        guard sq > 0.2 else { return 0 }
+        let mx = top.x-(p.x+q.x)*0.5, my = top.y-(p.y+q.y)*0.5
+        return min(0.7,max(-0.7,(my*dx-mx*dy)/sq))
+    }
+
+    mutating func evolve(_ b: Brush, desktop: CGRect, dt: CGFloat, glide: CGFloat,
+                         elapsed: CGFloat, ending: CGFloat) -> Badge {
+        let fine: CGFloat = b.simple ? 0:1
+        if detail < 0 {
+            // The first line leaves the core towards his hand. Keep the spin it
+            // began with too: a change of direction must not flip the solid.
+            detail = fine
+            hand = Double(b.spin)
+            let dx = b.ink.pointer.x-b.center.x, dy = b.ink.pointer.y-b.center.y
+            aim = hypot(dx,dy) > 4 ? Double(atan2(dy,dx)) : Double(b.random(190))*6.2831853
+        }
+        flow += Double(min(0.08,glide)*(1-0.55*ending))
+        detail += (fine-detail)*(1-exp(-dt/0.3))
+        let solid = Brush(ink:b.ink,mode:b.mode,center:b.center,shape:b.shape,time:b.time,phase:0,
+                          size:b.size,power:b.power,intensity:b.intensity,spin:b.spin,
+                          weight:1-Self.smooth(ending),seed:b.seed)
+        let blue = b.mode == .electricity
+        if solid.weight > 0.018 {
+            if blue {
+                Self.tesseract(solid,at:flow,aim:aim,hand:hand,long:Double(elapsed),detail:detail,ending:ending)
+            } else {
+                Self.pyre(solid,at:flow,aim:aim,hand:hand,long:Double(elapsed),detail:detail,ending:ending)
+            }
+        }
+        Self.pilot(b,at:flow,ending:ending)
+        // Fewer sparks than the older scenes, kept nearer the spell, so the
+        // geometry reads first and no layer has to cover every display.
+        advance(b,desktop:desktop,dt:dt,elapsed:elapsed,ending:ending,chapter:Int(flow/8.5),
+                share:0.5,limit:56,bound:420+1.6*b.size)
+        prior = b.center
+        return Badge(name:blue ? "Tesseract":"Hyperflame",author:"Claude Opus")
+    }
+
+    // MARK: Pieces both solids share
+
+    /// The spark or flame he is moving, and the thread from it to his hand.
+    /// It's largest at the very start, because the solid is drawn out of it.
+    static func pilot(_ b: Brush, at f: Double, ending: CGFloat) {
+        let c = b.center
+        let level = (0.72+0.4*b.power)*(1-ending*ending)
+        let early = CGFloat(1-ramp(f,0.6,2.6)), beat = wave(4.7*f)
+        let a = (1.05+0.95*early+0.12*beat)*level*min(1,0.42+b.size/170)
+        b.dot(c,7.6*a,0)
+        b.dot(c,3*a,2)
+        b.dot(c,1.8*a,3)
+        b.dot(c,1.1*a,5)
+        let blue = b.mode == .electricity
+        if blue {
+            let ray = (7+5*early)*a
+            b.blade(CGPoint(x:c.x-ray,y:c.y),CGPoint(x:c.x+ray,y:c.y),0.6*a,5)
+            b.blade(CGPoint(x:c.x,y:c.y-ray*0.6),CGPoint(x:c.x,y:c.y+ray*0.6),0.45*a,5)
+        } else {
+            candle(b,Site(p:c,pen:1),(11+9*early)*a,31,f)
+        }
+
+        let px = b.ink.pointer.x-c.x, py = b.ink.pointer.y-c.y
+        let length = hypot(px,py)
+        let hold = smooth((length-26)/26)*(1-smooth((length-1.25*b.size-140)/160))*level
+        if hold > 0.05 {
+            let k = (length-20)/length
+            let end = CGPoint(x:c.x+px*k,y:c.y+py*k)
+            if blue {
+                leader(b,c,end,500,f,0.95*hold)
+            } else {
+                for i in 0..<3 {
+                    let bend = 0.12*wave(2.1*f+2.094395*Double(i))
+                    b.beam(c,end,1.25*hold,0.35*hold,bend,body:2,core:i == 0 ? 3:-1)
+                }
+            }
+        }
+
+        // Motes fall inwards and feed the core.
+        for i in 0..<14 {
+            let rate = b.random(i+59)
+            let pace: Double = 0.3+0.22*Double(rate), start = Double(b.random(i+118))
+            let fall: Double = f*pace+start
+            let u = CGFloat(fall-floor(fall))
+            let r = (0.5+1.0*rate)*sin(.pi*u)*level
+            let d = (1-u)*(0.35+0.6*rate)*b.size
+            let angle = 2.399963*CGFloat(i)+b.spin*(2.6*u+0.5*rate)
+            b.dot(b.point(d*cos(angle),d*sin(angle)),r,i%4 == 0 ? 5:3)
+        }
+    }
+
+    /// A charge or an ember running along an edge. It's dark at both ends, so
+    /// it never appears or jumps. An edge that splits carries it into each copy.
+    static func runner(_ b: Brush, _ p: CGPoint, _ q: CGPoint, _ arch: CGFloat,
+                       _ id: Int, _ f: Double, _ width: CGFloat) {
+        let rate: Double = 0.34+0.42*Double(b.random(id+300)), start = Double(b.random(id+360))
+        let beat: Double = f*rate+start
+        let s = CGFloat(beat-floor(beat))
+        let glow = width*sin(.pi*s)
+        guard glow > 0.12 else { return }
+        let dx = q.x-p.x, dy = q.y-p.y
+        func on(_ u: CGFloat) -> CGPoint {
+            let h = 4*u*(1-u)*arch
+            return CGPoint(x:p.x+dx*u-dy*h,y:p.y+dy*u+dx*h)
+        }
+        b.beam(on(max(0,s-0.11)),on(min(1,s+0.05)),0.15*glow,glow,0,body:5)
+    }
+
+    /// Four jagged joints of lightning between two points.
+    static func leader(_ b: Brush, _ a: CGPoint, _ z: CGPoint, _ salt: Int, _ f: Double, _ width: CGFloat) {
+        guard width > 0.12 else { return }
+        let dx = z.x-a.x, dy = z.y-a.y
+        var p = a
+        for j in 1...4 {
+            let u = CGFloat(j)*0.25
+            var q = z
+            if j < 4 {
+                let shake = wave(8.3*f+2.1*Double(j+salt))
+                let jolt: CGFloat = b.random(salt+j)-0.5+0.3*shake
+                let h: CGFloat = 1.04*jolt*u*(1-u)
+                q = CGPoint(x:a.x+dx*u-dy*h,y:a.y+dy*u+dx*h)
+            }
+            b.beam(p,q,width*(1.25-0.8*u),width*(1.05-0.8*u),0,body:2,core:5)
+            p = q
+        }
+    }
+
+    /// A small flame standing on a corner. Fire always points up the screen.
+    static func candle(_ b: Brush, _ s: Site, _ height: CGFloat, _ id: Int, _ f: Double) {
+        guard height > 1 else { return }
+        let n = Double(id)
+        let slow = wave(5.1*f+1.3*n), quick = wave(12.7*f+n)
+        let leap = wave(8.3*f+2.1*n), twist = wave(6.7*f+0.9*n)
+        let sway: CGFloat = 0.34*slow+0.12*quick
+        let h: CGFloat = height*(0.86+0.24*leap)
+        let curl: CGFloat = 0.14*h*twist
+        let root = CGPoint(x:s.p.x,y:s.p.y+0.2*h)
+        b.blade(root,CGPoint(x:s.p.x+sway*h,y:s.p.y-h),0.27*h,2,curl)
+        b.blade(root,CGPoint(x:s.p.x+sway*h*0.6,y:s.p.y-0.6*h),0.13*h,3,curl*0.5)
+        b.dot(s.p,0.12*h,5)
+    }
+
+    // MARK: Blue, the tesseract
+
+    // Sixteen corners, one per four-bit number. An edge flips a single bit.
+    static let cubeLinks: [Link] = {
+        var links = [Link]()
+        for axis in 0..<4 {
+            for v in 0..<16 where v & (1 << axis) == 0 {
+                links.append(Link(a:v,b:v|(1 << axis),id:links.count,axis:axis))
+            }
+        }
+        return links
+    }()
+
+    // Corners of the unfolded cross, and the tesseract corner each one peels
+    // away from: 8 for the still cube, 24 on its six arms, 4 on the far cube.
+    static let netHome: [Int] = {
+        var home = Array(0..<8)
+        for v in 0..<8 { for _ in 0..<3 { home.append(v|8) } }
+        for v in [2,3,6,7] { home.append((v^2)|8) }
+        return home
+    }()
+
+    static let netLinks: [Link] = {
+        let home = WandOrbitEffects.netHome, cube = WandOrbitEffects.cubeLinks
+        var links = [Link]()
+        func join(_ i: Int, _ j: Int) {
+            let a = home[i] < home[j] ? i : j
+            let b = a == i ? j : i
+            let axis = (home[i]^home[j]).trailingZeroBitCount
+            // Folded up, this edge lies on that one. Share its charge.
+            let id = cube.first(where:{ $0.a == home[a] && $0.axis == axis })?.id ?? 0
+            links.append(Link(a:a,b:b,id:id,axis:axis))
+        }
+        for v in 0..<8 {
+            for k in 0..<3 {
+                if v & (1 << k) == 0 { join(v,v|(1 << k)) }
+                join(v,8+3*v+k)
+                for l in 0..<3 where l != k && v & (1 << l) == 0 {
+                    join(8+3*v+k,8+3*(v|(1 << l))+k)
+                }
+            }
+        }
+        for (n,v) in [2,3,6,7].enumerated() { join(8+3*v+1,32+n) }
+        join(32,33); join(34,35); join(32,34); join(33,35)
+        return links
+    }()
+
+    // The second tesseract begins inside the first, tied to it at each corner.
+    static let fifthLinks: [Link] = {
+        let cube = WandOrbitEffects.cubeLinks
+        var links = cube
+        for link in cube { links.append(Link(a:link.a+16,b:link.b+16,id:link.id,axis:link.axis)) }
+        for v in 0..<16 { links.append(Link(a:v,b:v+16,id:32+v,axis:4)) }
+        return links
+    }()
+
+    // Eight filaments from the corners of each cubic cell to a point over it.
+    static let crownLinks: [Link] = {
+        var links = [Link]()
+        for axis in 0..<4 {
+            for end in 0..<2 {
+                for v in 0..<16 where (v >> axis) & 1 == end {
+                    links.append(Link(a:v,b:16+2*axis+end,id:links.count,axis:axis))
+                }
+            }
+        }
+        return links
+    }()
+
+    static let cubePanes: [(Int,Int,Int,Int)] = {
+        var faces = [(Int,Int,Int,Int)]()
+        for k in 0..<4 {
+            for l in (k+1)..<4 {
+                let i = 1 << k, j = 1 << l
+                for v in 0..<16 where v & (i|j) == 0 { faces.append((v,v|i,v|i|j,v|j)) }
+            }
+        }
+        return faces
+    }()
+
+    /// A filament widens to a square, a cube, then a tesseract in two seconds.
+    /// After that it always turns in 4D, and every 8.5 s it opens one of five ways:
+    /// curved onto the torus its corners lie on, unfolded into its eight cubes,
+    /// crowned into a 24-cell, pulled along a fifth axis, or wrung like a cloth.
+    /// It rests as a plain tesseract between them. The first five come in order.
+    static func tesseract(_ b: Brush, at f: Double, aim: Double, hand: Double,
+                          long: Double, detail: CGFloat, ending: CGFloat) {
+        let grow = Four(ramp(f,0,0.55),ramp(f,0.35,0.6),ramp(f,0.8,0.65),ramp(f,1.25,0.85))
+        var asleep = 0                     // axes with no length yet
+        for k in 0..<4 where grow[k] == 0 { asleep |= 1 << k }
+
+        let since = max(0,f-3.5), page = floor(since/8.5), u = since-8.5*page
+        let chapter = Int(page)
+        // Zero, with zero speed, at both ends. Anything may change there.
+        let swell = ramp(u,0.2,2.3)*(1-ramp(u,5.2,2.1))
+        let hop = b.random(201) < 0.5 ? 2:3
+        let kind = chapter < 5 ? chapter : (chapter*hop+Int(b.random(202)*4))%5
+        let sway = Double(b.random(210+chapter))*2-1
+        let turn: Double = sway < 0 ? -1:1
+        let late = chapter < 5 ? 0 : 0.6*Double(b.random(230+chapter))
+        var bow = 0.0, shear = 0.0, eta = 0.78539816
+        var open = 0.0, crown = 0.0, fifth = 0.0
+        switch kind {
+        case 0:
+            bow = swell
+            eta += turn*0.34*swell*sin(0.85*u)
+        case 1:
+            open = swell
+        case 2:
+            crown = swell
+            bow = late*swell
+        case 3:
+            fifth = swell
+            bow = late*swell
+        default:
+            bow = 0.72*swell
+            shear = turn*(1.1+0.5*abs(sway))*swell*sin(0.75*u)
+            eta += 0.2*swell*sin(1.3*u+1)
+        }
+
+        // A tesseract is also two squares multiplied together, one in x and y,
+        // one in z and w. Their two radii are all that eta has to trade.
+        let ra = 0.70710678*cos(eta), rb = 0.70710678*sin(eta)
+        var corners = [Four]()
+        corners.reserveCapacity(36)
+        if open > 0 {
+            // Each arm turns about the face it shares with the still cube.
+            // The last cube turns twice, about the far side of one arm.
+            let phi = open*1.57079633, s = sin(phi), c = cos(phi), s2 = sin(2*phi)
+            let arm = 1+2*s, deep = 2*c-1
+            for v in 0..<8 { corners.append(Four(side(v,0),side(v,1),side(v,2),-1)) }
+            for v in 0..<8 {
+                for k in 0..<3 {
+                    var p = corners[v]
+                    p[k] *= arm
+                    p.w = deep
+                    corners.append(p)
+                }
+            }
+            let lift = arm-2*cos(2*phi), last = deep+2*s2
+            for v in [2,3,6,7] { corners.append(Four(side(v,0),lift,side(v,2),last)) }
+            // Keep the whole cross centred and inside the gesture as it opens.
+            let middle = Four(0,s,0,c-1+0.125*s2)
+            var most = 0.0
+            for i in corners.indices {
+                corners[i] -= middle
+                let q: Four = corners[i]*corners[i]
+                most = max(most,q.x+q.y+q.z+q.w)
+            }
+            let fit = (1+0.16*open)/sqrt(most)
+            for i in corners.indices { corners[i] *= fit }
+        } else {
+            let sx = sin(0.4*u), cx = cos(0.4*u)
+            for v in 0..<16 {
+                let x = side(v,0), y = side(v,1)
+                var z = side(v,2)*rb, w = side(v,3)*rb
+                if shear != 0 {
+                    let a = shear*0.70710678*(x*sx+y*cx)
+                    let ca = cos(a), sa = sin(a), old = z
+                    z = old*ca-w*sa
+                    w = old*sa+w*ca
+                }
+                corners.append(Four(x*ra,y*ra,z,w)*grow)
+            }
+            if fifth > 0 {
+                let fold = 1.05*fifth*sin(0.62*u), cf = cos(fold), sf = sin(fold)
+                let shrink = 1-0.2*fifth
+                for v in 0..<16 { corners.append(corners[v]) }
+                for i in 0..<32 {
+                    let p = corners[i], h = i < 16 ? -0.5*fifth : 0.5*fifth
+                    let k = shrink*2.3/(2.3-p.w*sf-h*cf)
+                    corners[i] = Four(p.x,p.y,p.z,p.w*cf-h*sf)*k
+                }
+            }
+        }
+
+        let settle: Double = 1-0.1*ramp(Double(ending),0,1)
+        let scale: Double = Double(b.size)*settle*(0.77+0.13*long)
+        func lens(_ at: Double) -> Lens4 {
+            let w = windUp(at-1.5,1.1)
+            let inside: Double = 0.82*w+0.45*sin(0.29*w)
+            let yaw: Double = 0.52+0.3*sin(0.19*at)
+            let pitch: Double = 0.44+0.2*sin(0.27*at)
+            var l = Lens4(x:Four(1,0,0,0),y:Four(0,1,0,0),z:Four(0,0,1,0),w:Four(0,0,0,1),
+                          center:b.center,shape:b.shape,scale:scale)
+            l.turn(2,3,hand*inside)        // the inner cube passes out through the outer
+            l.turn(0,1,hand*0.31*w)
+            l.turn(0,3,0.42*sin(0.23*w))
+            l.turn(0,2,yaw+hand*0.06*at)
+            l.turn(1,2,pitch)
+            l.turn(0,1,aim+0.24+hand*0.05*at)
+            return l
+        }
+        let view = lens(f)
+        var sites = [Site]()
+        sites.reserveCapacity(36)
+        for p in corners { sites.append(view.see(p)) }
+        // Where each of the sixteen original corners is now.
+        func slot(_ v: Int) -> Int { open > 0 && v > 7 ? 3*v-16 : v }
+
+        let nib = min(1,0.42+b.size/170)
+        let stroke = (0.72+0.42*b.power+0.18*CGFloat(long))*nib
+        let hum = f < 2.8 ? 0.11*CGFloat(1-ramp(f,0.5,2.2)) : 0
+        let live = CGFloat(ramp(f,1.9,0.9))     // charges run once it's whole
+        var arches = [CGFloat](repeating:0,count:32)
+        let links: [Link] = open > 0 ? netLinks : (fifth > 0 ? fifthLinks : cubeLinks)
+        for (i,link) in links.enumerated() {
+            if asleep != 0 && (link.a|(1 << link.axis)) & asleep != 0 { continue }
+            let p = sites[link.a], q = sites[link.b]
+            var arch: CGFloat = 0
+            if bow > 0.001 && link.axis < 4 {
+                // From the chord of a quarter circle out to its arc.
+                let stretch = 1+0.41421356*bow
+                var m: Four = corners[link.a]+corners[link.b]
+                m *= 0.5
+                if link.axis < 2 { m.x *= stretch; m.y *= stretch }
+                else { m.z *= stretch; m.w *= stretch }
+                arch = rise(p.p,q.p,view.see(m).p)
+            } else if hum > 0.001 {
+                // Still a live filament, pulling itself straight. Parallel
+                // edges hum together, so a new one leaves the old without a jump.
+                arch = hum*wave(13*f+2.4*Double(link.axis))
+            }
+            if i < 32 { arches[link.id] = arch }
+            b.beam(p.p,q.p,stroke*p.pen,stroke*q.pen,arch,halo:2.7,body:2,core:3)
+            let charge: CGFloat = live*(link.id%2 == 0 ? 1:detail)
+            runner(b,p.p,q.p,arch,link.id,f,0.42*stroke*(p.pen+q.pen)*charge)
+        }
+        for (i,s) in sites.enumerated() {
+            if asleep != 0 && i & asleep != 0 { continue }
+            let id = open > 0 ? netHome[i] : i & 15
+            let pulse = wave(4.1*f+1.9*Double(id))
+            let r: CGFloat = stroke*s.pen*(1.45+0.3*pulse)
+            b.dot(s.p,r,2)
+            b.dot(s.p,0.55*r,5)
+        }
+
+        if crown > 0 {
+            // A point lifts from the middle of every cubic cell. At full
+            // height all ninety-six edges are equal: that's the 24-cell.
+            let reach = ramp(crown,0,0.5), height = 1+ramp(crown,0.3,0.7)
+            let thin = 0.62*stroke
+            for link in crownLinks {
+                var tip = Four(repeating:0)
+                let out: Double = link.b & 1 == 0 ? -1:1
+                tip[link.axis] = out*height*(link.axis < 2 ? ra:rb)
+                let p = sites[link.a], q = view.see(blend4(corners[link.a],tip,reach))
+                b.beam(p.p,q.p,thin*p.pen,0.6*thin*q.pen,0,body:2,core:1,heart:0.5)
+            }
+            let star = CGFloat(ramp(crown,0.4,0.35))*stroke
+            for n in 0..<8 {
+                var tip = Four(repeating:0)
+                let out: Double = n & 1 == 0 ? -1:1
+                tip[n/2] = out*height*(n < 4 ? ra:rb)
+                let s = view.see(tip)
+                b.dot(s.p,1.9*star*s.pen,2)
+                b.dot(s.p,1.05*star*s.pen,5)
+            }
+        }
+
+        // Glass faces light in turn, so the cells read as volumes.
+        let film: Double = ramp(f,2.1,1.3)*(1-ramp(open,0,0.35))*(1-0.5*fifth)
+        if film > 0.02 {
+            for (i,q) in cubePanes.enumerated() {
+                let facing: Double = cos(0.62*f+2.399963*Double(i))
+                let lit = CGFloat(ramp(facing,0.62,0.38)*film)*detail
+                guard lit > 0.04 else { continue }
+                b.pane(sites[slot(q.0)].p,sites[slot(q.1)].p,sites[slot(q.2)].p,sites[slot(q.3)].p,0.93*lit)
+            }
+        }
+
+        // Its own recent past, peeling away from it as the cast gets longer.
+        let past: Double = (1-ramp(open,0,0.3))*(1-0.6*fifth)
+        let trail: CGFloat = 0.4*nib*detail*CGFloat(past)
+        if trail > 0.1 {
+            for n in 0..<2 {
+                let lag: Double = n == 0 ? 0.15*ramp(f,7,7) : 0.31*ramp(f,24,14)
+                guard lag > 0.004 else { continue }
+                let old = lens(f-lag)
+                var ghost = [Site]()
+                ghost.reserveCapacity(16)
+                for v in 0..<16 { ghost.append(old.see(corners[slot(v)])) }
+                for link in cubeLinks {
+                    let p = ghost[link.a], q = ghost[link.b]
+                    b.beam(p.p,q.p,trail*p.pen,trail*q.pen,arches[link.id],body:1)
+                }
+            }
+        }
+
+        // Lightning from the core finds a different corner each time it dies.
+        // It's strongest while there is still a tesseract to build.
+        let building = CGFloat(1-ramp(f,1.4,1.8))
+        let strike: CGFloat = (0.5+0.75*building)*(0.6+0.6*b.power)*nib
+        for n in 0..<4 {
+            let pace: Double = 0.52+0.11*Double(n), start = Double(b.random(400+n))
+            let beat: Double = f*pace+start, cycle = floor(beat)
+            let env = sin(.pi*CGFloat(beat-cycle))
+            let salt = 410+n+7*Int(cycle)
+            let pick = Int(b.random(salt)*16) & 15 & ~asleep
+            leader(b,b.center,sites[slot(pick)].p,salt,f,strike*env*env)
+        }
+    }
+
+    // MARK: Fire, one flame through four dimensions
+
+    // Hurwitz's 24 units: eight on the axes, sixteen between them. Together
+    // they are the 24-cell. The first eight alone are the 16-cell.
+    static let flameCorners: [Four] = {
+        var all = [Four]()
+        for n in 0..<8 {
+            var p = Four(repeating:0)
+            p[n%4] = n < 4 ? 1:-1
+            all.append(p)
+        }
+        for v in 0..<16 {
+            let p = Four(WandOrbitEffects.side(v,0),WandOrbitEffects.side(v,1),
+                         WandOrbitEffects.side(v,2),WandOrbitEffects.side(v,3))
+            all.append(p*0.5)
+        }
+        return all
+    }()
+
+    // The 16-cell. `axis` marks the ten edges that are enough while the last
+    // four corners are still a single point, which makes it a 5-cell.
+    static let jewelLinks: [Link] = {
+        var links = [Link]()
+        for i in 0..<8 {
+            for j in (i+1)..<8 where j != i+4 {
+                let alone = j < 4 || (i < 4 && j == 4+(i+1)%4)
+                links.append(Link(a:i,b:j,id:5*min(i,4)+min(j,4),axis:alone ? 1:0))
+            }
+        }
+        return links
+    }()
+
+    // The 24-cell. `axis` marks the 24 edges that lie on four linked rings:
+    // multiplying by (1+i+j+k)/2 steps a sixth of the way around its ring.
+    static let flameLinks: [Link] = {
+        let all = WandOrbitEffects.flameCorners
+        func step(_ p: Four) -> Four {
+            let x: Double = p.x-p.y-p.z-p.w
+            let y: Double = p.x+p.y-p.z+p.w
+            let z: Double = p.x+p.y+p.z-p.w
+            let w: Double = p.x-p.y+p.z+p.w
+            return Four(x,y,z,w)*0.5
+        }
+        func gap(_ a: Four, _ b: Four) -> Double {
+            let d: Four = a-b
+            let e: Four = d*d
+            return e.x+e.y+e.z+e.w
+        }
+        var links = [Link]()
+        for i in 0..<24 {
+            for j in (i+1)..<24 where abs(gap(all[i],all[j])-1) < 0.01 {
+                let ring = gap(step(all[i]),all[j]) < 0.01 || gap(step(all[j]),all[i]) < 0.01
+                links.append(Link(a:i,b:j,id:40+links.count,axis:ring ? 1:0))
+            }
+        }
+        return links
+    }()
+
+    /// One strand leaves the flame, and each new corner is pulled out of the
+    /// last: line, triangle, tetrahedron, then the 5-cell. Its fifth corner
+    /// splits in four (16-cell). A tongue rises from every cell (24-cell). Its
+    /// edges gather into four linked rings, and the rings part into woven ones.
+    /// Then back down the same path, and up again with a different weave.
+    static func pyre(_ b: Brush, at f: Double, aim: Double, hand: Double,
+                     long: Double, detail: CGFloat, ending: CGFloat) {
+        let g1 = ramp(f,0.05,0.6), g2 = ramp(f,0.5,0.7), g3 = ramp(f,1.05,0.75), g4 = ramp(f,1.7,0.9)
+        let born = g4 > 0 ? 4 : g3 > 0 ? 3 : g2 > 0 ? 2 : g1 > 0 ? 1 : 0
+        let since = max(0,f-3.4), page = floor(since/6.4), u = since-6.4*page
+        let n = Int(page)
+        func level(_ n: Int) -> Double { Double(n%6 < 4 ? n%6 : 6-n%6) }
+        let stage = level(n)+(level(n+1)-level(n))*ramp(u,0,2.7)
+        let split = min(1,stage), lift = min(1,max(0,stage-1)), ring = min(1,max(0,stage-2))
+
+        let e = flameCorners
+        let p0 = e[0]
+        let p1 = blend4(p0,e[1],g1)
+        let p2 = blend4(p1,e[2],g2)
+        let p3 = blend4(p2,e[3],g3)
+        let apex = blend4(p3,Four(repeating:-0.30901699),g4)
+        // Balance the unfinished solid on the core he is moving.
+        var mean = p0
+        mean += p1*g1
+        mean += p2*g2
+        mean += p3*g3
+        mean += apex*g4
+        let drift: Four = mean*((split-1)/(1+g1+g2+g3+g4))
+        var corners = [Four]()
+        corners.reserveCapacity(24)
+        corners.append(p0+drift)
+        corners.append(p1+drift)
+        corners.append(p2+drift)
+        corners.append(p3+drift)
+        for k in 4..<8 { corners.append(blend4(apex,e[k],split)+drift) }
+        if lift > 0 { for k in 8..<24 { corners.append(e[k]*(0.5+0.5*lift)) } }
+
+        let settle: Double = 1-0.1*ramp(Double(ending),0,1)
+        let scale: Double = Double(b.size)*settle*(0.8+0.13*long)
+        func lens(_ at: Double) -> Lens4 {
+            let w = windUp(at-2.2,1.2)
+            let through: Double = 0.58*w+0.3*sin(0.33*w)
+            let pitch: Double = 0.2*sin(0.31*at)-0.42
+            // Seen along this diagonal, the first four corners make a regular
+            // tetrahedron and the fifth hangs in the middle of it.
+            var l = Lens4(x:Four(0.5,0.5,0.5,0.5),y:Four(0.5,-0.5,-0.5,0.5),
+                          z:Four(-0.5,0.5,-0.5,0.5),w:Four(-0.5,-0.5,0.5,0.5),
+                          center:b.center,shape:b.shape,scale:scale)
+            l.turn(0,3,hand*through)
+            l.turn(1,2,hand*0.25*w)
+            l.turn(2,3,0.5*sin(0.21*w))
+            l.turn(0,2,0.4+hand*0.34*at)
+            l.turn(1,2,pitch)
+            l.turn(0,1,aim+1.27+hand*0.07*at)
+            return l
+        }
+        let view = lens(f)
+        var sites = [Site]()
+        sites.reserveCapacity(24)
+        for p in corners { sites.append(view.see(p)) }
+
+        let nib = min(1,0.42+b.size/170)
+        let young = CGFloat(1-ramp(f,0.8,2))
+        let stroke = (0.86+0.52*b.power+0.18*CGFloat(long))*(1+0.5*young)*nib
+        func flicker(_ id: Int) -> CGFloat {
+            let k = Double(id)
+            let slow = wave(6.1*f+1.9*k), quick = wave(11.7*f+0.7*k)
+            return (1+1.3*young)*(0.045*slow+0.025*quick)
+        }
+        // Thick at the root, thin at the tip, never quite still.
+        func flame(_ p: Site, _ q: Site, _ id: Int, _ width: CGFloat, _ arch: CGFloat, _ halo: CGFloat) {
+            let bend = arch+flicker(id)
+            b.beam(p.p,q.p,1.2*width*p.pen,0.5*width*q.pen,bend,halo:halo,body:2,core:3)
+            if halo > 0 { runner(b,p.p,q.p,bend,id,f,0.4*width*(p.pen+q.pen)) }
+        }
+
+        // A new corner's edges and flame strengthen as it's pulled away.
+        func fresh(_ i: Int) -> CGFloat {
+            let g: Double = i == 0 ? 1 : i == 1 ? g1 : i == 2 ? g2 : i == 3 ? g3 : g4
+            return CGFloat(min(1,3*g))
+        }
+        let jewel = CGFloat(1-ramp(lift,0.35,0.6))
+        if jewel > 0.02 {
+            for link in jewelLinks where min(link.b,4) <= born && (split > 0 || link.axis == 1) {
+                flame(sites[link.a],sites[link.b],link.id,stroke*jewel*fresh(link.b),0,2.6)
+            }
+        }
+
+        // From the chord of a sixth of a circle out to its arc.
+        let round = 1+0.15470054*ring
+        func arc(_ link: Link, _ eye: Lens4, _ p: Site, _ q: Site) -> CGFloat {
+            guard ring > 0.001 else { return 0 }
+            let m: Four = corners[link.a]+corners[link.b]
+            return rise(p.p,q.p,eye.see(m*(0.5*round)).p)
+        }
+        if lift > 0 {
+            let reach = ramp(lift,0,0.5), enter = CGFloat(ramp(lift,0,0.2))
+            let spread = 0.5*ramp(lift,0.5,0.5)
+            let others = CGFloat(1-ramp(ring,0,0.7))
+            for link in flameLinks {
+                let kept = link.axis == 1
+                let width = 0.8*stroke*enter*(kept ? 1:others)
+                guard width > 0.1 else { continue }
+                let halo: CGFloat = kept ? 2.6:0
+                if link.a < 8 {
+                    // A tongue climbs from a corner to the point over its cell.
+                    let p = sites[link.a]
+                    let q = reach < 1 ? view.see(blend4(corners[link.a],corners[link.b],reach)) : sites[link.b]
+                    flame(p,q,link.id,width,arc(link,view,p,q),halo)
+                } else if spread > 0 {
+                    // Neighbouring tips reach for each other from the middle.
+                    var p = sites[link.a], q = sites[link.b]
+                    if spread < 0.5 {
+                        p = view.see(blend4(corners[link.a],corners[link.b],0.5-spread))
+                        q = view.see(blend4(corners[link.a],corners[link.b],0.5+spread))
+                    }
+                    flame(p,q,link.id,width,arc(link,view,p,q),halo)
+                }
+            }
+        }
+
+        // Turning every corner from the other side moves each ring onto a
+        // neighbour that never touches it. Two or three strands weave a torus.
+        let strands = ring > 0 ? (n < 6 ? 1:2) : 0
+        for k in 0..<strands {
+            let apart: Double = k == 0 ? 0.4:-0.4, breath = sin(0.37*f)
+            let part: Double = apart*ring*(1+0.3*breath)
+            let way: Double = 0.23*f+6.2831853*Double(b.random(260+n/6))
+            let c = cos(part), s = sin(part), x = s*cos(way), y = s*sin(way)
+            let eye = view.carrying(Four(c,x,y,0),Four(-x,c,0,y),Four(-y,0,c,-x),Four(0,-y,x,c))
+            for link in flameLinks where link.axis == 1 {
+                let p = eye.see(corners[link.a]), q = eye.see(corners[link.b])
+                let bend = arc(link,eye,p,q)+flicker(link.id)
+                b.beam(p.p,q.p,0.72*stroke*p.pen,0.3*stroke*q.pen,bend,body:2,core:3)
+            }
+        }
+
+        // Every corner keeps a flame of its own.
+        let height = (7+8*b.power)*nib
+        for (i,s) in sites.enumerated() {
+            if min(i,4) > born && i < 8 { continue }
+            if split == 0 && i > 4 { break }
+            // A tip lights as its tongues arrive, not before.
+            let show: CGFloat = i < 8 ? fresh(i) : CGFloat(ramp(lift,0.4,0.45))
+            candle(b,s,height*s.pen*show*(0.72+0.28*detail),min(i,4)+(i < 8 ? 0:i),f)
+        }
+
+        // A pale after-image of the edges that are on show.
+        let lag = 0.14*ramp(f,8,7)
+        let trail = 0.42*nib*detail
+        if lag > 0.004 && trail > 0.1 {
+            let old = lens(f-lag)
+            if jewel*trail > 0.1 {
+                for link in jewelLinks where split > 0 || link.axis == 1 {
+                    let p = old.see(corners[link.a]), q = old.see(corners[link.b])
+                    b.beam(p.p,q.p,trail*jewel*p.pen,trail*jewel*q.pen,flicker(link.id),body:1)
+                }
+            }
+            let woven = trail*CGFloat(ramp(lift,0.7,0.3))
+            if woven > 0.1 {
+                for link in flameLinks where link.axis == 1 {
+                    let p = old.see(corners[link.a]), q = old.see(corners[link.b])
+                    b.beam(p.p,q.p,woven*p.pen,woven*q.pen,arc(link,old,p,q)+flicker(link.id),body:1)
+                }
             }
         }
     }

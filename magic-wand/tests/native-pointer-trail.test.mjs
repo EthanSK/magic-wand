@@ -15,7 +15,7 @@ test('fast sweeps, clicks, drag and scroll light up offscreen and leave precisio
  assert.match(controller,/WandProbeWindow.inspect\(at:point,on:holdTargetQueue/);
  const settings=readFileSync(new URL('../receiver/Sources/WandSettings.swift',import.meta.url),'utf8');
  assert.match(controller,/mix\.configureRoamingTrail\(version: preview\)/);
- assert.match(file,/orbitEffects\.draw\([^\n]*expanded:mix\.expandedOrbit\)/);
+ assert.match(file,/orbitEffects\.draw\([^\n]*expanded:mix\.expandedOrbit,evolving:mix\.evolvingSpells\)/);
  const spellArt=['WandOrbitEffects','WandCosmos','WandIvy','WandTrailLab','WandTrailTester'].map(name=>readFileSync(new URL('../receiver/Sources/'+name+'.swift',import.meta.url),'utf8')).join('\n');
  const worlds=readFileSync(new URL('../receiver/Sources/WandElementalSpells.swift',import.meta.url),'utf8');
  const capture=readFileSync(new URL('../receiver/Sources/WandCircling.swift',import.meta.url),'utf8');
@@ -2268,6 +2268,288 @@ for hz in [30,60,120] {
     for red in [false,true] {
         for size:CGFloat in [0.5,1,3] { WandPaintedLight.checkGrip(hz,recording:red,size:size) }
     }
+}
+
+
+// A cast can outlast many laps of the old eight scenes. The Wand emitted
+// two short lifts around one reported stop. Replay the intervals with a
+// synthetic hand. Neither device hardware nor a live pointer is needed.
+extension WandPaintedLight {
+    static func sustainedSky(_ hz:Int, recording:Bool, version:Int) {
+        let brush = currentTrail(recording ? .fire : .electricity)
+        brush.mix.touchFlame = true
+        brush.mix.customLooks = true
+        brush.mix.configureRoamingTrail(version:0)
+        brush.mix.configureSpells(version:version,enabled:true)
+        guard version == 0 || version == 4 else {preconditionFailure()}
+        precondition(brush.mix.openSky && brush.mix.wildlife && brush.mix.evolvingSpells == (version==0))
+        let dt=CGFloat(1)/CGFloat(hz)
+        var phase:CGFloat=0
+        func stir(_ count:Int, first:Bool=false) {
+            for i in 0..<count {
+                let t = phase
+                let p = CGPoint(x:132*cos(6*t)+32*sin(15*t),y:370+100*sin(9.7*t)+22*cos(17*t))
+                brush.eightStep(p,dt,start:first && i==0)
+                phase+=dt
+            }
+        }
+        func gap(_ duration:Double) {
+            let start = replayTime
+            let pen = brush.stroke.last!.p
+            let age = brush.journey?.elapsed
+            brush.status(recording:recording,touching:false,at:pen,desktop:recording)
+            if recording {brush.move(pen,strength:0,broke:true,dragging:false)}
+            while replayTime-start<duration-1e-8 {
+                let tick=min(Double(dt),duration-(replayTime-start))
+                replayTime+=tick; brush.advance(CGFloat(tick))
+                precondition(!brush.scatterActive && brush.castTravel==0)
+                if let age, let sky = brush.journey { precondition(sky.elapsed==age && !sky.running) }
+            }
+            brush.status(recording:recording,touching:true,at:pen)
+        }
+        stir(hz*4,first:true)
+        guard let launch=brush.journey, let opening=brush.frame().sky else {fatalError("Expected a lit sky")}
+        precondition(opening.effect != nil)
+        gap(0.224)
+        stir(Int((0.179*Double(hz)).rounded()),first:true)
+        gap(0.372)
+        stir(hz*3,first:true)
+        guard let resumed=brush.journey else {fatalError("No sky after regrip")}
+        precondition((resumed.seed == launch.seed) == (version==0))
+        if version==0 {
+            precondition(resumed.elapsed > launch.elapsed+2 && resumed.running)
+            // A few frames clipped on the same screen edge, then a fresh turn.
+            for _ in 0..<hz/5 { replayTime+=Double(dt); brush.advance(dt) }
+            stir(hz*2,first:true)
+            precondition(brush.journey?.seed == launch.seed)
+            // Fresh motion crossing a seam, within the delivery limit.
+            let here=brush.stroke.last!.p
+            brush.eightStep(CGPoint(x:here.x-430,y:here.y),dt)
+            brush.eightStep(here,dt)
+            precondition(brush.journey?.seed == launch.seed)
+            stir(hz*2)
+            let before=brush.journey!.elapsed
+            gap(0.115)
+            // Contact without motion never advances the story.
+            for _ in 0..<hz*3 {replayTime+=Double(dt); brush.advance(dt)}
+            precondition(brush.journey==nil && brush.stroke.grip==nil && !brush.stroke.lit)
+            stir(hz*4,first:true)
+            precondition(brush.journey!.elapsed < before && brush.journey!.seed != launch.seed)
+            gap(0.52)
+            precondition(brush.stroke.grip==nil && !brush.stroke.lit)
+        }
+    }
+}
+for hz in [30,60,120] {
+    for recording in [false,true] {
+        for version in [0,4] { WandPaintedLight.sustainedSky(hz,recording:recording,version:version) }
+    }
+}
+for enabled in [true,false] {
+    for trail in [0]+Array(1...22) {
+        for film in [0,1,2,3,4] {
+            var trial = WandTrailMix()
+            trial.freshTrail = trail == 0 || trail>=13
+            trial.touchFlame = trail == 0 || trail>=15
+            trial.customLooks = trail == 0
+            trial.configureRoamingTrail(version:trail)
+            trial.configureSpells(version:film,enabled:enabled)
+            precondition(trial.evolvingSpells == (enabled && film==0 && trail==0))
+            precondition(trial.living == (trial.freshTrail && film != 1))
+            precondition(trial.changingWorlds == (trial.touchFlame && [0,3,4].contains(film)))
+            precondition(trial.wildlife == (trial.touchFlame && [0,4].contains(film)))
+            precondition(trial.usesParticles(hud:false) == (trial.roaming && [0,4].contains(film)))
+            if trial.modeCasting { precondition(!trial.usesParticles(hud:true)) }
+        }
+    }
+}
+
+
+// A second route used to count four fast passes over a line as a spell.
+// Exercise both routes through the live brush, including the travelling pen.
+extension WandPaintedLight {
+    static func realCast(_ mode: WandTrailElement) -> WandPaintedLight {
+        let b=currentTrail(mode)
+        b.mix.touchFlame=true; b.mix.customLooks=true
+        b.mix.configureRoamingTrail(version:0)
+        b.mix.configureSpells(version:0,enabled:true)
+        return b
+    }
+    static func guideLine(_ hz:Int, mode:WandTrailElement, period:CGFloat, tilt:CGFloat) {
+        let b=realCast(mode), dt=1/CGFloat(hz)
+        var visible=false
+        for i in 0...Int(4*period/dt) {
+            let t=CGFloat(i)*dt, a=2*CGFloat.pi*t/period
+            let x:CGFloat=165*cos(a), end=cos(a)*cos(a)
+            let y=period>2 ? 20*end*end*end*sin(4*a)+15*t/period : 4*sin(2.7*a)
+            b.eightStep(CGPoint(x:x*cos(tilt)-y*sin(tilt),y:400+x*sin(tilt)+y*cos(tilt)),dt,start:i==0)
+            precondition(!b.stroke.infinity && !b.stroke.lit && !b.streaking && b.journey == nil)
+            precondition(b.scatter.eightTime == 0 && b.scatter.duration == 0)
+            visible = visible || b.beads.count > 6
+        }
+        precondition(visible)
+        for i in 0...hz*4 {
+            let t=CGFloat(i)*dt
+            b.eightStep(CGPoint(x:132*cos(6*t)+32*sin(15*t),y:400+100*sin(9.7*t)+22*cos(17*t)),dt)
+        }
+        precondition(b.stroke.lit && b.journey != nil)
+        let old=b.journey!.seed
+        for i in 0...hz*3 {
+            let t=CGFloat(i)*dt
+            b.eightStep(CGPoint(x:165*cos(t*11),y:400+4*sin(t*7)),dt)
+            precondition(b.journey?.seed==old && !b.streaking)
+        }
+    }
+    static func looseEights(_ hz:Int, tilt:CGFloat, period:CGFloat, shape:Int) {
+        let b=realCast(.electricity), dt=1/CGFloat(hz)
+        var id:Int?, last:CGFloat=0
+        for i in 0...Int(5*period/dt) {
+            let phase=CGFloat(i)*dt/period, a=2*CGFloat.pi*phase*(hz==60 ? -1:1)
+            var x=120*cos(a), y=58*sin(2*a)
+            switch shape {
+            case 1: x *= 0.21; y *= 0.21
+            case 2: y *= 0.22
+            case 3: x=max(x,-70); y=min(y,44)
+            case 4: x+=88*phase; y+=55*phase+14*cos(0.81*a)
+            case 5: if phase>1.8 && phase<2.55 { y *= 0.05 }
+            case 6: x+=17*sin(4.51*a); y+=11*cos(8.42*a)
+            default: break
+            }
+            b.eightStep(CGPoint(x:x*cos(tilt)-y*sin(tilt),y:400+x*sin(tilt)+y*cos(tilt)),dt,start:i==0)
+            if let seed=id {
+                precondition(b.journey?.seed==seed && b.stroke.infinity && b.scatter.eightTime>=last)
+            } else if b.scatter.eightTime>0 {id=b.journey?.seed}
+            last=b.scatter.eightTime
+        }
+        precondition(id != nil && b.stroke.infinity && last > 0.5 && b.stroke.marks.count<=144)
+    }
+    static func circleTransfers() {
+        for mode:WandTrailElement in [.fire,.electricity] {
+            for shift:CGFloat in [0,130] {
+                let b=realCast(mode), dt=1/CGFloat(60)
+                for i in 0...300 {
+                    let n=i/60, a=2*CGFloat.pi*CGFloat(i)*dt*(n.isMultiple(of:2) ? 1:-1)
+                    let p=CGPoint(x:105*cos(a)+shift*CGFloat(n),y:390+82*sin(a))
+                    b.eightStep(p,dt,start:i==0)
+                    precondition(!b.stroke.infinity && !b.woven && b.journey==nil)
+                }
+            }
+        }
+    }
+    static func cornerAndGrowth() {
+        let b=realCast(.electricity), dt=1/CGFloat(60)
+        var previous = CGPoint.zero, last=CGFloat(-1), seed:Int?
+        for i in 0...1200 {
+            let t=CGFloat(i)*dt
+            var x=132*cos(6*t)+32*sin(15*t), y=100*sin(9.7*t)+22*cos(17*t)
+            if t>=6 && t<12 {x=min(0,x+76);y=max(0,y-30)}
+            if t>=13 {x=135*cos(7*t);y=58*sin(14*t)}
+            let p=CGPoint(x:x,y:y+370)
+            replayTime+=Double(dt);b.advance(dt)
+            if p != previous {
+                b.move(p,strength:0.8,broke:t-last>0.15,dragging:false)
+                previous=p;last=t
+            }
+            if i==300 {seed=b.journey!.seed}
+            if i>300 {precondition(b.journey?.seed==seed && b.frame().sky != nil)}
+        }
+        precondition(b.stroke.infinity && b.journey!.elapsed>10)
+        func span(_ age:CGFloat) -> CGFloat {
+            let out=Frame()
+            b.drawOutburst(out,energy:1,duration:age,infinity:true)
+            let box=(0...3).reduce(CGRect.null){$0.union(out.tube($1).body.boundingBoxOfPath)}
+            return max(box.width,box.height)
+        }
+        let early=span(3), late=span(90)
+        precondition(early>0 && late>early && late<3000)
+    }
+}
+for hz in [30,60,120] {
+    for mode:WandTrailElement in [.electricity,.fire] {
+        WandPaintedLight.guideLine(hz,mode:mode,period:0.52,tilt:0)
+        WandPaintedLight.guideLine(hz,mode:mode,period:2.7,tilt:0.46)
+    }
+    for shape in 0...6 {
+        WandPaintedLight.looseEights(hz,tilt:hz==120 ? 1.57:0.82,period:hz==30 ? 2.5:1,shape:shape)
+    }
+}
+WandPaintedLight.looseEights(60,tilt:0,period:5,shape:0)
+WandPaintedLight.circleTransfers()
+WandPaintedLight.cornerAndGrowth()
+
+// Only Agent Flow needs an eight. Simulate pad, handover and Mac input
+// through the actual paint and frame clocks without posting mouse events.
+extension WandPaintedLight {
+    static func recordingEntry(_ hz:Int, desktop:Bool) {
+        let dt=1/CGFloat(hz), b=realCast(.electricity)
+        b.mix.recordingEight=true
+        func path(_ kind:Int, _ length:Int, start:Bool=true) {
+            for i in 0...length {
+                let t=CGFloat(i)*dt, a=t*2*CGFloat.pi
+                var x=132*cos(6*t)+32*sin(15*t), y=100*sin(9.7*t)+22*cos(17*t)
+                switch kind {
+                case 1: x=170*cos(a);y=85*sin(a)
+                case 2: x=3*cos(a);y=200*sin(18*t)
+                case 3: x=112*cos(a);y=54*sin(2*a)+10*sin(5.2*a)
+                case 4: x=161*sin(9*t);y=4*cos(15*t)
+                case 5: x=130*sin(13*t);y=110*t.truncatingRemainder(dividingBy:3)
+                case 6: x=120*sin(a);y=58*sin(2*a)
+                case 7: x=120*cos(a)*(1+0.63*cos(a));y=58*sin(2*a)*(1+0.63*cos(a))
+                case 8: x=180*sin(a);y=30*sin(4.5*a)+48*cos(5.5*a)
+                case 9: x=135*sin(13*t);y=180*sin(2*t)
+                default:break
+                }
+                let tilt:CGFloat=hz==120 ? -1.57 : 0.48
+                b.eightStep(CGPoint(x:x*cos(tilt)-y*sin(tilt),y:340+x*sin(tilt)+y*cos(tilt)),dt,start:start && i==0)
+            }
+        }
+        path(0,hz*4)
+        precondition(b.stroke.lit && b.journey != nil)
+        b.status(recording:true,touching:!desktop,at:.zero,desktop:desktop)
+        for kind in [0,1,2,4,5,8,9] {
+            path(kind,hz*9)
+            precondition(b.emitting && b.recording && !b.stroke.lit && !b.streaking && b.journey==nil,"Unexpected recording spell from path \\(kind) at \\(hz)")
+        }
+        path(3,hz*3)
+        precondition(b.stroke.infinity && b.journey != nil)
+        let source=b.journey!.seed
+        path(4,2*hz,start:false)
+        precondition(b.journey?.seed==source && b.stroke.lit)
+        for _ in 0...hz*3 {replayTime+=Double(dt); b.advance(dt)}
+        if !desktop {
+            path(1,hz*2)
+            precondition(b.journey?.seed==source && b.stroke.lit)
+            b.status(recording:true,touching:false,at:.zero,desktop:true)
+        }
+        precondition(!b.stroke.lit && b.stroke.grip==nil && b.recording && b.emitting)
+        b.status(recording:true,touching:true,at:.zero)
+        path(0,hz*3)
+        precondition(!b.stroke.lit && b.journey==nil)
+        path(3,hz*3)
+        precondition(b.journey != nil && b.journey?.seed != source)
+        b.releaseSpell()
+        path(0,hz*3)
+        precondition(!b.stroke.lit && b.journey==nil)
+        b.status(recording:false,touching:true,at:.zero,hud:true)
+        path(1,hz*4)
+        precondition(b.journey != nil && b.nature)
+        b.status(recording:true,touching:true,at:.zero)
+        path(1,hz*3)
+        precondition(!b.stroke.lit && b.journey==nil)
+        for kind in [6,7] {
+            b.releaseSpell()
+            path(kind,hz+4)
+            precondition(b.stroke.lit && b.journey != nil,"Single eight \\(kind) at \\(hz), desktop \\(desktop), lit \\(b.stroke.lit)")
+        }
+        b.releaseSpell()
+        b.mix.recordingEight=false
+        path(0,hz*4)
+        precondition(b.stroke.lit && b.journey != nil)
+    }
+}
+for hz in [30,60,120] {
+    WandPaintedLight.recordingEntry(hz,desktop:false)
+    WandPaintedLight.recordingEntry(hz,desktop:true)
 }
 
 // The same input reaches the real brush before and after the HUD opens.

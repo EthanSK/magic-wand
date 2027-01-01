@@ -135,6 +135,8 @@ const recipes={
   screenshot:timeline(button,touch,travel),
   'hud-right-click':timeline(hudKey,hud,appKey),
   'scroll-direction-lock':timeline(lock,ignored,vertical,sideways,button),
+  'recording-eight':timeline(travel,speed,speech),
+  'zone-play':timeline(button,travel,speed),
   'outer-levels':timeline(button,travel,speed),
   'flow-circling':timeline(travel,speed,speech),
   'recording-preview':timeline(speed,travel,speech),

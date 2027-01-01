@@ -529,6 +529,7 @@ varying vec3 vWorld;
 varying vec3 vFacing;
 varying vec3 vCloth;
 varying float vLit;
+varying float vCargo;
 vec3 clothAt(float u, float v, float gore, float open, float phase) {
   float swing = mix(3.02, 1.72, open) + (u - 0.45) * open * 0.95;
   float span = 0.36 * u * (1.0 - 0.15 * v * v * open);
@@ -550,6 +551,7 @@ void main() {
   vFacing = mat3(place) * (cross(along, across) * 400.0);
   vCloth = vec3(u, v, gore);
   vLit = aState.y;
+  vCargo = aState.w;
   gl_Position = projectionMatrix * viewMatrix * world;
 }`;
 
@@ -558,6 +560,7 @@ varying vec3 vWorld;
 varying vec3 vFacing;
 varying vec3 vCloth;
 varying float vLit;
+varying float vCargo;
 void main() {
   vec3 v = normalize(cameraPosition - vWorld);
   vec3 n = normalize(vFacing + vec3(0.00001));
@@ -576,6 +579,11 @@ void main() {
   float turn = 1.0 - clamp(dot(n, v), 0.0, 1.0);
   c += vec3(0.10, 0.02, 0.13) * turn * turn * 0.5;
   c += cloth * vec3(0.75, 1.0, 1.1) * vLit * 0.55;
+  if (vCargo > 0.0) {
+    float loaded = step(vCloth.z + 0.5, vCargo);
+    c = mix(c, vec3(1.0, 0.48, 0.075), 0.7 * max(hem, ring));
+    c += loaded * vec3(0.15, 0.77, 0.68) * (1.0 - batten);
+  }
   gl_FragColor = vec4(rollOff(airBetween(c, vWorld)), 1.0);
 ${FINISH}`;
 
@@ -683,6 +691,59 @@ uniform float uDawn;
 void main() {
   float depth = clamp(-dot(normalize(vBody), normalize(cameraPosition - vWorld)) / 0.36, 0.0, 1.0);
   gl_FragColor = vec4(vec3(0.42, 0.78, 1.0), depth * depth * smoothstep(0.25, 0.9, uDawn) * 0.75);
+${FINISH}`;
+
+// The dock and its destinations share the harbour's open-ring insignia.
+// A gap points towards the next unvisited light. Each carried colour
+// opens its own moving curtain over the planet's night side. — GPT-6.3 Astra
+const BUOY_VERTEX = /* glsl */`
+attribute vec2 aLamp;
+varying vec2 vArc;
+varying vec2 vLamp;
+void main() {
+  vArc = position.xy;
+  vLamp = aLamp;
+  gl_Position = projectionMatrix * viewMatrix * modelMatrix * instanceMatrix * vec4(position, 1.);
+}`;
+const BUOY_FRAGMENT = /* glsl */`
+varying vec2 vArc;
+varying vec2 vLamp;
+void main() {
+  float edge = 1. - smoothstep(0.01, 0.068, abs(length(vArc) - 0.93));
+  float angle = atan(vArc.y, vArc.x);
+  float lead = pow(max(cos(angle - uTime * 1.8), 0.), 8.);
+  float gap = smoothstep(0.12, 0.34, abs(angle));
+  vec3 tint = mix(vec3(1.0, 0.49, 0.075), vec3(0.045, 1., .77), vLamp.y);
+  gl_FragColor = vec4(tint, gap * edge * (0.55 + 0.45 * lead) * vLamp.x);
+${FINISH}`;
+
+const AURORA_VERTEX = /* glsl */`
+uniform float uTime;
+uniform vec4 uPolar;
+varying vec3 vPolar;
+varying vec3 vTint;
+void main() {
+  float i = position.z, a = position.x, h = position.y;
+  float tide = uTime * 0.54 + i;
+  float band = 0.50 + 0.16 * i + 0.085 * sin(3. * a + tide) + 0.041 * sin(7. * a - tide);
+  float reach = 0.21 + 0.08 * cos(8. * a + tide) + 0.06 * sin(13. * a - tide);
+  float power = uPolar[int(i)];
+  vec3 n = vec3(cos(a) * cos(band), sin(band), sin(a) * cos(band));
+  vec3 p = n * ${PLANET_RADIUS.toFixed(2)} * (1.004 + h * reach * power);
+  vPolar = vec3(a, h, power);
+  if (i < 0.5) vTint = vec3(0.025, 1.0, 0.48);
+  else if (i < 1.5) vTint = vec3(0.03, 0.62, 1.0);
+  else if (i < 2.5) vTint = vec3(0.57, 0.2, 1.0);
+  else vTint = vec3(1.0, 0.35, 0.12);
+  gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.);
+}`;
+const AURORA_FRAGMENT = /* glsl */`
+varying vec3 vPolar;
+varying vec3 vTint;
+void main() {
+  float stripe = cos(vPolar.x * 95. + 4. * sin(17. * vPolar.x + uTime) + 2. * uTime);
+  float edge = 1. - vPolar.y;
+  gl_FragColor = vec4(vTint, vPolar.z * edge * edge * (.68 + .29 * stripe));
 ${FINISH}`;
 
 const V = T.Vector3;
@@ -891,7 +952,7 @@ function createPlumeShape(along, around) {
   return geometry;
 }
 
-export function create({ scene, random }) {
+export function create({ scene, random, zonePlay = true }) {
   const between = (low, high) => low + (high - low) * random();
   // Places a point where it will appear at the given spot on the z = 0 plane.
   const onScreen = (x, y, z) => new V(x * (8 - z) / 8, y * (8 - z) / 8, z);
@@ -1420,10 +1481,11 @@ export function create({ scene, random }) {
     sailGeometry.setIndex(index);
   }
   const SHIPS = 5;
-  const sailState = new T.InstancedBufferAttribute(new Float32Array(SHIPS * 4), 4).setUsage(T.DynamicDrawUsage);
+  const fleet = SHIPS + (zonePlay ? 1 : 0);
+  const sailState = new T.InstancedBufferAttribute(new Float32Array(fleet * 4), 4).setUsage(T.DynamicDrawUsage);
   sailGeometry.setAttribute('aState', sailState);
-  const hulls = place(new T.InstancedMesh(hullForge.finish(), material(SOLID_VERTEX, SOLID_FRAGMENT), SHIPS));
-  const sails = place(new T.InstancedMesh(sailGeometry, material(SAIL_VERTEX, SAIL_FRAGMENT, { side: T.DoubleSide }), SHIPS));
+  const hulls = place(new T.InstancedMesh(hullForge.finish(), material(SOLID_VERTEX, SOLID_FRAGMENT), fleet));
+  const sails = place(new T.InstancedMesh(sailGeometry, material(SAIL_VERTEX, SAIL_FRAGMENT, { side: T.DoubleSide }), fleet));
 
   // The sailing route leaves the harbour, follows the ribbon out, rounds the planet
   // and comes home, so one launch keeps paying off for a minute or more.
@@ -1838,6 +1900,141 @@ export function create({ scene, random }) {
     signalTurn = (signalTurn + 1) % signals.length;
   };
 
+  // A harbour pilot waits at the gate, independent of the five ships'
+  // minute-long trade routes. Dragging from the dock takes the helm. A tap
+  // or stationary hold still fills the ordinary sails. — GPT-6.3 Astra
+  const createPilot = () => {
+    const berth = inDock(0.61, 0, 0.17), at = berth.clone(), turn = new T.Quaternion();
+    const start = new V(), previous = new V(), pointer = new V(), heading = new V();
+    const ports = [dockAt, ...pylons.map(p => p.lens), planet];
+    const finish = ports.length - 1, dockRadius = 0.62, gateRadius = 0.37;
+    const finishRadius = PLANET_RADIUS * 8 / (8 - planet.z) + 0.08;
+    const centres = ports.map(() => new V());
+    const rings = new T.RingGeometry(0.86, 1, 54);
+    const lamps = new T.InstancedBufferAttribute(new Float32Array(ports.length * 2), 2).setUsage(T.DynamicDrawUsage);
+    rings.setAttribute('aLamp', lamps);
+    const buoys = place(new T.InstancedMesh(rings, material(BUOY_VERTEX, BUOY_FRAGMENT,
+      { ...light, depthTest: false }), ports.length), 7);
+    buoys.instanceMatrix.setUsage(T.DynamicDrawUsage);
+
+    const curtains = new T.BufferGeometry(), points = [], faces = [], polar = new T.Vector4(0, 0, 0, 0);
+    const segments = 144;
+    for (let i = 0; i < pylons.length; i++) {
+      for (let j = 0; j <= segments; j++) {
+        const k = points.length / 3, a = j / segments * TAU;
+        points.push(a, 0, i, a, 1, i);
+        if (j < segments) faces.push(k, k + 1, k + 2, k + 1, k + 3, k + 2);
+      }
+    }
+    curtains.setAttribute('position', new T.Float32BufferAttribute(points, 3));
+    curtains.setIndex(faces);
+    const aurora = place(new T.Mesh(curtains, material(AURORA_VERTEX, AURORA_FRAGMENT,
+      { ...light, side: T.DoubleSide, forceSinglePass: true }, { uPolar: { value: polar } })), 2);
+    aurora.position.copy(planet);
+    aurora.rotation.z = -0.32;
+    aurora.visible = false;
+    const litAt = pylons.map(() => -100);
+    let held = false, sailing = false, cargo = 0, visits = 0, voyages = 0, lastCargo = 0, spread = 0;
+    scene.userData.harbour = () => ({
+      sailing, cargo, visits, voyages, lastCargo, awake: awake.slice(), dawn: shared.uDawn.value,
+      aurora: polar.toArray(), sail: at.toArray(),
+    });
+
+    // Crossing a light between two frames counts. Check on the same camera
+    // plane as the guide rings, even at the edges of a wide header. — GPT-6.3 Astra
+    const across = point => {
+      const x = pointer.x - previous.x, y = pointer.y - previous.y;
+      const dx = point.x - previous.x, dy = point.y - previous.y;
+      const k = clamp((dx * x + dy * y) / Math.max(0.000001, x * x + y * y), 0, 1);
+      return Math.hypot(dx - k * x, dy - k * y);
+    };
+
+    return (frame, dt) => {
+      const wide = frame.half * frame.aspect;
+      for (let i = 0; i < ports.length; i++) {
+        const p = centres[i].copy(ports[i]).project(frame.camera);
+        p.set(p.x * wide, p.y * frame.half, 0);
+      }
+      pointer.set(frame.x * wide, frame.y * frame.half, 0);
+      const nearDock = pointer.distanceTo(centres[0]) < dockRadius;
+      const nearPlanet = pointer.distanceTo(centres[finish]) < finishRadius;
+      if (frame.pressed) {
+        // A whole sweep can arrive before the first paint. The beam keeps
+        // the pickup point separately from its current position.
+        const cast = frame.cast;
+        if (cast && cast.moves !== 0 && Number.isFinite(cast.startX) && Number.isFinite(cast.startY)) {
+          start.set((cast.startX * 2 - 1) * wide, (cast.startY * 2 - 1) * frame.half, 0);
+        } else start.copy(pointer);
+        held = start.distanceTo(centres[0]) < dockRadius;
+        sailing = false;
+        visits = cargo = 0;
+        previous.copy(start);
+      }
+      if (held && (frame.down || (frame.released && frame.cast !== null))) {
+        if (start.distanceTo(pointer) > 0.24) sailing = true;
+        if (sailing) {
+          for (let i = 0; i < pylons.length; i++) {
+            if ((visits & (1 << i)) || across(centres[i + 1]) > gateRadius) continue;
+            visits |= 1 << i;
+            cargo++;
+            charge[i] = 1;
+            flashSignal(centres[i + 1]);
+          }
+          if (frame.released && nearPlanet && cargo) {
+            voyages++;
+            lastCargo = cargo;
+            for (let i = 0; i < pylons.length; i++) if (visits & (1 << i)) litAt[i] = time;
+            flashSignal(frame.aim);
+          }
+        }
+        previous.copy(pointer);
+      }
+      if (frame.cast === null) sailing = false;
+      heading.subVectors(sailing ? frame.aim : berth, at);
+      if (heading.lengthSq() > 0.00001) {
+        heading.normalize();
+        heading.z -= 0.65;
+        turnGoal.setFromUnitVectors(forwardAxis, heading.normalize());
+      } else turnGoal.copy(turn);
+      turn.slerp(turnGoal, ease(dt, 10));
+      if (sailing) at.copy(frame.aim);
+      else at.lerp(berth, ease(dt, 4));
+      spread += ((sailing ? 1 : nearDock ? 0.44 : 0.17) - spread) * ease(dt, 7);
+      if (!frame.down) {
+        held = sailing = false;
+        cargo = visits = 0;
+      }
+      matrix.compose(at, turn, scaled.setScalar(0.79));
+      hulls.setMatrixAt(SHIPS, matrix);
+      sails.setMatrixAt(SHIPS, matrix);
+      sailState.setXYZW(SHIPS, spread, 0.65, 0.7, cargo + 0.1);
+
+      let next = finish;
+      for (let i = 0; i < pylons.length; i++) {
+        const age = Math.max(0, time - litAt[i]);
+        const energy = Math.min(polar.getComponent(i) + dt * 1.6, clamp((18 - age) / 6, 0, 1));
+        polar.setComponent(i, energy);
+        if (next === finish && !(visits & (1 << i))) next = i + 1;
+      }
+      aurora.visible = polar.lengthSq() > 0;
+      for (let i = 0; i < ports.length; i++) {
+        const p = centres[i], goal = centres[i === next ? (i + 1) % ports.length : next];
+        const filled = i > 0 && i < finish && (visits & (1 << (i - 1)));
+        const radius = i === 0 ? dockRadius : i === finish ? finishRadius : gateRadius;
+        let brightness = i === 0 ? (sailing ? 0 : nearDock ? 0.9 : 0.32) : 0;
+        if (i === finish) brightness = cargo ? (nearPlanet ? 1 : 0.72) : 0;
+        else if (i && (nearDock || held)) brightness = filled ? 0.30 : 0.76;
+        lamps.setXY(i, brightness, filled || i === finish ? 1 : 0);
+        matrix.makeRotationZ(Math.atan2(goal.y - p.y, goal.x - p.x));
+        matrix.scale(scaled.setScalar(radius * (8 - ports[i].z) / 8));
+        buoys.setMatrixAt(i, matrix.setPosition(ports[i]));
+      }
+      lamps.needsUpdate = buoys.instanceMatrix.needsUpdate = true;
+      return sailing ? at : null;
+    };
+  };
+  const pilot = zonePlay ? createPilot() : null;
+
   // The reply comes from the next sleeping relay, so it doubles as directions: a
   // visitor who only taps is shown where light is wanted. — Claude Opus 5.6
   const sendReply = () => {
@@ -1906,7 +2103,9 @@ export function create({ scene, random }) {
         pylonExposure[i] = awake[i] ? 0 : exposureOn(pylons[i].lens, 0.15, 0.22, frame) * shade;
         if (pylonExposure[i] > best) { best = pylonExposure[i]; landing.copy(pylons[i].lens); }
       }
-      const attached = best > 0.35 && (frame.down || power > 0.35);
+      const pilotAt = pilot?.(frame, dt);
+      if (pilotAt) landing.copy(pilotAt);
+      const attached = !!pilotAt || (best > 0.35 && (frame.down || power > 0.35));
       desired.copy(attached ? landing : frame.aim);
 
       const gust = stepLoops(dt, frame);

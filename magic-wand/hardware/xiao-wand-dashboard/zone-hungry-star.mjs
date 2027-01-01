@@ -198,6 +198,91 @@ function buildStars(scene, shared, random) {
       ${FINISH}
     }`, additive());
   addMesh(scene, geometry, material, -5);
+  return material;
+}
+
+// Taps in empty space draw a constellation. The third star ties the knot, and the
+// order in which the visitor placed the stars determines the spin of the meal.
+// Reuse the sky's lens and one bounded batch for the jewels, sparks and trails.
+// — GPT-6.3 Astra
+function buildConstellation(scene, material, star) {
+  const capacity = 320;
+  const geometry = quadInstances(0);
+  const place = instanced(new Float32Array(capacity * 4), 4).setUsage(T.DynamicDrawUsage);
+  const tone = instanced(new Float32Array(capacity * 4), 4).setUsage(T.DynamicDrawUsage);
+  geometry.setAttribute('aPlace', place);
+  geometry.setAttribute('aTone', tone);
+  const constellation = addMesh(scene, geometry, material, 7);
+  constellation.name = 'Feeding constellation';
+  const pins = [new T.Vector3(), new T.Vector3(), new T.Vector3()];
+  const orbit = pins.map(() => new T.Vector3());
+  const tint = [[0.36, 0.92, 1.0], [1.0, 0.45, 0.72], [1.0, 0.80, 0.31]];
+  let count = 0, age = 0, winding = 1, drawn = 0;
+
+  function placeStar(point) {
+    if (count === 3) return;
+    for (let i = 0; i < count; i++) if (point.distanceToSquared(pins[i]) < 0.035) return;
+    pins[count++].copy(point);
+    age = 0;
+    if (count === 3) {
+      const [a, b, c] = pins;
+      winding = Math.sign((b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x)) || 1;
+    }
+  }
+
+  function spark(x, y, z, radius, rgb, intensity) {
+    place.setXYZW(drawn, x, y, z, radius);
+    tone.setXYZW(drawn++, rgb[0], rgb[1], rgb[2], intensity);
+  }
+
+  function update(frame, dt, arrive) {
+    if (!count) return;
+    age += dt;
+    const closed = count === 3;
+    if (age > (closed ? 1.95 : 14)) {
+      if (closed) arrive(pins, winding);
+      count = geometry.instanceCount = 0;
+      return;
+    }
+    drawn = 0;
+    const fade = 1 - ease((age - 11) / 3);
+    const fall = closed ? ease((age - 0.36) / 1.59) : 0;
+    const angle = winding * fall * fall * 3.9;
+    const c = Math.cos(angle) * (1 - fall), s = Math.sin(angle) * (1 - fall);
+    for (let i = 0; i < count; i++) {
+      const x = pins[i].x - star.x, y = pins[i].y - star.y;
+      const p = orbit[i].set(star.x + c * x - s * y, star.y + s * x + c * y, Math.sin(fall * Math.PI) * 0.48);
+      const size = 0.11 + 0.014 * Math.cos(frame.time * 4 + i) + 0.07 * fall;
+      spark(p.x, p.y, p.z, size * 2.7, tint[i], 0.19 * fade);
+      spark(p.x, p.y, p.z, size, tint[i], fade);
+      for (let k = -5; k <= 5; k++) {
+        const ray = size * k * 0.32, power = fade * (1 - Math.abs(k) / 6);
+        spark(p.x + ray, p.y, p.z, 0.042, tint[i], power);
+        spark(p.x, p.y + ray, p.z, 0.042, tint[i], power);
+      }
+    }
+    // A faint moving edge previews the next point. Leave a clear gap around the
+    // pointer so the existing gas and remnant tools remain easy to see.
+    for (let i = 0; i < (count === 1 ? 1 : 3); i++) {
+      const j = (i + 1) % 3;
+      const guide = i >= count || j >= count;
+      if (guide && frame.down) continue;
+      const a = i < count ? orbit[i] : frame.aim, b = j < count ? orbit[j] : frame.aim;
+      const distance = a.distanceTo(b);
+      const steps = Math.min(80, Math.ceil(distance / (guide ? 0.14 : 0.055)));
+      for (let k = 1; k < steps; k++) {
+        const u = k / steps;
+        if (guide && distance * (i >= count ? u : 1 - u) < 0.24) continue;
+        const flare = Math.pow(0.5 + 0.5 * Math.cos((u - frame.time * 0.8) * Math.PI * 2), 9);
+        const bow = Math.sin(u * Math.PI) * (0.035 + 0.34 * Math.sin(fall * Math.PI)) * winding;
+        spark(lerp(a.x, b.x, u) - (b.y - a.y) * bow, lerp(a.y, b.y, u) + (b.x - a.x) * bow,
+          lerp(a.z, b.z, u), 0.064 + flare * 0.044, tint[i], (guide ? 0.22 : 0.48) * (0.57 + flare) * fade);
+      }
+    }
+    geometry.instanceCount = drawn;
+    place.needsUpdate = tone.needsUpdate = true;
+  }
+  return { placeStar, update };
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -1447,7 +1532,7 @@ function buildSkates(scene, shared, random) {
 // The exhibit
 // ---------------------------------------------------------------------------------------------
 
-export function create({ scene, random, glow }) {
+export function create({ scene, random, glow, zonePlay = true }) {
   scene.background = new T.Color('#0b0716');
 
   const star = STAR_HOME.clone();
@@ -1467,7 +1552,8 @@ export function create({ scene, random, glow }) {
   };
 
   buildSky(scene, shared);
-  buildStars(scene, shared, random);
+  const starlight = buildStars(scene, shared, random);
+  const constellation = zonePlay ? buildConstellation(scene, starlight, star) : null;
   const giant = buildGiant(scene, shared);
   const loops = buildLoops(scene, shared, giant, random);
   const dust = buildDust(scene, shared, random);
@@ -1820,6 +1906,25 @@ export function create({ scene, random, glow }) {
 
   // ----- The hand -----
 
+  // The same sky game works on either side of the explosion. A constellation feeds
+  // the living star or parts the web along the three spokes the visitor chose.
+  // — GPT-6.3 Astra
+  function absorbConstellation(pins, winding) {
+    sendEcho(star, 1.1, 1.5, 2.3, 8, 3.6);
+    sim.jetPulse = 1;
+    for (const pin of pins) {
+      const dx = pin.x - star.x, dy = pin.y - star.y;
+      if (sim.phase === 'feed') {
+        const reach = Math.max(0.1, Math.hypot(dx, dy));
+        sim.feedX += 12 * dx / reach;
+        sim.feedY += 12 * dy / reach;
+        sim.feedN += 12;
+        sim.swirl += winding * 12;
+        sim.mass += 0.075;
+      } else if (isTending()) comb(pin, -dy * winding, dx * winding, 1.4);
+    }
+  }
+
   function isTending() { return sim.phase === 'blast' || sim.phase === 'remnant' || sim.phase === 'gather'; }
 
   function chooseGrip() {
@@ -1851,6 +1956,9 @@ export function create({ scene, random, glow }) {
       sendEcho(star, 0.7, 1.4, 1.9, 6, 2.6);
     } else if (sim.grip === 'comb') {
       comb(hand.at, hand.at.x - star.x, hand.at.y - star.y, 0.85);
+      constellation?.placeStar(hand.at);
+    } else if (sim.grip === 'gas') {
+      constellation?.placeStar(hand.at);
     }
   }
 
@@ -1882,7 +1990,8 @@ export function create({ scene, random, glow }) {
     }
     if (sim.held) {
       sim.press += dt;
-      sim.travel += moved;
+      // Count the drag itself, excluding a jump to a new tap between rendered frames.
+      if (!zonePlay || !frame.pressed) sim.travel += moved;
     }
     if (sim.held && frame.released) {
       if (sim.press < 0.27 && sim.travel < 0.2) tap();
@@ -2234,6 +2343,7 @@ export function create({ scene, random, glow }) {
       const dt = clamp(frame.dt || 0, 0, 0.05);
       shared.uTime.value = frame.time;
       handleHand(frame, dt);
+      constellation?.update(frame, dt, absorbConstellation);
       advancePhase(dt, frame.down);
       lightTheScene(dt);
       updateGiant(dt);

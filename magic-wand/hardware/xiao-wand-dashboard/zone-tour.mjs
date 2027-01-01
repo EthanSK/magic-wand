@@ -96,18 +96,26 @@ export function createRoom(zone,create,options={}){
 // The first zone is Ethan's original universe. Keep its simulation frozen
 // while away. Only the most recent destination may take over the viewport,
 // including when someone rapidly clicks through a cold module cache. — GPT-6.3 Astra
-export function tour(catalogue=zones,prepare=null,{outerLevels=false,home,seed=0}={}){
+export function tour(catalogue=zones,prepare=null,{outerLevels=false,zonePlay=true,home,seed=0}={}){
   let current=0,room=null,generation=0,closed=false,loading=null;
+  let pending=null,roomPlay=zonePlay;
   const entry=catalogue.indexOf(outside);
   async function visit(index,stage=null){
     if(closed||!catalogue[index])return false;
     if(stage&&(index!==entry||!outerStops.some(stop=>stop.key===stage)||
       (!outerLevels&&stage!=='white')))return false;
     const token=++generation;
-    if(index===current){
+    pending=null;
+    if(index===current&&(!room||roomPlay===zonePlay)){
       if(stage)room.preview(stage);
       return true;
     }
+    const request=enter(index,stage,token);
+    pending=request;
+    try{return await request;}
+    finally{if(pending===request)pending=null;}
+  }
+  async function enter(index,stage,token){
     let next=null;
     if(index){
       const zone=catalogue[index];
@@ -118,7 +126,8 @@ export function tour(catalogue=zones,prepare=null,{outerLevels=false,home,seed=0
       // — GPT-6.3 Astra
       if(loading)await loading;
       if(token!==generation)return false;
-      next=createRoom(zone,create,index===entry?{outerLevels,home,seed}:{});
+      const play=zonePlay;
+      next=createRoom(zone,create,index===entry?{zonePlay,outerLevels,home,seed}:{zonePlay});
       if(prepare){
         try{
           const pending=prepare(next.scene);
@@ -127,6 +136,9 @@ export function tour(catalogue=zones,prepare=null,{outerLevels=false,home,seed=0
         }catch(error){next.dispose();throw error;}
         finally{loading=null;}
         if(token!==generation){next.dispose();return false;}
+        // The switch can change while the GPU is preparing a world. Keep
+        // the requested destination and release the stale scene first.
+        if(play!==zonePlay){next.dispose();return enter(index,stage,token);}
       }
       if(index===entry){
         if(stage&&stage!=='white'&&!outerLevels){next.dispose();return false;}
@@ -135,12 +147,23 @@ export function tour(catalogue=zones,prepare=null,{outerLevels=false,home,seed=0
       }
     }
     room?.dispose();
-    room=next;current=index;
+    room=next;current=index;roomPlay=zonePlay;
     return true;
   }
   return {
     get current(){return current;},get room(){return room;},
     get stage(){return room?.stage??null;},
+    // Keep Ethan's place when he compares the extra things to do with
+    // the original world. Rebuild only that room, never the planets or
+    // the rest of Debug. A newer navigation request always wins. — GPT-6.3 Astra
+    get zonePlay(){return room?roomPlay:zonePlay;},
+    async setZonePlay(value){
+      if(closed)return false;
+      zonePlay=value!==false;
+      if(pending)await pending;
+      if(closed||pending||!room||roomPlay===zonePlay)return false;
+      return visit(current,room.stage);
+    },
     get outerLevels(){return outerLevels;},
     setOuterLevels(value){
       outerLevels=value===true;

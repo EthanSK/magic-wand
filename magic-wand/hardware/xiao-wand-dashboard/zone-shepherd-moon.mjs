@@ -869,7 +869,7 @@ const CLUMP_ROCKS = 46;
 const SWING = 2.4 ** 2;
 const HEAVE = 3.6 ** 2;
 
-export function create({ scene, random, glow }) {
+export function create({ scene, random, glow, zonePlay = true }) {
   const between = (a, b) => a + (b - a) * random();
   scene.background = new T.Color(0x0b101c);
   const world = new T.Group();
@@ -1037,7 +1037,10 @@ export function create({ scene, random, glow }) {
       [['aRock', half.rock, 4, true], ['aQuat', half.quat, 4, true], ['aTint', half.tint, 4, true]])), gemMaterial);
   }
   const geodes = Array.from({ length: GEODES }, () => ({ on: false, t: 0, u: 0, v: 0, h: 0, su: 0, sv: 0, size: 0, kind: 0, roll: 0, shade: 0, rnd: 0, shrink: 1, seed: false, at: new T.Vector3() }));
-  const shardAt = new Float32Array(SHARDS * 4), shardSpin = new Float32Array(SHARDS * 4), shardTint = new Float32Array(SHARDS * 4);
+  // Crystals picked up by the moon share the existing splinter draw. Keep
+  // their slots separate so opening rocks never evicts a catch. — GPT-6.3 Astra
+  const BANDS = 3, JEWELS = 5, shardCount = SHARDS + (zonePlay ? moons.length * BANDS * JEWELS : 0);
+  const shardAt = new Float32Array(shardCount * 4), shardSpin = new Float32Array(shardCount * 4), shardTint = new Float32Array(shardCount * 4);
   const shards = Array.from({ length: SHARDS }, (_, i) => {
     new T.Vector3(between(-1, 1), between(-1, 1), between(-1, 1)).normalize().toArray(shardSpin, i * 4);
     shardSpin[i * 4 + 3] = between(0.5, 1.4); shardAt[i * 4 + 3] = 0.0001;
@@ -1046,7 +1049,16 @@ export function create({ scene, random, glow }) {
   const splinter = new T.OctahedronGeometry(1, 0).scale(0.42, 1, 0.34);
   splinter.computeVertexNormals(); splinter.deleteAttribute('uv');
   splinter.setAttribute('aInner', new T.Float32BufferAttribute(new Float32Array(splinter.attributes.position.count).fill(1), 1));
-  show(track(instanced(splinter, SHARDS, [['aRock', shardAt, 4, true], ['aSpin', shardSpin, 4], ['aTint', shardTint, 4, true]])), stone({ GEM: '' }));
+  show(track(instanced(splinter, shardCount, [['aRock', shardAt, 4, true], ['aSpin', shardSpin, 4], ['aTint', shardTint, 4, true]])), stone({ GEM: '' }));
+  const garlands = zonePlay ? moons.map((moon, m) => Array.from({ length: BANDS }, (_, index) => {
+    const first = SHARDS + (m * BANDS + index) * JEWELS;
+    for (let j = 0; j < JEWELS; j++) {
+      const k = (first + j) * 4;
+      shardSpin.set([0, 1, 0, 1.3 + j * 0.2], k);
+      shardAt[k + 3] = 0.0001;
+    }
+    return { moon, index, first, age: 0, on: false, destination: null, origin: new T.Vector3(), launch: new Float32Array(JEWELS * 4) };
+  })) : [];
   const seedAt = new Float32Array([0, 0, 0, 0.0001]), seedQuat = new Float32Array([0, 0, 0, 1]);
   const builtMaterial = stone({ POSED: '', BUILT: '' });
   show(track(instanced(seedGeometry(), 1, [['aRock', seedAt, 4, true], ['aQuat', seedQuat, 4, true], ['aTint', new Float32Array(4).fill(1), 4]])), builtMaterial);
@@ -1478,7 +1490,7 @@ export function create({ scene, random, glow }) {
     splits++;
     const holdsSeed = !seedGeode && (best === seedRock || splits >= 5);
     const p = depthScale(rv[best]);
-    G.on = true; G.t = 0; G.u = ru[best]; G.v = rv[best]; G.h = ry[best]; G.su = wu[best] * 0.4; G.sv = 0;
+    G.on = true; G.collected = false; G.t = 0; G.u = ru[best]; G.v = rv[best]; G.h = ry[best]; G.su = wu[best] * 0.4; G.sv = 0;
     G.size = clamp(Math.max(0.195 * p, size[best] * 1.12), 0.15, 0.40); G.from = size[best] / G.size; G.kind = (splits - 1) % 3;
     G.roll = between(-0.42, 0.42); G.shade = random(); G.rnd = random(); G.shrink = 1; G.seed = holdsSeed;
     if (holdsSeed) { seedGeode = G; seedRock = -1; }
@@ -1527,7 +1539,8 @@ export function create({ scene, random, glow }) {
         half.rock[k + 2] = G.at.z; half.rock[k + 3] = Math.max(0.0001, grown);
         quat.setFromAxisAngle(Zed, roll).multiply(quat2.setFromAxisAngle(X, 0.30 * open))
           .multiply(quat2.setFromAxisAngle(Y, side * (1.02 * open + 0.06 * Math.sin(time * 0.43 + i)))).multiply(upright).toArray(half.quat, k);
-        half.tint[k] = G.kind; half.tint[k + 1] = clamp(open, 0, 1); half.tint[k + 2] = G.shade; half.tint[k + 3] = G.rnd;
+        half.tint[k] = G.kind; half.tint[k + 1] = clamp(open, 0, 1) * (!zonePlay ? 1 : G.collected ? 0.26 : 1.6 + 0.6 * Math.sin(time * 4 + i));
+        half.tint[k + 2] = G.shade; half.tint[k + 3] = G.rnd;
       }
     }
     for (let i = 0; i < SHARDS; i++) {
@@ -1552,6 +1565,78 @@ export function create({ scene, random, glow }) {
       seedGlow.material.opacity = 0.26 * pulseNow * edgeFade(ru[seedRock], rv[seedRock]) * (captive[seedRock] ? 0 : vis[seedRock]);
     }
   }
+
+  // A tap still cracks a rock. Now the exposed colour can be swept up
+  // and carried to the nursery, one orbit per rock. — GPT-6.3 Astra
+  function gatherJewels(M) {
+    const bands = garlands[moons.indexOf(M)];
+    for (const G of geodes) {
+      if (!G.on || G.collected || G.t < 0.18 || G.shrink < 0.7) continue;
+      if (Math.hypot((G.u - M.u) / depthScale(M.v), (G.v - M.v) * 0.47) > 0.85) continue;
+      const band = bands.find(b => !b.on);
+      if (!band) break;
+      G.collected = true;
+      band.origin.copy(G.at); band.on = true; band.age = 0;
+      for (let j = 0; j < JEWELS; j++) shardTint.set([G.kind, 3.2, 0, G.rnd], (band.first + j) * 4);
+      pulse(G.u, G.v, 2.3);
+    }
+  }
+
+  // Tapping a laden moon sends the crystals to the growing moon. Once
+  // both moons have formed, the quarry can use the same delivery. — GPT-6.3 Astra
+  function sendJewels(M) {
+    const bands = garlands[moons.indexOf(M)];
+    if (!bands.some(b => b.on && !b.destination)) return;
+    if (clumps.length < 2 && clumps.every(c => c.state === 3)) { startClump(M); gathered = 0; }
+    const nursery = clumps.find(c => c.state === 1);
+    const destination = nursery ? ringToLocal(nursery.u, 0.23, nursery.v, new T.Vector3()) :
+      new T.Vector3(0.52, -0.60, 0.16).applyMatrix4(stationMatrix);
+    for (const band of bands) if (band.on && !band.destination) {
+      band.destination = destination; band.nursery = nursery; band.age = 0;
+      band.launch.set(shardAt.subarray(band.first * 4, (band.first + JEWELS) * 4));
+    }
+  }
+
+  function orbitJewels(dt, time) {
+    if (heldMoon) gatherJewels(heldMoon);
+    for (const bands of garlands) for (const band of bands) {
+      if (!band.on) continue;
+      const { moon, index, destination, nursery } = band;
+      band.age += dt;
+      const progress = ease(index * 0.12, 0.85 + index * 0.12, band.age);
+      const radius = moon.r + 0.18 + index * 0.115;
+      for (let j = 0; j < JEWELS; j++) {
+        const k = (band.first + j) * 4;
+        if (destination) {
+          // Let the player move on with the moon mid-delivery.
+          tmp.fromArray(band.launch, j * 4).lerp(destination, progress);
+          tmp.y += Math.sin(progress * Math.PI) * (0.64 + index * 0.24);
+        } else {
+          const a = (1.9 - index * 0.3) * time + j * TAU / JEWELS + index;
+          const x = Math.cos(a) * radius, z = Math.sin(a) * radius;
+          tmp.set(x, 0.23 + x * (index - 1) * 0.37 + z * 0.21, z * 0.88).add(moon.at).lerp(band.origin, 1 - progress);
+        }
+        tmp.toArray(shardAt, k);
+        shardAt[k + 3] = 0.0001 + 0.098 * (destination ? ease(1, 0.82, progress) : ease(0, 0.2, band.age));
+      }
+      if (destination && progress === 1) {
+        if (nursery) {
+          if (nursery.state === 1) nursery.mass += 0.36;
+          pulse(nursery.u, nursery.v, 3);
+        } else {
+          wakeAmount = Math.min(1, wakeAmount + 0.36);
+          stacked = Math.min(BLOCKS, stacked + 1);
+        }
+        band.on = false; band.destination = band.nursery = null;
+      }
+    }
+  }
+
+  scene.userData.shepherd = () => ({
+    rings: garlands.flat().filter(band => band.on && !band.destination).length,
+    delivering: garlands.flat().filter(band => band.destination).length,
+    moons: moons.filter(moon => moon.alive).length, nursery: clumps.find(c => c.state === 1)?.mass ?? 0
+  });
 
   /* -------------------------------------------------------- sail-hoppers */
 
@@ -1665,7 +1750,7 @@ export function create({ scene, random, glow }) {
   let sinT = 0, cosT = 1, height = -1.3;
   const toLocal = (p) => { const y = p.y - height, z = p.z; p.y = y * cosT + z * sinT; p.z = z * cosT - y * sinT; return p; };
   const toWorld = (p) => { const y = p.y, z = p.z; p.y = y * cosT - z * sinT + height; p.z = y * sinT + z * cosT; return p; };
-  const press = { on: false, time: 0, travel: 0, x: 0, y: 0, near: null };
+  const press = { on: false, time: 0, travel: 0, x: 0, y: 0, near: null, laden: null };
 
   function readPointer(frame, dt) {
     eye.copy(frame.camera.position); toLocal(eye);
@@ -1696,6 +1781,22 @@ export function create({ scene, random, glow }) {
     return { moon: best, distance: nearest };
   }
 
+  // The moon sits above the ring. A ray through its face can miss its
+  // lane completely when the header is shallow. — GPT-6.3 Astra
+  function ladenMoonAtTip() {
+    let nearest = Infinity, pick = null;
+    for (const bands of garlands) {
+      if (!bands.some(b => b.on && !b.destination)) continue;
+      const M = bands[0].moon;
+      tmp.copy(M.at).sub(eye);
+      const depth = tmp.dot(ray) / ray.lengthSq();
+      if (depth < nearest && tmp.addScaledVector(ray, -depth).length() < M.r * 1.4) {
+        nearest = depth; pick = M;
+      }
+    }
+    return pick;
+  }
+
   function grab(M) { if (!M || heldMoon === M) return; if (heldMoon) letGo(); heldMoon = M; M.held = true; M.thrown = false; }
 
   // Letting go hands the moon back to its orbit. Near another moon's lane it settles into that
@@ -1714,7 +1815,8 @@ export function create({ scene, random, glow }) {
       if (heldMoon) letGo();
       const near = nearestMoon();
       press.on = true; press.time = 0; press.travel = 0; press.x = frame.x; press.y = frame.y;
-      press.near = near.distance < 1.0 ? near.moon : null;
+      press.laden = zonePlay ? ladenMoonAtTip() : null;
+      press.near = press.laden || (near.distance < 1.0 ? near.moon : null);
       if (press.near && frame.down) grab(press.near); else pulse(pointer.u, pointer.v, 1.7);
     }
     if (!press.on) return;
@@ -1727,7 +1829,10 @@ export function create({ scene, random, glow }) {
       letGo();
       if (!tapped) return;
       const M = press.near;
-      if (M && Math.hypot(M.u - pointer.u, M.v - pointer.v) < M.r * 1.9) { M.bob = 0; pulse(M.u, M.v, 6); } else splitRock(pointer.u, pointer.v);
+      if (M && (press.laden || Math.hypot(M.u - pointer.u, M.v - pointer.v) < M.r * 1.9)) {
+        M.bob = 0; pulse(M.u, M.v, 6);
+        if (zonePlay) sendJewels(M);
+      } else splitRock(pointer.u, pointer.v);
     }
   }
 
@@ -1798,7 +1903,9 @@ export function create({ scene, random, glow }) {
       clock = time - dt;
       if (dt > 0) { advance(dt); settle(dt); feedClumps(dt); partRing(dt); }
       writeMoons(); writeRocks(); writeSheet();
-      updateGeodes(dt, time); updateHoppers(dt); updateHaulers(dt, time); placeGiants(dt, frame.half);
+      updateGeodes(dt, time);
+      if (zonePlay) orbitJewels(dt, time);
+      updateHoppers(dt); updateHaulers(dt, time); placeGiants(dt, frame.half);
       for (const a of moving) a.needsUpdate = true;
 
       if (heldMoon) return toWorld(beam.copy(heldMoon.at));

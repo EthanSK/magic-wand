@@ -47,6 +47,122 @@ const breaking=3.15;
 // Galaxies come apart as stars and stars blow up. Anything else is solid. — Claude Opus 5.6
 const crumbles=b=>!['spiral','whorl','star','sun'].includes(b.kind);
 
+export const moonExposure=.8;
+export const moonLanes=[.6,-.6,.6].map((tilt,i)=>({
+  gap:.34+.156*i,tilt,flat:Math.sqrt(1-tilt*tilt)
+}));
+const planet=b=>b&&!b.shard&&b.phase==='orbit'&&(b.kind==='rings'||b.kind==='ocean'||b.kind==='world');
+
+function moonFlight(bodies,rubble){
+  // These are links to the existing solids. Keep the normal collisions, spin,
+  // melting, tides and recycling in charge, even when a moon is in flight.
+  const moons=[],offset=new Vector3(),velocity=new Vector3();
+  let interval=0,enabled=true;
+  const loose=b=>b.solid&&b.phase==='orbit'&&!b.well&&!b.free&&b.radius>.033&&b.reach<.44
+    &&!moons.some(m=>m.piece===b);
+
+  function laneFor(world){
+    // The next arc shows where the new moon will go. Leave gaps between
+    // them so that a player can pick one out again with the beam.
+    return moonLanes.find(lane=>!moons.some(m=>m.world===world&&m.lane===lane));
+  }
+  function bind(world,piece){
+    const lane=laneFor(world);
+    offset.subVectors(piece.p,world.p);
+    velocity.subVectors(piece.v,world.v);
+    const spin=offset.x*velocity.y-offset.y*velocity.x;
+    const sense=moons.find(m=>m.world===world)?.sense??(spin<0?-1:1);
+    // Keep a short history on the physics clock so a slower display
+    // shows the same arc and a pause never draws a line across the sky.
+    const path=new Float32Array(3*Math.round(moonExposure/step));
+    for(let i=0;i<path.length;i+=3)piece.p.toArray(path,i);
+    moons.push({world,piece,lane,sense,age:0,flight:0,head:0,path});
+    piece.stay=Math.max(piece.stay,piece.age+12);
+    interval=.16;
+  }
+  function gather(world){
+    // Give the actual explosion room to scatter first. Sweeping a planet
+    // through loose rock then collects the largest nearby pieces in turn.
+    let best=0,pick;
+    for(const piece of rubble.pieces){
+      if(piece.age<.2||!loose(piece))continue;
+      const gap=piece.p.distanceTo(world.p)-world.radius;
+      if(gap>1.2)continue;
+      const score=piece.radius/(.5+gap);
+      if(score>best){pick=piece;best=score;}
+    }
+    if(pick)bind(world,pick);
+  }
+  function dock(held){
+    if(!held?.shard||!loose(held))return null;
+    let nearest=null,gap=.81;
+    for(const b of bodies)if(planet(b)){
+      const d=held.p.distanceTo(b.p)-b.radius;
+      if(d<gap){gap=d;nearest=b;}
+    }
+    return nearest;
+  }
+  function letGo(held,flick){
+    if(!enabled)return;
+    const speed=Math.hypot(flick.x,flick.y);
+    if(speed<3){
+      // Gently put a hand-picked fragment beside another planet to give
+      // it a moon. A planet released gently keeps the ones it has.
+      if(moons.length>=moonLanes.length)return;
+      const nearest=dock(held);
+      if(nearest)bind(nearest,held);
+    }else for(const m of moons)if(m.world===held&&!m.flight){
+      // Fling the planet to send its moons on ahead. Their different
+      // tangential velocities give the volley a natural spread.
+      const {piece}=m;
+      velocity.set(flick.x,flick.y,0).setLength(Math.min(10,4+.55*speed));
+      piece.v.multiplyScalar(.47).add(velocity).clampLength(0,12);
+      piece.heat=Math.max(.78,piece.heat);
+      m.flight=step;
+    }
+  }
+  function advance(held,age){
+    if(!enabled)return;
+    if(interval>0)interval-=step;
+    for(let i=moons.length-1;i>=0;i--){
+      const m=moons[i],{world,piece,lane,sense}=m;
+      if(piece===held||piece.phase!=='orbit'||piece.well||piece.free||m.flight>moonExposure){
+        moons.splice(i,1);continue;
+      }
+      m.head=(m.head+3)%m.path.length;
+      piece.p.toArray(m.path,m.head);
+      if(m.flight){m.flight+=step;continue;}
+      offset.subVectors(piece.p,world.p);
+      if(!planet(world)||offset.lengthSq()>4){moons.splice(i,1);continue;}
+      m.age+=step;
+      // Resolve the hand's pull in an inclined plane. Correct *velocity*
+      // towards a circular orbit, so the rock curves in from where it was
+      // struck and can still be knocked loose. Larger orbits turn slower.
+      const {tilt,flat,gap}=lane;
+      const x=offset.x,y=offset.y*flat+offset.z*tilt;
+      const r=Math.max(.001,Math.hypot(x,y)),radius=world.radius+gap;
+      const v=sense*1.85/Math.sqrt(radius),pull=5*(radius-r);
+      const up=(x*v+y*pull)/r,depth=5*(offset.y*tilt-offset.z*flat);
+      velocity.set((x*pull-y*v)/r,up*flat-depth*tilt,up*tilt+depth*flat).add(world.v);
+      piece.v.lerp(velocity,1-Math.exp(-step*15));
+    }
+    if(moons.length<moonLanes.length&&interval<=0&&age>.18&&planet(held))gather(held);
+  }
+  function guide(held){
+    if(!enabled||!held||moons.length>=moonLanes.length)return null;
+    const world=planet(held)?held:dock(held);
+    if(!world)return null;
+    return {world,lane:laneFor(world),sense:moons.find(m=>m.world===world)?.sense??1};
+  }
+  function setEnabled(value){
+    enabled=value;
+    // Switching back to the original sky cuts the links only. The player
+    // keeps the planet in hand and the fragments coast at their own speeds.
+    if(!enabled){moons.length=0;interval=0;}
+  }
+  return {moons,letGo,advance,guide,setEnabled};
+}
+
 // Play-scale gravity, collisions and throws use the same fixed step even on
 // a slow display. All particles and bodies are recycled. — GPT-6.3 Astra
 //
@@ -111,6 +227,7 @@ export function universe(firstPass=0,seed=null,dismantle=null){
   // Pieces of broken worlds have their own dice, so a crash never changes
   // which planet the engine deals next.
   const rubble=wreckage(genesis((seed??firstPass)+20983).random,{dismantle,feed:well=>burst(well,'jet',.42)});
+  const flight=moonFlight(bodies,rubble);
   function nearest(aim){
     let best=null,score=Infinity;
     function consider(body,wide,spare,handicap){
@@ -469,6 +586,7 @@ export function universe(firstPass=0,seed=null,dismantle=null){
       held.v.multiplyScalar(Math.exp(-1.09*Math.sqrt(k)*step));
       rubble.twist(held,cross.set(-held.v.y,held.v.x,trailVelocity.z).multiplyScalar(step*2.9));
     }
+    if(flight.moons.length||rubble.pieces.length)flight.advance(held,gripAge);
     rubble.advance(step,{bodies,open,height},held);
     // Swallowed or burnt up in the hand. The beam stays free, as for a world.
     if(held?.shard&&held.phase!=='orbit'){excluded=held.well;held=null;}
@@ -520,14 +638,16 @@ export function universe(firstPass=0,seed=null,dismantle=null){
   }
   return {bodies,flares,nearest,wells,
     // What is left of anything that has been smashed.
-    pieces:rubble.pieces,rings:rubble.rings,
+    pieces:rubble.pieces,rings:rubble.rings,moons:flight.moons,
+    get moonGuide(){return flight.guide(held);},
     // Where two circling holes have got to, for the ripples they send out.
     get merger(){return merger&&{angle:merger.angle,sense:merger.sense,strength:Math.min(1,merger.age/fuse)};},
     get swallowed(){return swallowed;},
     get caught(){return held;},
     get grip(){return lit?smooth(Math.min(1,gripAge/.56)):0;},
-    update(dt,aim,cast,open,releaseAim=null,height=4){
+    update(dt,aim,cast,open,releaseAim=null,height=4,play=true){
       dt=clamp(dt,0,.1);
+      flight.setEnabled(play);
       const first=cast&&cast!==lastCast;
       if(first){
         held=lit=excluded=null;
@@ -559,6 +679,7 @@ export function universe(firstPass=0,seed=null,dismantle=null){
       if(fate){if(cast)lastHover=null;else brush(aim);}
       if(!cast)lit=excluded=null;
       if(held&&!cast?.held){
+        if(cast&&!first)flight.letGo(held,trailVelocity);
         held.v.addScaledVector(trailVelocity,.24).clampLength(0,14);
         held=null;throwTime=2.4;
       }

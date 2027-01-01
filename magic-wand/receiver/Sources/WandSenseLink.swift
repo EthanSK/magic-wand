@@ -491,8 +491,10 @@ final class WandSenseLink: NSObject, CBCentralManagerDelegate, CBPeripheralDeleg
             // Give every attachment a chance to identify before accepting
             // Bluetooth. Never resolve a partial list by its arrival order.
             if !unresolved || fixedID != nil || now-(decisionStarted ?? now)>4+Double(ports.count) {
+                // Ethan keeps the spare plugged in to charge. An update pauses
+                // input, but that pause must not give the spare control.
                 pinnedID=WandSenseRoster.initial(wired:wired,remembered:roster,fixed:fixedID,unresolved:unresolved,
-                                                  automatic:autoEnabled?()==true)
+                                                  automatic:automaticChoice?()==true)
                 if unresolved && pinnedID == nil { pinnedID=roster?.id }
                 deciding=false
             }
@@ -676,6 +678,7 @@ final class WandSenseLink: NSObject, CBCentralManagerDelegate, CBPeripheralDeleg
     private var automaticTarget:String?
     private var lastSelectedInput = -Double.infinity
     var recentInputWindow=0.0
+    var automaticChoice:(()->Bool)?
     var autoEnabled:(()->Bool)?
     var canTakeOver:(()->Bool)?
     var automaticReady:(()->Bool)?

@@ -19,6 +19,7 @@ const DROPS_PER_ISLE = 80;
 const FLECKS = 260;
 const STONES = 56;
 const SHOAL = 24;
+const BLOOM_SECONDS_PER_UNIT = 0.82;
 
 const BEAST_SIZE = 4.5;
 const BEAST_DEPTH = -4.1;
@@ -554,8 +555,21 @@ const STIPE_VERTEX = `
 // ---------------------------------------------------------------------------------------------
 // Flowers
 
+// Each garden has one pollen colour. A stripe on a passing ray and the
+// petals it opens use the same dye, even after the island moves. — GPT-6.3 Astra
+const POLLEN_COLOUR = `
+  vec3 pollenColour(float id) {
+    if (id < 1.5) return ${paint('#ff5178')};
+    if (id < 2.5) return ${paint('#54f8ed')};
+    if (id < 3.5) return ${paint('#ffe65a')};
+    if (id < 4.5) return ${paint('#be87ff')};
+    return ${paint('#ff9752')};
+  }
+`;
+
 const FLOWER_VERTEX = `
   ${AIR}
+  uniform vec4 uPollination[ISLES];
   attribute vec4 aPart;
   attribute vec4 aRoot;
   attribute vec4 aBloom;
@@ -563,12 +577,15 @@ const FLOWER_VERTEX = `
   varying vec3 vWorld;
   varying vec3 vFace;
   varying vec4 vPart;
-  varying vec2 vMood;
+  varying vec4 vMood;
   void main() {
     vec3 root = isleToWorld(aRoot.xyz, aRoot.w);
     vec4 air = windAt(toPlane(root));
     float open = aOpen;
-    float size = aBloom.x * (0.32 + 0.68 * open + 0.20 * sin(open * 3.14159));
+    vec4 dye = uPollination[int(aRoot.w)];
+    float age = uTime - dye.y - length(aRoot.xz - dye.zw) * ${BLOOM_SECONDS_PER_UNIT};
+    float wave = step(0.5, dye.x) * smoothstep(0.0, 0.32, age) * (1.0 - smoothstep(0.65, 3.5, age));
+    float size = aBloom.x * (0.32 + 0.68 * open + 0.20 * sin(open * 3.14159) + 0.66 * wave);
     vec3 axis = normalize(vec3(aBloom.z + air.x * 0.45, 1.0 + min(air.y, 0.0) * 0.4, aBloom.w));
     vec3 ea = normalize(cross(axis, vec3(0.0, 0.0, 1.0)));
     vec3 eb = cross(ea, axis);
@@ -598,17 +615,18 @@ const FLOWER_VERTEX = `
     vWorld = p;
     vFace = n;
     vPart = aPart;
-    vMood = vec2(aBloom.y, open);
+    vMood = vec4(aBloom.y, open, dye.x, wave);
     gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0);
   }
 `;
 
 const FLOWER_FRAGMENT = `
   ${LIGHT}
+  ${POLLEN_COLOUR}
   varying vec3 vWorld;
   varying vec3 vFace;
   varying vec4 vPart;
-  varying vec2 vMood;
+  varying vec4 vMood;
   void main() {
     vec3 view = normalize(vWorld - cameraPosition);
     vec3 n = normalize(vFace);
@@ -626,6 +644,7 @@ const FLOWER_FRAGMENT = `
     skin = mix(skin, ${paint('#ffe9a8')}, heart);
     vec3 bud = ${paint('#a9b45a')};
     skin = mix(bud, skin, smoothstep(0.08, 0.55, vMood.y));
+    skin = mix(skin, pollenColour(vMood.z) * 1.6, vMood.w * (1.0 - heart));
     skin = mix(skin, ${paint('#6d8235')}, stalk);
     vec3 c = skin * daylight(n, 1.0);
     c += skin * SUNLIGHT * (0.22 + 0.5 * abs(dot(n, KEY))) * 0.42 * uShade * (1.0 - stalk);
@@ -653,6 +672,7 @@ const RAY_VERTEX = `
   varying vec3 vSpot;
   varying vec4 vData;
   varying float vMark;
+  varying float vPollen;
   void main() {
     #ifdef ANCIENT
       vec4 beat = uBeat;
@@ -678,6 +698,7 @@ const RAY_VERTEX = `
     vSpot = position;
     vData = aData;
     vMark = beat.z;
+    vPollen = beat.w;
     gl_Position = projectionMatrix * viewMatrix * w;
   }
 `;
@@ -686,6 +707,7 @@ const RAY_VERTEX = `
 // a travelling garden, with its bumps taken from the baked slopes. — Claude Opus 5.6
 const RAY_FRAGMENT = `
   ${LIGHT}
+  ${POLLEN_COLOUR}
   uniform sampler2D uNoise;
   varying vec3 vWorld;
   varying vec3 vFace;
@@ -694,6 +716,7 @@ const RAY_FRAGMENT = `
   varying vec3 vSpot;
   varying vec4 vData;
   varying float vMark;
+  varying float vPollen;
   void main() {
     vec3 view = normalize(vWorld - cameraPosition);
     vec3 n = normalize(vFace);
@@ -724,6 +747,8 @@ const RAY_FRAGMENT = `
       vec3 back = mix(${paint('#1d5f6e')}, ${paint('#3b4f74')}, vMark);
       back = mix(back, ${paint('#103a4a')}, exp(-a * a * 60.0) * 0.55);
       back = mix(back, ${paint('#ffe3c2')}, dots * 0.75 * smoothstep(0.06, 0.2, a));
+      float stripe = smoothstep(0.14, 0.42, a) * (1.0 - smoothstep(0.64, 0.94, a));
+      back = mix(back, pollenColour(vPollen) * (1.25 + dots), stripe * step(0.5, vPollen));
       float eye = length(print - vec2(0.15, 0.335));
     #endif
 
@@ -1466,7 +1491,7 @@ function instanced(base, attributes) {
 
 // ---------------------------------------------------------------------------------------------
 
-export function create({ scene, random, glow }) {
+export function create({ scene, random, glow, zonePlay = true }) {
   const range = (a, b) => a + (b - a) * random();
   const noise = makeNoise(random);
 
@@ -1479,6 +1504,7 @@ export function create({ scene, random, glow }) {
     rain: new Float32Array(ISLES * 4),
     spread: new Float32Array(ISLES),
     reach: new Float32Array(ISLES),
+    pollination: new Float32Array(ISLES * 4),
   };
   const shared = {
     uTime: { value: 0 },
@@ -1495,6 +1521,7 @@ export function create({ scene, random, glow }) {
     uRain: { value: field.rain },
     uSpread: { value: field.spread },
     uReach: { value: field.reach },
+    uPollination: { value: field.pollination },
     uBeat: { value: new T.Vector4(0, 0.15, 0, 0) },
     uPulse: { value: 0 },
   };
@@ -1688,7 +1715,7 @@ export function create({ scene, random, glow }) {
   add(instanced(leafGeometry(5, 1, false), plain), paintWith(LEAF_VERTEX, LEAF_FRAGMENT, { side: T.DoubleSide }));
   add(instanced(stipeGeometry(26, 3), stems), paintWith(STIPE_VERTEX, LEAF_FRAGMENT, { side: T.DoubleSide }));
 
-  // --- Flowers: closed buds from the start, opened only by rain or the old ray, and they stay ---
+  // --- Flowers: rain, the old ray and windborne pollen all leave open flowers behind. — Claude Opus 5.6, GPT-6.3 Astra
 
   const flowers = [];
   const beds = { aRoot: [], aBloom: [] };
@@ -1700,10 +1727,13 @@ export function create({ scene, random, glow }) {
       beds.aRoot.push(at.x, at.y - 0.01, at.z, i);
       beds.aBloom.push(range(0.055, 0.105) * (i === 0 ? 1.12 : 0.92), random(), Math.cos(turn) * out * 0.7 + range(-0.2, 0.2),
         Math.sin(turn) * out * 0.85 + 0.25);
-      flowers.push({ isle: i, x: at.x, y: at.y, z: at.z, dose: 0, need: range(0.5, 5.5), open: 0, wake: false });
+      const nursery = zonePlay && k < 5;
+      flowers.push({ isle: i, x: at.x, y: at.y, z: at.z, dose: 0, need: range(0.5, 5.5),
+        open: nursery ? 1 : 0, wake: nursery, arrival: Infinity });
     }
   });
   const openness = new T.InstancedBufferAttribute(new Float32Array(flowers.length), 1);
+  flowers.forEach((f, i) => { openness.array[i] = f.open; });
   openness.setUsage(T.DynamicDrawUsage);
   add(instanced(flowerGeometry(), { ...beds, aOpen: openness }), paintWith(FLOWER_VERTEX, FLOWER_FRAGMENT, { side: T.DoubleSide }));
 
@@ -1802,7 +1832,7 @@ export function create({ scene, random, glow }) {
   const hand = { known: false, x: 0, y: 0, vx: 0, vy: 0, busy: false };
   const hold = { x: 0, y: 0, power: 0, turn: 1 };
   const press = { on: false, x: 0, y: 0 };
-  const pen = { current: null, x: 0, y: 0, byHand: true, stroke: 0 };
+  const pen = { current: null, x: 0, y: 0, byHand: true, stroke: 0, garden: -1 };
   const breath = { current: null, byHand: false, time: -1, kind: 0, stroke: -1 };
   const trail = { x: new Float32Array(220), y: new Float32Array(220), n: 0, closed: false };
   const air = { x: 0, y: 0 };
@@ -1825,7 +1855,7 @@ export function create({ scene, random, glow }) {
     }
     if (!pick) pick = currents[0];
     Object.assign(pick, { live: true, open: true, byHand: owner.byHand, serial: serial++, stroke: owner.stroke, n: 1, step: 0.14,
-      last: now, life: 17, gust, fade: 1, dying: false, loop: -1, weight: 0 });
+      last: now, life: 17, gust, fade: 1, dying: false, loop: -1, weight: 0, garden: owner.garden ?? -1, visited: 0 });
     pick.x[0] = x;
     pick.y[0] = y;
     pick.born[0] = now;
@@ -2133,6 +2163,10 @@ export function create({ scene, random, glow }) {
       introduced = true;
       Object.assign(press, { on: true, x, y });
       Object.assign(pen, { current: null, x, y, stroke: pen.stroke + 1 });
+      if (zonePlay) {
+        pen.garden = gardenAt(x, y);
+        if (pen.garden >= 0) paintGarden(pen.garden, pen.garden, x);
+      }
       trail.n = 0;
       trail.closed = false;
       ring(x, y, 0.95);
@@ -2327,6 +2361,44 @@ export function create({ scene, random, glow }) {
     });
   }
 
+  // Start a wind over a flowering island. The shoal must actually visit a
+  // different garden before its buds open. The automatic breeze and a stroke
+  // drawn across empty sky cannot sow anything. — GPT-6.3 Astra
+  function gardenAt(x, y) {
+    let nearest = -1, score = 1;
+    for (let i = 0; i < ISLES; i++) {
+      const b = isles[i], k = (8 - b.z) / 8;
+      const d = ((x * k - b.x) / (b.r + 0.19)) ** 2 + ((y * k - b.y - 0.08) / 0.52) ** 2;
+      if (d < score) { nearest = i; score = d; }
+    }
+    return nearest;
+  }
+
+  function paintGarden(i, source, x) {
+    const bed = isles[i], across = clamp(x * (8 - bed.z) / 8 - bed.x, -bed.r, bed.r);
+    put4(field.pollination, i, source + 1, now, across, 0);
+    if (i === source) return;
+    for (const f of flowers) {
+      if (f.isle !== i || f.wake) continue;
+      f.arrival = now + Math.hypot(f.x - across, f.z) * BLOOM_SECONDS_PER_UNIT;
+    }
+    bed.vy += 0.18 / bed.mass;
+  }
+
+  function carryPollen(r) {
+    const c = r.ride;
+    if (!c || c.garden < 0) return 0;
+    const k = 8 / (8 - r.z), x = r.x * k, y = r.y * k;
+    const here = gardenAt(x, y);
+    if (here === c.garden) r.collected = c.serial;
+    if (r.collected !== c.serial) return 0;
+    if (here >= 0 && here !== c.garden && !(c.visited & (1 << here))) {
+      c.visited |= 1 << here;
+      paintGarden(here, c.garden, x);
+    }
+    return c.garden + 1;
+  }
+
   function waterFlowers(dt) {
     let changed = false;
     flowers.forEach((f, i) => {
@@ -2338,7 +2410,7 @@ export function create({ scene, random, glow }) {
           if (k === f.isle || from.soak < 0.25 || from.y - from.drop * 0.3 < y) continue;
           if (Math.abs(x - from.x - 0.1) < field.spread[k]) f.dose += dt * from.soak;
         }
-        if (f.dose > f.need) {
+        if (f.dose > f.need || now >= f.arrival) {
           f.wake = true;
           if (random() < 0.5) spawnFleck(x, y + 0.1, bed.z + f.z, range(-0.2, 0.2), 0.3, 0, range(0.014, 0.026), range(2, 4), 2);
         }
@@ -2609,7 +2681,7 @@ export function create({ scene, random, glow }) {
       basis.makeBasis(wing.multiplyScalar(r.size), roof.multiplyScalar(r.size), nose.multiplyScalar(r.size));
       basis.setPosition(r.x, r.y, r.z);
       basis.toArray(shoalMesh.instanceMatrix.array, i * 16);
-      put4(beats.array, i, r.beat, r.effort, r.mark, 0);
+      put4(beats.array, i, r.beat, r.effort, r.mark, zonePlay ? carryPollen(r) : 0);
     }
     shoalMesh.instanceMatrix.needsUpdate = true;
     beats.needsUpdate = true;

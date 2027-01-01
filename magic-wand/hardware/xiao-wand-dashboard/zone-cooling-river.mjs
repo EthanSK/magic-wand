@@ -325,7 +325,7 @@ const SPAN_VERT = `${LIB}
 attribute vec4 aFrom,aTo;
 attribute vec2 aGlass;
 varying vec3 vP,vN;
-varying float vHeat;
+varying float vHeat,vPollen;
 void main(){
   float t=position.x, sag=aFrom.w;
   vec3 axis=aTo.xyz-aFrom.xyz; float len=length(axis);
@@ -337,11 +337,12 @@ void main(){
   vN=side*cos(position.y)+up*sin(position.y);
   vP=c+vN*R*(.70+.13*sin(t*37.+position.z*2.));
   vHeat=aGlass.x*(.82+.18*sin(t*19.+position.z*4.));
+  vPollen=1.-smoothstep(.02,.21,abs(t-aTo.w));
   gl_Position=projectionMatrix*modelViewMatrix*vec4(vP,1.);
 }`;
 const SPAN_FRAG = `${LIB}
 varying vec3 vP,vN;
-varying float vHeat;
+varying float vHeat,vPollen;
 void main(){
   vec3 to=uCam-vP; float dist=length(to); vec3 V=to/dist, N=normalize(vN);
   float c=max(dot(N,V),0.);
@@ -350,6 +351,7 @@ void main(){
   col+=film*vec3(.34,.20,.52)*pow(1.-c,1.4)*(1.-vHeat)*.75;
   col+=vec3(1.5,.17,.02)*max(-N.y,0.)*.28;
   col=mix(col,crHeat(vHeat*1.02),smoothstep(.06,.5,vHeat));
+  col+=vec3(.36,1.,.63)*vPollen;
   col=crFog(col,dist);
   ${FINISH}
 }`;
@@ -460,22 +462,23 @@ void main(){
 const PLANT_VERT = `${LIB}
 attribute vec2 aKind;
 attribute vec4 aPlace;
-attribute vec2 aGrow;
+attribute vec3 aGrow;
 varying vec3 vP,vN;
-varying vec3 vKind;
+varying vec4 vKind;
 void main(){
   float g=clamp(aGrow.x,0.,1.), open=smoothstep(aKind.y,min(aKind.y+.35,1.),g);
   float turn=aGrow.y*6.2832, c=cos(turn), s=sin(turn);
   vec3 p=position; p.xz*=mix(.35,1.,open); p.y*=open;
+  p.y*=1.+aGrow.z*.31;
   p.x+=sin(uTime*.9+aPlace.x*2.+aPlace.z)*.05*p.y;
   p=vec3(p.x*c-p.z*s,p.y,p.x*s+p.z*c)*step(.001,g);
   vN=vec3(normal.x*c-normal.z*s,normal.y,normal.x*s+normal.z*c);
-  vP=aPlace.xyz+p*aPlace.w; vKind=vec3(aKind.x,position.y,g);
+  vP=aPlace.xyz+p*aPlace.w; vKind=vec4(aKind.x,position.y,g,aGrow.z);
   gl_Position=projectionMatrix*modelViewMatrix*vec4(vP,1.);
 }`;
 const PLANT_FRAG = `${LIB}
 varying vec3 vP,vN;
-varying vec3 vKind;
+varying vec4 vKind;
 void main(){
   vec3 to=uCam-vP; float dist=length(to); vec3 V=to/dist, N=normalize(vN+1e-5);
   float thin=max(dot(-N,CR_DAWN),0.); if(dot(N,V)<0.)N=-N;
@@ -485,6 +488,8 @@ void main(){
   vec3 light=vec3(.52,.42,.70)*(.6+.4*N.y)+vec3(1.7,.95,.85)*max(dot(N,CR_DAWN),0.);
   light+=vec3(.55,.52,.72)*max(dot(N,CR_FILL),0.)+vec3(1.2,.85,.5)*thin*.5;
   vec3 col=alb*light*mix(.45,1.,clamp(vKind.y*2.4,0.,1.));
+  vec3 bloom=mix(vec3(.03,.72,.51),vec3(1.,.57,.09),step(.5,vKind.x));
+  col+=bloom*vKind.w*(.12+.9*vKind.y);
   col=crFog(col,dist);
   ${FINISH}
 }`;
@@ -1019,7 +1024,7 @@ function makeTerrain(random) {
   };
 }
 
-export function create({ scene, random, glow }) {
+export function create({ scene, random, glow, zonePlay = true }) {
   const land = new T.Group();
   land.rotation.x = PITCH; scene.add(land);
   scene.background = new T.Color(0x0b0612);
@@ -1154,8 +1159,8 @@ export function create({ scene, random, glow }) {
   add(land, skaterMesh.geometry, SKATER_VERT, SKATER_FRAG, both);
   const dropMesh = instanced(buffer(sphereData()), DROPS, { aPlace: 4, aFly: 4 });
   add(land, dropMesh.geometry, DROP_VERT, DROP_FRAG);
-  const plantMesh = instanced(plantGeometry(random), PLANTS, { aPlace: 4, aGrow: 2 });
-  add(land, plantMesh.geometry, PLANT_VERT, PLANT_FRAG, both);
+  const plantMesh = instanced(plantGeometry(random), PLANTS, { aPlace: 4, aGrow: 3 });
+  add(land, plantMesh.geometry, PLANT_VERT, PLANT_FRAG, both).name = 'Rain garden';
   const jetMesh = instanced(wrapGrid(14, 18), 3, { aVent: 4 });
   add(land, jetMesh.geometry, JET_VERT, JET_FRAG, both);
   const quad = buffer({ position: [[-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3] }, [0, 1, 2, 0, 2, 3]);
@@ -1504,12 +1509,12 @@ export function create({ scene, random, glow }) {
   }
 
   // ---- Bridges ----
-  const spans = Array.from({ length: SPANS }, () => ({ state: 0, ax: 0, ay: 0, az: 0, bx: 0, by: 0, bz: 0, sag: 0, heat: 0, size: 0, ca: 0, cb: 0, ha: 0, hb: 0, fall: 0 }));
+  const spans = Array.from({ length: SPANS }, () => ({ state: 0, ax: 0, ay: 0, az: 0, bx: 0, by: 0, bz: 0, sag: 0, heat: 0, size: 0, ca: 0, cb: 0, ha: 0, hb: 0, fall: 0, pollenAt: -1, backward: false }));
   let spanAt = 0;
   function beginSpan(cell) {
     for (let n = 0; n < SPANS; n++) if (spans[(spanAt + n) % SPANS].state === 0) { spanAt = (spanAt + n) % SPANS; break; }
     const s = spans[spanAt], k = spanAt; spanAt = (spanAt + 1) % SPANS;
-    Object.assign(s, { state: 1, ca: cell, ax: cellX[cell], ay: topOf(cell), az: cellZ[cell], bx: cellX[cell], by: topOf(cell) + 0.1, bz: cellZ[cell], sag: 0.04, heat: 1, size: 0.07, fall: 0 });
+    Object.assign(s, { state: 1, ca: cell, ax: cellX[cell], ay: topOf(cell), az: cellZ[cell], bx: cellX[cell], by: topOf(cell) + 0.1, bz: cellZ[cell], sag: 0.04, heat: 1, size: 0.07, fall: 0, pollenAt: -1 });
     return k;
   }
   function finishSpan(s) {
@@ -1525,6 +1530,8 @@ export function create({ scene, random, glow }) {
     for (let k = 1; k < 5; k++) steam(mix(s.ax, s.bx, k / 5), mix(s.ay, topOf(best), k / 5), mix(s.az, s.bz, k / 5), 0.13, 0.6, 0.4, 1.8);
     evaporate((s.ax + s.bx) / 2, (s.az + s.bz) / 2, 0.07); knock(s.bx, s.bz, 0.5);
   }
+  const supported = bridge => D[bridge.ca] <= 0.04 && D[bridge.cb] <= 0.04 &&
+    topOf(bridge.ca) >= bridge.ha - 0.22 && topOf(bridge.cb) >= bridge.hb - 0.22;
   function moveSpans(dt) {
     const { aFrom, aTo, aGlass } = spanMesh.arrays;
     for (let i = 0; i < SPANS; i++) {
@@ -1536,7 +1543,7 @@ export function create({ scene, random, glow }) {
         const a = topOf(s.ca), b = topOf(s.cb), ease_ = Math.min(1, dt * 9);
         s.ay += (a - s.ay) * ease_; s.by += (b - s.by) * ease_; s.heat = Math.max(0, s.heat - dt * 0.17);
         // A bridge lasts as long as both of its feet do.
-        if (D[s.ca] > 0.04 || D[s.cb] > 0.04 || a < s.ha - 0.22 || b < s.hb - 0.22) s.state = 3;
+        if (!supported(s)) s.state = 3;
         s.ha = Math.max(s.ha, a); s.hb = Math.max(s.hb, b);
       } else if (s.state === 3) {
         s.fall += dt * 3.4; s.by -= s.fall * dt; s.sag += dt * 0.5; s.heat = Math.min(1, s.heat + dt * 0.4);
@@ -1545,6 +1552,8 @@ export function create({ scene, random, glow }) {
       }
       aFrom[i * 4] = s.ax; aFrom[i * 4 + 1] = s.ay - 0.02; aFrom[i * 4 + 2] = s.az; aFrom[i * 4 + 3] = s.sag;
       aTo[i * 4] = s.bx; aTo[i * 4 + 1] = s.by - 0.02; aTo[i * 4 + 2] = s.bz; aGlass[i * 2] = s.heat; aGlass[i * 2 + 1] = s.state ? s.size : 0;
+      const pollen = (time - s.pollenAt) / 0.32;
+      aTo[i * 4 + 3] = s.state === 2 && pollen >= -0.2 && pollen <= 1.2 ? (s.backward ? 1 - pollen : pollen) : -1;
     }
     spanMesh.touch('aFrom', 'aTo', 'aGlass');
   }
@@ -1639,24 +1648,104 @@ export function create({ scene, random, glow }) {
 
   // ---- Garden ----
   const plantOf = new Int16Array(CELLS).fill(-1), plants = Array.from({ length: PLANTS }, () => ({ cell: -1, grown: 0, size: 0, dx: 0, dz: 0 }));
+
+  // Bring rain down to paint a living trail on the riverbank. A tap passes
+  // pollen through three rings of neighbouring stone. Lava breaks the chain,
+  // but a glass bridge that has cooled gives it a way across. — GPT-6.3 Astra
+  const bloomAt = zonePlay ? floats() : null;
+  const frontier = zonePlay ? new Int16Array(CELLS) : null;
+  const visited = zonePlay ? new Uint8Array(CELLS) : null;
+  const fertile = i => i >= 0 && i !== seedCell && D[i] < 0.004 && S[i] < 0.12 && E[i] < 0.72;
+  function sow(cell, rings) {
+    if (!fertile(cell)) return;
+    visited.fill(0);
+    frontier[0] = cell;
+    visited[cell] = 1;
+    let first = 0, end = 1;
+    for (let ring = 0; ring <= rings && first < end; ring++) {
+      const limit = end;
+      for (; first < limit; first++) {
+        const i = frontier[first];
+        const arrival = time + 0.15 * ring + 0.06 * hash[i];
+        if (!bloomAt[i] || bloomAt[i] > arrival || time - bloomAt[i] > 0.65) bloomAt[i] = arrival;
+        if (ring === rings) continue;
+        for (let k = 0; k < 6; k++) {
+          const j = nbr[i * 6 + k];
+          if (fertile(j) && !visited[j] && Math.abs(topOf(i) - topOf(j)) < 0.46) {
+            frontier[end++] = j;
+            visited[j] = 1;
+          }
+        }
+        if (rings > 1) for (const bridge of spans) {
+          if (bridge.state !== 2 || bridge.heat > 0.3 || !supported(bridge)) continue;
+          const to = bridge.ca === i ? bridge.cb : bridge.cb === i ? bridge.ca : -1;
+          if (fertile(to) && !visited[to]) {
+            bridge.pollenAt = arrival;
+            bridge.backward = bridge.cb === i;
+            frontier[end++] = to;
+            visited[to] = 1;
+          }
+        }
+      }
+    }
+  }
+
+  // A flower rises above its column. Test the whole stem against the camera
+  // ray so the visitor can touch its crown as well as its roots. — GPT-6.3 Astra
+  function pickFlower() {
+    let nearest = -1, best = 0.19;
+    for (const plant of plants) {
+      const i = plant.cell;
+      if (i < 0 || plant.grown < 0.34 || !fertile(i)) continue;
+      const z = cellZ[i] + plant.dz;
+      if (hit.ok && z < hit.z - 0.35) continue;
+      const along = (z - eye.z) / ray.z;
+      const height = eye.y + ray.y * along - topOf(i);
+      const gap = Math.hypot(eye.x + ray.x * along - cellX[i] - plant.dx, height - clamp(height, 0, plant.size));
+      if (gap < best) { nearest = i; best = gap; }
+    }
+    return nearest;
+  }
+
+  // Reuse old, quiet clumps at capacity. Their moss remains while flowers move
+  // to the new rain. No extra meshes accumulate during long visits. — GPT-6.3 Astra
+  function replaceClump() {
+    let slot = -1, oldest = time - 2;
+    for (let n = 0; n < PLANTS; n++) {
+      const i = plants[n].cell;
+      if (bloomAt[i] < oldest) { slot = n; oldest = bloomAt[i]; }
+    }
+    if (slot >= 0) plantOf[plants[slot].cell] = -1;
+    return slot;
+  }
+
   function moveGarden(dt) {
     for (let i = 0, p = 0; i < CELLS; i++) {
-      if (M[i] < 0.34 || hash[i] < 0.40 || plantOf[i] >= 0 || i === seedCell) continue;
+      if (bloomAt?.[i] && !fertile(i)) bloomAt[i] = 0;
+      const rooting = bloomAt?.[i] && time >= bloomAt[i] && time < bloomAt[i] + 1.8;
+      if (rooting) {
+        R[i] = Math.max(R[i], 0.75);
+        M[i] = Math.min(1, M[i] + dt * 2.3);
+      }
+      if (M[i] < 0.34 || (!rooting && hash[i] < 0.40) || plantOf[i] >= 0 || i === seedCell) continue;
       while (p < PLANTS && plants[p].cell >= 0) p++;
-      if (p >= PLANTS) break;
-      plantOf[i] = p;
-      Object.assign(plants[p], { cell: i, grown: 0.002, size: 0.17 + 0.15 * random(), dx: (random() - 0.5) * 0.10, dz: (random() - 0.5) * 0.10 });
+      const slot = p < PLANTS ? p : rooting ? replaceClump() : -1;
+      if (slot < 0) continue;
+      plantOf[i] = slot;
+      Object.assign(plants[slot], { cell: i, grown: 0.002, size: 0.17 + 0.15 * random(), dx: (random() - 0.5) * 0.10, dz: (random() - 0.5) * 0.10 });
     }
     const { aPlace, aGrow } = plantMesh.arrays;
     for (let n = 0; n < PLANTS; n++) {
       const p = plants[n], i = p.cell;
+      const age = bloomAt?.[i] ? time - bloomAt[i] : Infinity;
       if (i >= 0) {
         if (D[i] > 0.01 || S[i] > 0.24) { p.grown -= dt * 1.4; if (random() < dt * 3) steam(cellX[i], topOf(i), cellZ[i], 0.07, 0.8, 0.3, 1.2); }
-        else p.grown += (clamp((M[i] - 0.28) * 1.5, 0, 1) - p.grown) * dt * 0.33;
+        else p.grown += (clamp((M[i] - 0.28) * 1.5, 0, 1) - p.grown) * dt * (age >= 0 && age < 1.8 ? 5 : 0.33);
         if (p.grown <= 0) { p.cell = -1; plantOf[i] = -1; p.grown = 0; }
-        else { aPlace[n * 4] = cellX[i] + p.dx; aPlace[n * 4 + 1] = topOf(i) - 0.012; aPlace[n * 4 + 2] = cellZ[i] + p.dz; aPlace[n * 4 + 3] = p.size; aGrow[n * 2 + 1] = hash[i]; }
+        else { aPlace[n * 4] = cellX[i] + p.dx; aPlace[n * 4 + 1] = topOf(i) - 0.012; aPlace[n * 4 + 2] = cellZ[i] + p.dz; aPlace[n * 4 + 3] = p.size; aGrow[n * 3 + 1] = hash[i]; }
       }
-      aGrow[n * 2] = p.grown;
+      aGrow[n * 3] = p.grown;
+      aGrow[n * 3 + 2] = ease(0, 0.26, age) * (1 - ease(0.85, 2.7, age));
     }
     plantMesh.touch('aPlace', 'aGrow');
   }
@@ -1758,7 +1847,8 @@ export function create({ scene, random, glow }) {
 
   const ray = new T.Vector3(), beam = new T.Vector3(), eye = U.uCam.value;
   const hit = { ok: false, x: 0, y: 0, z: 0, cell: 0 };
-  const hand = { mode: '', x: 0, z: 0, y: 0, startX: 0, startY: 0, low: 0, hot: false, cell: 0, span: -1, moved: 0 };
+  const hand = { mode: '', x: 0, z: 0, y: 0, startX: 0, startY: 0, low: 0, hot: false, cell: 0, span: -1, moved: 0,
+    flower: -1, watered: -1, sowAgain: 0 };
   let lastX = null, lastY = null, hover = 0, linger = 0;
 
   // March the pointer's ray over the heights the visitor can see, including the seed's column.
@@ -1778,6 +1868,8 @@ export function create({ scene, random, glow }) {
   function press(frame) {
     const { aim } = frame;
     quiet = 0; hand.startX = aim.x; hand.startY = hand.low = aim.y; hand.span = -1; hand.moved = 0;
+    hand.watered = -1;
+    hand.flower = zonePlay ? pickFlower() : -1;
     if (!hit.ok) {
       hand.mode = Math.abs(aim.x - 1.66) < 0.85 && aim.y > 0.55 && aim.y < 2.1 ? 'throat' : 'sky';
       hand.x = acrossAt(-1.4);
@@ -1805,6 +1897,16 @@ export function create({ scene, random, glow }) {
     hand.moved = Math.max(hand.moved, Math.hypot(aim.x - hand.startX, aim.y - hand.startY));
     if (hand.mode === 'sky') {
       weather.left = Math.max(weather.left, 1.5);
+      if (zonePlay && hit.ok) {
+        weather.x = U.uRain.value.x = hit.x;
+        weather.z = U.uRain.value.y = hit.z;
+        if (hand.watered !== hit.cell || time > hand.sowAgain) {
+          sow(hit.cell, 1);
+          hand.watered = hit.cell;
+          hand.sowAgain = time + 1;
+        }
+        return;
+      }
       const x = clamp(acrossAt(-1.4), -4.5, 4.5); weather.x += (x - weather.x) * Math.min(1, dt * 3); U.uRain.value.x = weather.x;
       return;
     }
@@ -1829,9 +1931,13 @@ export function create({ scene, random, glow }) {
   }
 
   function release(frame) {
+    const quickTap = hand.span < 0 && frame.age < 0.26 && hand.moved < 0.16;
     if (hand.span >= 0) { if (spans[hand.span].state === 1) finishSpan(spans[hand.span]); }
-    else if (hand.mode === 'rock' && frame.age < 0.26 && hand.moved < 0.16) tap(hand.x, hand.z);
+    else if (hand.mode === 'rock' && quickTap) tap(hand.x, hand.z);
     else if (hand.mode === 'throat') cough = 0.5;             // it was being held shut, and now it clears itself
+    // A flower can rise above the skyline. Let its tap work there too, and
+    // exclude any bridge whose support was just broken by the same tap.
+    if (quickTap && hand.flower >= 0) sow(hand.flower, 3);
     hand.span = -1; hand.mode = '';
   }
 

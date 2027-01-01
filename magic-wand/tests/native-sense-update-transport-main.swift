@@ -571,6 +571,23 @@ do {
         var allowed=true, enabled=true, released=false, messages=[String](), activeLines=0
         var devices=WandSenseRoster(id:second)
         devices.names=[first:"Spare",second:"Active"];devices.preferred=second
+        // Restart during an update with the saved Bluetooth Wand asleep
+        // and only the charging spare on USB. No listeners may run yet.
+        for automatic in [true,false] {
+            let boot=WandSenseLink()
+            boot.roster=devices
+            boot.automaticChoice={automatic}
+            boot.autoEnabled={false}
+            boot.canTakeOver={false}
+            boot.start()
+            boot.attachFixtures([first],boot:true)
+            let selected=automatic ? second : first
+            precondition(boot.pinnedID==selected && !boot.switching)
+            boot.autoEnabled={automatic}
+            boot.attachFixtures([first])
+            precondition(boot.pinnedID==selected && !boot.switching)
+            boot.end()
+        }
         precondition(WandSenseRoster.initial(wired:[first],remembered:devices,fixed:nil,unresolved:false,automatic:true)==second)
         precondition(WandSenseRoster.initial(wired:[first],remembered:devices,fixed:nil,unresolved:false,automatic:false)==first)
         precondition(WandSenseRoster.initial(wired:[first],remembered:devices,fixed:first,unresolved:false,automatic:true)==first)

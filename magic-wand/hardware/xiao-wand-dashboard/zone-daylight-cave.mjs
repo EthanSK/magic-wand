@@ -39,6 +39,9 @@ const POOL_COUNT = 9;
 // Fixed neighbours keep each landing place easing along one straight move when the hand changes
 // pool. A free reflection was tried on paper and swings wildly at grazing angles. — Claude Opus 5.6
 const NEXT = [4, 5, 4, 4, 5, 6, 7, 8, 9, 9];
+// A crystal grown in a sunlit pool turns the reflection towards another
+// shelf. No shortcut directly to the hidden chamber. — GPT-6.3 Astra
+const TURNED = [7, 6, 7, 7, 6, 7, 5, 4];
 const FACES = [
   [1.2, 1.8, -5.0], [1.6, 1.7, -4.8], [0.0, 1.9, -5.2], [0.5, 1.8, -5.4], [3.0, 1.3, -4.2],
   [0.6, 1.8, -5.2], [0.0, 1.7, -5.4], [2.7, 1.2, -5.6], [1.9, 1.3, -9.6], [0.4, 2.0, -12.0],
@@ -504,6 +507,7 @@ void main(){
 // The shaft is the exact path length through a cylinder of lit air, turned to face the eye. Dust and
 // the ragged opening give it streaks. — Claude Opus 5.6
 const BEAM_VERTEX = `${LIGHT_GLSL}
+uniform vec2 uTurned;
 varying vec3 vP;
 varying vec3 vB;
 varying vec3 vAxis;
@@ -524,6 +528,7 @@ void main(){
   vB=vec3(position.x,along,position.z);
   vAxis=axis;
   vHue=mix(SUNLIGHT,vec3(.68,.95,.76),min(position.x*.12,.5));
+  if(i>0) vHue=mix(vHue,vec3(.28,.96,1.44),i<3?uTurned.x:uTurned.y);
   vPower=uW[i]*(position.x<.5?smoothstep(0.,.55,along):1.);
   gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);
 }
@@ -849,7 +854,7 @@ void main(){
 }
 `;
 
-export function create({ scene, random, glow }) {
+export function create({ scene, random, glow, zonePlay = true }) {
   const root = new T.Group();
   root.rotation.x = TILT;
   scene.add(root);
@@ -981,6 +986,7 @@ export function create({ scene, random, glow }) {
   const hole = shellPoint(2.41, -5.0, new T.Vector3());
   const U = {
     uTime: { value: 0 }, uEye: { value: new T.Vector3(0, 1, 8) },
+    uTurned: { value: new T.Vector2() },
     uA: { value: vectors(SEGMENTS, () => new T.Vector3()) },
     uB: { value: vectors(SEGMENTS, () => new T.Vector3()) },
     uW: { value: new Array(SEGMENTS).fill(0) }, uWet: { value: new Array(SEGMENTS).fill(0) },
@@ -1301,6 +1307,84 @@ export function create({ scene, random, glow }) {
 
   // ------------------------------------------------------------------ the light path
 
+  // Hold sunlight in any of the near pools to grow a prism. A tap turns
+  // it, including on a return visit after the sun has moved. A drag always
+  // keeps its original meaning. The facets are one shared draw. — GPT-6.3 Astra
+  const prisms = zonePlay ? vectors(FAR_POOL, () => ({ growth: 0, turned: false, turn: 0, glint: 0 })) : [];
+  const gems = zonePlay && instanced(new T.OctahedronGeometry(1), FAR_POOL, { iPrism: 4, iFacet: 3 }, paint(`
+    attribute vec4 iPrism;
+    attribute vec3 iFacet;
+    varying vec3 vF;
+    varying vec3 vN;
+    varying vec3 vP;
+    void main() {
+      float a = iFacet.x, s = sin(a), c = cos(a);
+      mat3 swivel = mat3(c,0.,s, 0.,1.,0., -s,0.,c);
+      vec3 shape = vec3(.16,.245,.096);
+      vec3 p = swivel * (position * shape);
+      p.y += .16;
+      p.x += p.y * (iFacet.y - .5) * .5;
+      vP = iPrism.xyz + p * iPrism.w;
+      vN = normalize(swivel * (normal / shape));
+      vF = iFacet;
+      gl_Position = projectionMatrix * modelViewMatrix * vec4(vP,1.);
+    }
+  `, `${LIGHT_GLSL}
+    varying vec3 vF;
+    varying vec3 vN;
+    varying vec3 vP;
+    void main() {
+      vec3 n = normalize(vN);
+      float face = abs(dot(normalize(uEye - vP), n));
+      vec3 colour = mix(vec3(1.,.42,.08),vec3(.04,.78,1.15),vF.y);
+      vec3 c = colour * (.28 + .68 * face + vF.z + .48 * max(n.y,0.));
+      c += pow(1. - min(face,1.), 3.) * vec3(.75,.92,1.) + vec3(vF.z*.48);
+      gl_FragColor = vec4(settleTone(c),1.);
+      #include <colorspace_fragment>
+    }
+  `), 1);
+  let tapPrism = -1, nearPrism = -1;
+  function lightPrisms(dt) {
+    for (let i = 0; i < FAR_POOL; i++) {
+      const pool = PLACES[i], crystal = prisms[i];
+      let light = 0;
+      for (let j = 0; j < 3; j++) {
+        const node = j ? landings[j - 1] : spot;
+        if ((j ? node.pool : home) !== i) continue;
+        const gap = Math.hypot(node.p.x - pool.x, node.p.z - pool.z);
+        light += U.uW.value[j * 2] * node.wet * (1 - smooth(0.52, 0.82, gap));
+      }
+      const before = crystal.growth;
+      crystal.growth = Math.min(1, before + dt * light * 1.12);
+      if (before < 1 && crystal.growth === 1) {
+        crystal.glint = 1;
+        ring(pool.x, pool.y, pool.z, 0.8);
+      }
+      crystal.turn += ((crystal.turned ? 1 : 0) - crystal.turn) * (1 - Math.exp(-6 * dt));
+      crystal.glint *= Math.exp(-3 * dt);
+      const t = U.uTime.value + i * 1.23, ready = crystal.growth === 1;
+      const size = crystal.growth ** 2 * (1 + crystal.glint * 0.22);
+      gems.iPrism.setXYZW(i, pool.x, pool.y, pool.z, size);
+      gems.iFacet.setXYZ(i, t * 0.58 + crystal.turn * 2.48, crystal.turn,
+        crystal.glint + (ready ? 0.22 * Math.max(0, Math.sin(t * 2.9)) ** 5 : 0) + (i === nearPrism ? 0.4 : 0));
+    }
+    gems.iPrism.needsUpdate = gems.iFacet.needsUpdate = true;
+  }
+
+  // A crystal sticks up out of the water. Test its shape along the same
+  // viewing ray as the pointer, including clicks above the rim. — GPT-6.3 Astra
+  function crystalAtHand() {
+    let pick = -1, best = 1;
+    for (let i = 0; i < prisms.length; i++) {
+      if (prisms[i].growth < 1) continue;
+      const p = PLACES[i], depth = (p.z - E.z) / Math.min(-0.01, D.z);
+      const dx = E.x + depth * D.x - p.x, dy = E.y + depth * D.y - p.y;
+      const score = (dx / 0.33) ** 2 + ((dy - 0.13) / 0.33) ** 2;
+      if (score < best) { pick = i; best = score; }
+    }
+    return pick;
+  }
+
   const E = new T.Vector3(0, 1, 8), D = new T.Vector3(0, 0, -1);
   const newNode = () => ({ p: new T.Vector3(), v: new T.Vector3(), hit: new T.Vector3(), solid: 0, wet: 1, pool: 3 });
   const spot = newNode(), landings = [newNode(), newNode()], throws = [newNode(), newNode()], tail = newNode();
@@ -1345,15 +1429,18 @@ export function create({ scene, random, glow }) {
     // Moving inside one pool leans the whole chain, so small gestures steer as well as large ones.
     const leanX = clamp((spot.p.x - place0.x) / place0.rx, -1, 1), leanZ = clamp((spot.p.z - place0.z) / place0.rz, -1, 1);
     for (let b = 0; b < 2; b++) {
-      const column = bridgeFrom(pool), face = throws[b], landing = landings[b], aim = FACES[pool];
+      const prism = prisms[pool], turned = prism?.turned;
+      const column = turned ? null : bridgeFrom(pool), face = throws[b], landing = landings[b], aim = FACES[pool];
+      U.uTurned.value.setComponent(b, prism?.turn ?? 0);
       const shake = shiver * 0.16 * Math.sin(U.uTime.value * 5.2 + b * 1.7);
       const omega = 4.6 - b * 1.1;
-      settle(face, 'x', (column ? column.x : aim[0] + leanX * 0.75) + shake, omega, dt);
+      const aimX = turned ? PLACES[TURNED[pool]].x * 1.4 : aim[0];
+      settle(face, 'x', (column ? column.x : aimX + leanX * 0.75) + shake, omega, dt);
       settle(face, 'y', column ? column.ground + 0.95 : aim[1], omega, dt);
       settle(face, 'z', column ? column.z : aim[2] + leanZ * 0.5, omega, dt);
       face.solid += ((column ? 1 : 0) - face.solid) * (1 - Math.exp(-3 * dt));
       castToRock(from, face.p, face.hit).lerp(face.p, face.solid);
-      pool = column ? column.to : NEXT[pool];
+      pool = column ? column.to : turned ? TURNED[pool] : NEXT[pool];
       const next = PLACES[pool];
       landing.pool = pool;
       slide(landing, next.x - leanX * next.rx * 0.38 + shake * 0.6, next.z + leanZ * next.rz * 0.34, omega - 0.5, dt);
@@ -1620,13 +1707,27 @@ export function create({ scene, random, glow }) {
     presence = Math.max(presence * Math.exp(-0.45 * dt), Math.min(speed * 0.8, 1));
     flare *= Math.exp(-2.4 * dt);
     probe();
+    if (zonePlay) nearPrism = crystalAtHand();
 
     if (frame.pressed) {
       pressX = frame.x; pressY = frame.y;
+      tapPrism = nearPrism;
       // Water and floor take the sun at once. Stone overhead answers with drops first, and only a
       // hold or a drag from there picks the sun up, so a tap on a curtain stays a tap.
       carrying = hit.kind === 'pool' || hit.kind === 'floor';
       strike();
+    }
+    if (tapPrism >= 0 && (frame.age > 0.35 || Math.hypot(frame.x - pressX, frame.y - pressY) > 0.075)) tapPrism = -1;
+    if (tapPrism >= 0 && frame.released) {
+      const crystal = prisms[tapPrism], pool = PLACES[tapPrism];
+      crystal.turned = !crystal.turned;
+      crystal.glint = 1;
+      ring(pool.x, pool.y, pool.z, 1.2);
+      crown(pool.x, pool.y, pool.z, 6, 1.1);
+      home = tapPrism;
+      rest.set(pool.x, pool.y, pool.z);
+      carrying = false;
+      tapPrism = -1;
     }
     if (frame.down && !carrying && (frame.age > 0.28 || Math.hypot(frame.x - pressX, frame.y - pressY) > 0.06)) carrying = true;
     quiet = frame.down || frame.pressed ? 0 : quiet + dt;
@@ -2102,6 +2203,7 @@ export function create({ scene, random, glow }) {
       readHand(frame, dt);
       steerSun(frame, dt);
       solvePath(dt);
+      if (zonePlay) lightPrisms(dt);
       wakeChamber(dt);
       growPairs(dt);
       runDrops(dt);

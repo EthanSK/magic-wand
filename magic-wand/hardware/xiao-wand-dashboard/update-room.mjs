@@ -1,3 +1,5 @@
+// The Receiver update screen and the observatory share this gallery. Only
+// the observatory can play with the drops or travel beyond the white room.
 import * as T from '../../../docs/lib/three-0.185.1/three.module.min.js';
 import {BEYOND,beyond} from './outer-levels.mjs';
 
@@ -40,6 +42,10 @@ uniform vec3 uLens; // tangent x, tangent y, size of one pixel at distance 1
 uniform vec2 uClear;
 uniform float uTime;
 int side=0;
+#ifdef DROP_PLAY
+uniform float uCharge[17],uResonance;
+uniform bool uConducting;
+#endif
 #ifdef BEYOND
 ${BEYOND}
 #endif
@@ -156,6 +162,23 @@ void main(){
       glue=interior(h,n,rd,nv,glue);
       cover*=1.-smoothstep(.02,1.,uLevels.y);
       #endif
+      #ifdef DROP_PLAY
+      // Light conducts through the weld itself. Weight by distance to each
+      // stretched surface so an unlit neighbour still has a black interior.
+      if(uConducting){
+        float current=0.;
+        for(int i=0;i<count;i++){
+          vec3 local=h-uBlob[i].xyz;
+          local-=uPull[i]*dot(local,uPull[i]);
+          float gap=length(local)-uBlob[i].w;
+          current=max(current,uCharge[i]*(1.-smoothstep(.02,.22,gap)));
+        }
+        float front=abs(nv-fract(current*1.9));
+        vec3 opal=.56+.44*cos(6.2832*(nv+.34*current+.2*uTime+vec3(.14,.28,.52)));
+        glue+=opal*current*(.13+.76*(1.-nv)+.59*exp(-28.*front));
+        glue+=vec3(.87,.46,.12)*uResonance*pow(1.-nv,1.5);
+      }
+      #endif
       col=mix(col,glue,cover);
       if(cover>.5){
         vec4 clip=uVP*vec4(h,1.);
@@ -236,7 +259,7 @@ function shardGeometry(count) {
 // The real update and the journey beyond the sky share one gallery,
 // including its reflections and moving glue. Only the update owns a DOM
 // layer, a separate renderer and a notification. The tour uses its own clock.
-function gallery(scene,camera,interactive){
+function gallery(scene,camera,interactive,zonePlay=false){
   const uniforms = {
     uTime: { value: 0 }, uCam: { value: camera.matrixWorld }, uVP: { value: new T.Matrix4() },
     uEye: { value: camera.position }, uRoom: { value: new T.Vector3(1, TALL, .4) },
@@ -248,6 +271,13 @@ function gallery(scene,camera,interactive){
   const roomMaterial = new T.RawShaderMaterial({ glslVersion: T.GLSL3, uniforms, vertexShader: ROOM_VERTEX,
     defines:interactive?{OUTSIDE:1}:{},
     fragmentShader: ROOM_FRAGMENT, depthFunc: T.AlwaysDepth });
+  const charge=interactive && zonePlay ? new Float32Array(COUNT+3) : null;
+  if(charge){
+    roomMaterial.defines.DROP_PLAY=1;
+    uniforms.uCharge={value:charge};
+    uniforms.uResonance={value:0};
+    uniforms.uConducting={value:false};
+  }
   const shardMaterial = new T.RawShaderMaterial({ glslVersion: T.GLSL3, uniforms, vertexShader: SHARD_VERTEX,
     fragmentShader: SHARD_FRAGMENT, transparent: true, depthWrite: false });
   const shards = shardGeometry(64);
@@ -267,7 +297,7 @@ function gallery(scene,camera,interactive){
     core:i,side:0,heavy:false,r:[.55,.29,.18][i],phase:i*2.6,speed:.8+i*.16,
     p:[0,0,0],v:[0,0,0],f:[0,0,0],a:[0,0,0],w:[0,0,0]
   });
-  let placed=false, clock=0, grab=null;
+  let placed=false, clock=0, grab=null, conducting=false, resonance=0;
   const hand = new T.Vector3();
   // Slow lava-lamp drift. The springs chase it, so the glue lags and overshoots.
   function aim(b) {
@@ -285,6 +315,11 @@ function gallery(scene,camera,interactive){
   }
   function step(h) {
     clock += h;
+    if(conducting){
+      resonance=Math.max(0,resonance-h*.65);
+      for(let i=0;i<charge.length;i++)charge[i]=Math.max(0,charge[i]-h*.18);
+      if(grab)charge[blobs.indexOf(grab)]=1;
+    }
     for (const b of blobs) {
       aim(b);
       const stiff = b.heavy ? 14 : 9, drag = b.heavy ? 4.5 : 1.7;
@@ -306,11 +341,31 @@ function gallery(scene,camera,interactive){
       const d = Math.hypot(A.p[0] - B.p[0], A.p[1] - B.p[1], A.p[2] - B.p[2]) || 1e-3;
       const gap = .74 * (A.size + B.size) - d;
       if (gap < -range) continue;
+      if(conducting && gap>-.16*range){
+        // A bright drop lights the next one only on contact. Each hop
+        // loses energy, so a clump cannot endlessly recharge itself.
+        const from=charge[i]>charge[j]?i:j,to=from===i?j:i;
+        if(charge[from]>.36 && charge[to]<.08)charge[to]=charge[from]-.13;
+      }
       const force = (gap > 0 ? 30 * gap : 8 * gap * (1 + gap / range)) / d;
       const share = B.size ** 3 / (A.size ** 3 + B.size ** 3);
       for (let n = 0; n < 3; n++) {
         const along = force * (A.p[n] - B.p[n]);
         A.f[n] += along * share; B.f[n] -= along * (1 - share);
+      }
+    }
+    if(conducting && resonance===0){
+      let bright=0;
+      for(const value of charge)if(value>.31)bright++;
+      if(bright>=4){
+        // Four connected lights set the whole gallery ringing, flinging
+        // free drops back out to start another chain. Keep the one in hand.
+        resonance=1;
+        for(const [i,b] of blobs.entries()){
+          charge[i]*=.21;
+          if(b.heavy||b===grab)continue;
+          b.v[0]+=1.8*Math.sin(i*2.4);b.v[1]+=1.8*Math.cos(i*2.4);
+        }
       }
     }
     // Each blob stretches along its travel through its own soft spring: the jello.
@@ -361,21 +416,33 @@ function gallery(scene,camera,interactive){
     camera.updateMatrixWorld();
     uniforms.uVP.value.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
   }
-  function drag(frame) {
+  function drag(frame,white) {
     const half=TAN*EYE;
     hand.set(frame.x*half*frame.aspect,frame.y*half,0);
+    if(charge){
+      if(conducting&&!white){charge.fill(0);resonance=0;}
+      conducting=white&&(conducting||frame.pressed);
+    }
     if(frame.pressed) {
       // Catch the nearest free drop even in empty space. The wall masses
       // stay put. Release leaves its velocity in the spring simulation.
       let best=Infinity;
+      const startX=conducting&&frame.cast?.startX!=null?(2*frame.cast.startX-1)*half*frame.aspect:hand.x;
+      const startY=conducting&&frame.cast?.startY!=null?(2*frame.cast.startY-1)*half:hand.y;
       for(const b of blobs){
         if(b.heavy)continue;
-        const d=Math.hypot(hand.x-b.p[0],hand.y-b.p[1]);
+        const d=Math.hypot(startX-b.p[0],startY-b.p[1]);
         if(d<best){best=d;grab=b;}
       }
+      if(conducting)charge[blobs.indexOf(grab)]=1;
     }
     if(!frame.down)grab=null;
     advance(frame.dt);
+    if(charge){
+      if(conducting&&!resonance&&!grab&&!charge.some(Boolean))conducting=false;
+      uniforms.uConducting.value=conducting;
+      uniforms.uResonance.value=resonance;
+    }
     paint();
   }
   function dispose(){
@@ -387,10 +454,10 @@ function gallery(scene,camera,interactive){
 // Direct visits and arriving through a black hole enter the same scene.
 // The first sphere is the compressed sky. The smaller ones orbit it, then
 // fly apart and flow back as the Wand tugs on the liquid. — GPT-6.3 Astra
-export function create({scene,...options}){
+export function create({scene,zonePlay=true,...options}){
   const camera=new T.PerspectiveCamera(38,1,.1,60);
-  const fluid=gallery(scene,camera,true);
-  const path=beyond(scene,fluid.roomMaterial,fluid.crystals,options);
+  const fluid=gallery(scene,camera,true,zonePlay);
+  const path=beyond(scene,fluid.roomMaterial,fluid.crystals,{zonePlay,...options});
   let aspect=0,rows=0;
   return {
     get stage(){return path.stage;},
@@ -400,7 +467,7 @@ export function create({scene,...options}){
         aspect=frame.aspect;rows=frame.rows;
         fluid.fit(aspect,rows||900);
       }
-      fluid.drag(frame);
+      fluid.drag(frame,path.stage==='white');
       path.paint(frame);
       return frame.aim;
     }

@@ -19,6 +19,9 @@ test('the original universe starts a loop of twenty distinct zones',async()=>{
   assert.equal(zones.length,20);
   assert.equal(new Set(zones.map(z=>z.title)).size,20);
   assert.equal(new Set(zones.map(z=>z.hint)).size,20);
+  const actions=[...zones,...outerStops].map(z=>z.playHint);
+  assert.equal(new Set(actions).size,31);
+  assert.ok(actions.every(action=>action&&action.length<=80));
   assert(!zones[0].load);
   const worlds=new Set();
   for(const zone of zones.slice(1)){
@@ -118,6 +121,40 @@ test('a second click skips an intermediate world while the GPU is preparing the 
   assert.equal(trip.current,3);
   trip.dispose();
   assert.deepEqual(events,['start 1','stop 1','start 3','stop 3']);
+});
+
+test('switching the extra moves during compilation preserves the destination and frees the stale scene',async()=>{
+  const history=[];
+  let finish;
+  const compiling=new Promise(resolve=>{finish=resolve;});
+  const places=[{},...[1,2].map(i=>({
+    ...zones[i],load:async()=>({create({zonePlay}){
+      const tag=i+':'+zonePlay;
+      history.push('made '+tag);
+      return {update(){},dispose(){history.push('freed '+tag);}};
+    }})
+  }))];
+  const trip=tour(places,()=>compiling);
+  const arrival=trip.visit(1);
+  await Promise.resolve();
+  const change=trip.setZonePlay(false);
+  finish();
+  assert.equal(await arrival,true);
+  await change;
+  assert.equal(trip.current,1);
+  assert.equal(trip.zonePlay,false);
+  assert.deepEqual(history,['made 1:true','freed 1:true','made 1:false']);
+  const old=trip.room;
+  await trip.setZonePlay(false);
+  assert.equal(trip.room,old);
+  const fast=trip.setZonePlay(true);
+  const next=trip.visit(2);
+  await Promise.all([fast,next]);
+  assert.equal(trip.current,2);
+  assert.equal(trip.zonePlay,true);
+  trip.dispose();
+  assert.equal(await trip.setZonePlay(false),false);
+  assert.deepEqual(history.slice(3),['made 2:true','freed 1:false','freed 2:true']);
 });
 
 test('a tap has both edges, a drag releases once and afterglow cannot hold a world',()=>{
@@ -377,12 +414,23 @@ test('the picker lists only enabled stops and only a still press carries through
   const parts={'#zone-next':next,'#zone-previous':make(),select:picker,output:make()};
   nav.querySelector=name=>parts[name];
   const prior=globalThis.document;
-  globalThis.document={getElementById:name=>name==='zone-nav'?nav:null,createElement:make};
+  const beam=make();
+  beam.setAttribute('aria-label','Original');
+  globalThis.document={getElementById:name=>name==='zone-nav'?nav:
+    name==='wand-debug-observatory-beam'?beam:null,createElement:make};
   t.after(()=>{if(prior)globalThis.document=prior;else delete globalThis.document;});
   const journey=tour(),engine={journey,zones:destinations};
   const menu=zoneNavigation({parentElement:make()},()=>engine,held=>calls.push(held));
   menu.show();
   assert.equal(picker.items.length,21);
+  assert.equal(parts.output.textContent,'');
+  assert.equal(beam.attrs['aria-label'],zones[0].playHint);
+  menu.reveal();
+  assert.equal(parts.output.textContent,zones[0].playHint);
+  await journey.setZonePlay(false);menu.show();
+  assert.equal(beam.attrs['aria-label'],'Original');
+  assert.equal(parts.output.textContent,zones[0].hint);
+  await journey.setZonePlay(true);menu.show();
   journey.setOuterLevels(true);menu.show();
   assert.deepEqual(picker.items.slice(21).map(item=>item.value),outerStops.slice(1).map(s=>s.key));
   await menu.leaveUniverse();
@@ -391,6 +439,16 @@ test('the picker lists only enabled stops and only a still press carries through
   picker.value='8d';await picker.events.change();
   assert.equal(calls.at(-1),false);
   assert.equal(journey.stage,'8d');
+  const stop=outerStops.find(s=>s.key==='8d');
+  for(const enabled of [false,true]){
+    const last=journey.room;
+    await journey.setZonePlay(enabled);menu.show();
+    assert.equal(journey.stage,'8d');
+    assert.equal(picker.value,'8d');
+    assert.equal(last.scene.children.length,0);
+    assert.equal(parts.output.textContent,enabled?stop.playHint:stop.hint);
+    assert.equal(beam.attrs['aria-label'],parts.output.textContent);
+  }
   await journey.preview('11d');menu.show();
   assert.equal(picker.value,'11d');
   journey.setOuterLevels(false);menu.show();

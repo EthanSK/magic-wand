@@ -874,18 +874,24 @@ void main(){
 }`;
 
 const VERTEX_PLAIN = `
+attribute vec2 aFruit;
+varying vec2 vFruit;
 varying vec3 vP;varying vec3 vN;varying vec3 vO;
 void main(){
+  vFruit=aFruit;
   vP=(instanceMatrix*vec4(position,1.)).xyz;vN=normalize(mat3(instanceMatrix)*normal);vO=position;
   gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.);
 }`;
 
 const FRAGMENT_FRUIT = `
+varying vec2 vFruit;
 varying vec3 vP;varying vec3 vN;varying vec3 vO;
 void main(){
   vec3 N=normalize(vN),V=normalize(cameraPosition-vP);float bloom=rcNoise(vO*5.+vP.y*2.);
   vec3 a=mix(${glslColour('#5a1138')},${glslColour('#c23a52')},rcSat(vO.y*.5+bloom*.7));a=mix(a,${glslColour('#6f8f3a')},smoothstep(.8,.93,vO.y));
+  a=mix(vec3(.12,.36,.03),a,smoothstep(.2,.85,vFruit.y));
   vec3 c=rcLit(a,N,vP,.18)+vec3(.9,.95,.9)*pow(rcSat(dot(N,normalize(vec3(-.3,.7,.65)))),40.)*.5;
+  c+=vec3(1.,.24,.04)*vFruit.x*(.25+pow(1.-rcSat(abs(dot(V,N))),2.));
   gl_FragColor=vec4(rcAir(c,vP),1.);
   ${GL_END}
 }`;
@@ -1144,7 +1150,7 @@ function createSleeper({ add, make }) {
 
 // ---------------------------------------------------------------------------------------------
 
-export function create({ scene, random, glow }) {
+export function create({ scene, random, glow, zonePlay = true }) {
   const uniforms = { uTime: { value: 0 }, uAim: { value: new T.Vector3(-1, 0.4, 0) }, uPush: { value: new T.Vector3() } };
   const make = (own, vertexShader, fragmentShader, options = {}) => new T.ShaderMaterial({
     uniforms: { ...uniforms, ...own }, vertexShader: GL_NOISE + vertexShader, fragmentShader: GL_NOISE + GL_LIGHT + fragmentShader, ...options,
@@ -1313,6 +1319,13 @@ export function create({ scene, random, glow }) {
   const fruits = [[2.12, 1.12, 0.07], [1.98, 0.98, 0.075], [2.17, 0.82, 0.085], [1.95, 0.72, 0.08], [2.1, 0.56, 0.09], [1.93, 0.47, 0.075], [2.15, 0.36, 0.08], [2.02, 0.17, 0]].map(([x, y, size]) => ({ x, y, z: 0.14, size, swing: 0, rate: 0, soak: 0 }));
   const fruitMesh = new T.InstancedMesh(new T.SphereGeometry(1, 12, 9), make({}, VERTEX_PLAIN, FRAGMENT_FRUIT), 7);
   fruitMesh.frustumCulled = false; scene.add(fruitMesh);
+  const fruitLook = new T.InstancedBufferAttribute(new Float32Array(fruitMesh.count * 2), 2).setUsage(T.DynamicDrawUsage);
+  fruitMesh.geometry.setAttribute('aFruit', fruitLook);
+  for (const f of fruits) {
+    f.p = new T.Vector3(f.x, f.y, f.z);
+    f.v = new T.Vector3();
+    f.phase = 'ripe'; f.scale = 1; f.leaf = null; f.light = 0;
+  }
   const outline = [[0, 0.09], [0.008, 0.078], [0.02, 0.055], [0.037, 0.025], [0.049, -0.008], [0.053, -0.036], [0.045, -0.064], [0.026, -0.083], [0, -0.09]].map(([r, y]) => new T.Vector2(r, y));
   const seedMesh = add(new T.LatheGeometry(outline, 36), make({}, VERTEX_SEED, FRAGMENT_SEED, { side: T.DoubleSide }));
   const seed = { state: 'hang', p: new T.Vector3(2.02, 0.17, 0.14), v: new T.Vector3(), leaf: null, s: 0.5, tilt: 0 };
@@ -1321,17 +1334,100 @@ export function create({ scene, random, glow }) {
   function strikeFruit(x, y0, y1, vx, mass) {
     fruits.forEach((f, n) => {
       if (Math.abs(x - f.x) > 0.13 || y0 < f.y - 0.09 || y1 > f.y + 0.09) return;
+      if (f.phase !== 'ripe') {
+        if (f.phase === 'grow') f.scale = Math.min(1, f.scale + mass * 1.7);
+        return;
+      }
       f.rate += clamp(vx, -2, 2) * 0.5 + (x < f.x ? 0.3 : -0.3); f.soak += mass;
       if (n === 7 && seed.state === 'hang' && f.soak > 0.4) { seed.state = 'fall'; seed.v.set(-0.42, 0.25, -0.12); }
     });
   }
 
+  // The seven red berries can be plucked, caught again, or rolled down a
+  // staircase of leaves. The gold seed on the same vine keeps its own rule.
+  // Match the position on the glass rather than the depth of the branch. — GPT-6.3 Astra
+  let nearBerry = null;
+  function pickBerry(aim, eye) {
+    let best = null, gap = 0.15;
+    for (const f of fruits) {
+      if (!f.size || f.phase === 'grow' || f.phase === 'sink') continue;
+      const k = eye.z / (eye.z - f.p.z);
+      const d = Math.hypot(eye.x + (f.p.x - eye.x) * k - aim.x, eye.y + (f.p.y - eye.y) * k - aim.y);
+      if (d < gap) { best = f; gap = d; }
+    }
+    return best;
+  }
+
+  // The berry loads the same spring as a frog. Tipping a leaf changes
+  // the path of the berry and the rain it displaced.
+  // Landing on the branch sows nearby flowers. Water the empty stem to
+  // ripen the next berry faster. — GPT-6.3 Astra
+  function moveBerry(f, dt) {
+    if (f.phase === 'drop') {
+      const y0 = f.p.y - f.size;
+      f.v.y -= GRAVITY * dt;
+      f.p.addScaledVector(f.v, dt);
+      f.swing -= f.v.x * dt * 4;
+      if (f.v.y >= 0) return;
+      for (const l of main) {
+        if (l === f.leaf || !crossesLeaf(l, f.p.x, y0, f.p.y - f.size, f.p.z)) continue;
+        f.phase = 'roll'; f.leaf = l; f.s = landing.s; f.w = landing.w;
+        f.v.x = clamp(f.v.x * l.d, -0.2, 0.9);
+        l.qv += Math.min(5, 1.5 + Math.abs(f.v.y)) * f.s;
+        l.rv += f.w * 0.8; l.hand = 1; l.ripple = 1; shakeDew(l, 0.45);
+        break;
+      }
+      if (f.phase === 'drop') {
+        const back = sleeper.backAt(f.p.x), floor = back ?? sleeper.ground(f.p.x);
+        if (f.p.y - f.size > floor) return;
+        f.p.y = floor + f.size; f.phase = 'sink';
+        if (back !== null) { sleeper.poke(); feedBack(0.2); }
+        else for (let i = -1; i <= 1; i++) feedGround(f.p.x + i * 0.24, 0.3);
+      }
+    }
+    if (f.phase === 'roll') {
+      const l = f.leaf;
+      l.frogPull += 0.46 * f.s;
+      f.v.x += (GRAVITY * Math.sin(l.pitch + l.curl * f.s) + l.flow - 1.7 * f.v.x) * dt;
+      f.s = clamp(f.s + f.v.x * dt / l.length, 0.04, 1);
+      f.w *= Math.exp(-dt * 7);
+      f.swing -= l.d * f.v.x * dt / f.size;
+      leafPoint(l, f.s, f.w, f.size, f.p);
+      if (f.s >= 1) { tipVelocity(l, f.v).multiplyScalar(0.82); f.phase = 'drop'; }
+      else if (f.s <= 0.04 && f.v.x < 0) {
+        // The narrow stem cannot catch a berry rolling backwards off a leaf.
+        f.v.set(Math.cos(l.yaw) * f.v.x, -0.2, Math.sin(l.yaw) * f.v.x);
+        f.phase = 'drop';
+      }
+    } else if (f.phase === 'sink') {
+      f.scale = Math.max(0, f.scale - dt * 2);
+      f.p.y -= dt * f.size;
+      if (!f.scale) { f.phase = 'grow'; f.leaf = null; f.swing = f.rate = 0; }
+    } else if (f.phase === 'grow') {
+      f.p.set(f.x, f.y, f.z);
+      f.scale = Math.min(1, f.scale + dt * 0.24);
+      if (f.scale >= 1) f.phase = 'ripe';
+    }
+  }
+
   function updateFruit(time, dt) {
     fruits.forEach((f, n) => {
-      f.rate += (-f.swing * 34 - f.rate * 1.7) * dt; f.swing = clamp(f.swing + f.rate * dt, -0.9, 0.9);
+      if (f.phase === 'ripe') {
+        f.rate += (-f.swing * 34 - f.rate * 1.7) * dt; f.swing = clamp(f.swing + f.rate * dt, -0.9, 0.9);
+        f.p.set(f.x + f.swing * 0.09, f.y + f.swing * f.swing * 0.03, f.z);
+      } else moveBerry(f, dt);
       if (n === 7) return;
-      q0.setFromAxisAngle(v0.set(0, 0, 1), f.swing); m0.compose(v1.set(f.x + f.swing * 0.09, f.y + f.swing * f.swing * 0.03, f.z), q0, v4.set(f.size, f.size * 1.12, f.size)); fruitMesh.setMatrixAt(n, m0);
+      if (zonePlay) {
+        const highlight = f === nearBerry || f.phase === 'held' ? 1 :
+          f.phase === 'ripe' ? 0.25 * Math.max(0, Math.cos(time * 1.6 - n * 0.63)) ** 8 : 0.42;
+        f.light += (highlight - f.light) * (1 - Math.exp(-13 * dt));
+      }
+      const r = f.size * f.scale * (1 + 0.28 * f.light);
+      q0.setFromAxisAngle(v0.set(0, 0, 1), f.swing);
+      m0.compose(f.p, q0, v4.set(r, r * 1.12, r)); fruitMesh.setMatrixAt(n, m0);
+      fruitLook.setXY(n, f.light, f.scale);
     });
+    fruitLook.needsUpdate = true;
     fruitMesh.instanceMatrix.needsUpdate = true;
     const hang = fruits[7];
     if (seed.state === 'hang') { seed.p.set(hang.x + hang.swing * 0.12, hang.y + hang.swing * hang.swing * 0.04, hang.z); seed.tilt = hang.swing + 0.05 * Math.sin(time * 0.8); }
@@ -1542,7 +1638,7 @@ export function create({ scene, random, glow }) {
   }
 
   // --- The hand --------------------------------------------------------------------------------
-  const press = { kind: '', leaf: null, s: 0.7, w: 0, x: 0, y: 0, age: 0, clock: 0 }, picked = { leaf: null, s: 0, w: 0, distance: 9 };
+  const press = { kind: '', leaf: null, berry: null, s: 0.7, w: 0, x: 0, y: 0, age: 0, clock: 0 }, picked = { leaf: null, s: 0, w: 0, distance: 9 };
   const lastAim = new T.Vector3(), speed = new T.Vector3(); let seen = false;
 
   function pickLeaf(aim, camera) {
@@ -1576,7 +1672,10 @@ export function create({ scene, random, glow }) {
 
   function beginPress(aim, camera) {
     const hit = pickLeaf(aim, camera); press.age = 0; press.clock = 0; press.x = aim.x; press.y = aim.y;
-    if (hit.leaf && hit.distance < 0.17) {
+    if (nearBerry) {
+      press.kind = 'berry'; press.berry = nearBerry;
+      nearBerry.phase = 'held'; nearBerry.leaf = null;
+    } else if (hit.leaf && hit.distance < 0.17) {
       const l = hit.leaf; press.kind = 'leaf'; press.leaf = l; press.s = Math.max(0.25, hit.s); press.w = hit.w;
       l.held = true; l.hand = 1; l.aimTwist = 0; l.target = 0.72; l.qv += 5; l.ripple = 1; shakeDew(l, 0.45);
     } else if (sleeper.distanceTo(aim) < 0.05) { press.kind = 'sleeper'; sleeper.poke(); condense(aim, 6, 0.004, 0.8); }
@@ -1586,6 +1685,13 @@ export function create({ scene, random, glow }) {
 
   function endPress() {
     const l = press.leaf;
+    if (press.kind === 'berry') {
+      press.berry.phase = 'drop';
+      // A tap's arrival speed belongs to the hand before picking anything up.
+      if (press.age === 0) press.berry.v.setScalar(0);
+      else press.berry.v.copy(speed).multiplyScalar(0.38).clampLength(0, 1.9);
+      press.berry = null;
+    }
     if (press.kind === 'leaf') {
       l.held = false; l.hand = 1;
       if (press.age < 0.24) {
@@ -1609,9 +1715,14 @@ export function create({ scene, random, glow }) {
     push.multiplyScalar(Math.exp(-dt * 3.2)); push.x += speed.x * dt * 0.55; push.y += speed.y * dt * 0.55; push.clampLength(0, 0.6);
     uniforms.uAim.value.copy(aim);
 
+    if (zonePlay) nearBerry = pickBerry(aim, camera.position);
     if (frame.pressed) { if (press.kind) endPress(); beginPress(aim, camera); }
     if (press.kind && frame.down) press.age += dt;
-    if (press.kind === 'leaf') {
+    if (press.kind === 'berry') {
+      const f = press.berry;
+      f.p.copy(aim);
+      f.swing += (clamp(-speed.x * 0.12, -1, 1) - f.swing) * Math.min(1, dt * 9);
+    } else if (press.kind === 'leaf') {
       const l = press.leaf; l.hand = 1; press.s = Math.max(0.25, press.s);
       l.target = 0.72 + 0.24 * Math.min(1, press.age * 1.5) + clamp((press.y - aim.y) * 0.5, -0.45, 0.28);
       l.aimTwist = clamp((aim.x - press.x) * 1.25, -1, 1);
@@ -1649,6 +1760,7 @@ export function create({ scene, random, glow }) {
       if (sleeper.me.phase === 'walk') feedGround(sleeper.me.x, dt * 0.09); // flowers open along its path
       updateGarden(dt); updateFruit(time, dt); updateBirds(time, dt, aim, haste); writeLeaves();
       if (press.kind === 'leaf') return leafPoint(press.leaf, press.s, press.w, 0.01, beam);
+      if (press.kind === 'berry') return press.berry.p;
       return undefined;
     },
   };

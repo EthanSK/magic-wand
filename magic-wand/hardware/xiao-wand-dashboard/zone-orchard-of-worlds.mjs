@@ -1510,7 +1510,7 @@ const mothVertex=AIR+/* glsl */`
     gl_Position=projectionMatrix*viewMatrix*vec4(vAt,1.);
   }`;
 
-export function create({scene,random}){
+export function create({scene,random,zonePlay=true}){
   const dice=(a=0,b=1)=>a+(b-a)*random();
   scene.background=new T.Color(0x1c2c5c);
 
@@ -1741,7 +1741,7 @@ export function create({scene,random}){
   const seedHome=new T.Vector3(HX+.06,heightAt(HX+.06,.34)+.085,.34),seedStar=new T.Vector3(12.75,2.4,-26);
   const ray=new T.Vector3(),hand=new T.Vector3(),swing=new T.Vector3(),lastAim=new T.Vector3(),held=new T.Vector3(),beam=new T.Vector3(),work=new T.Vector3();
   const tale={variety:0,repeats:0,open:0,opening:false,wait:0,fuel:0,finale:false,ebb:0,day:0,all:0,feed:0,bloom:0,space:0,lift:0,wide:0,quiet:0,shiver:0,seedPulse:0,fallIn:3.2,shown:false};
-  let grip=null,pressAge=0,tapped=null,first=true,touched=false,nextWave=0,nextBit=0,nextSap=0,tick=0,bank=0,clock=0,hoverRipple=0;
+  let grip=null,pressAge=0,first=true,touched=false,nextWave=0,nextBit=0,nextSap=0,tick=0,bank=0,clock=0,hoverRipple=0;
 
   function ripple(x,z,power){
     waves.set([x,z,clock,power],4*nextWave);nextWave=(nextWave+1)%8;
@@ -1773,6 +1773,7 @@ export function create({scene,random}){
   // the nearest clear space, and stays there for the visit. — Claude Opus 5.6
   function plant(i,x,z){
     const s=planted[i];
+    if(graft&&(graft.from===i||graft.to===i||graft.picked===i))graft.clear();
     let px=x,pz=z,best=-9;
     for(let k=0;k<11;k++){
       const a=k*2.4,r=k?.18+.055*k:0,tx=clamp(x+Math.cos(a)*r,-3.6,3.4),tz=clamp(z+Math.sin(a)*r*.7,-1.5,1);
@@ -2058,25 +2059,153 @@ export function create({scene,random}){
     palm.hit=palm.z>-7&&palm.z<4;
   }
 
+  // Dropping a fruit opens up a second game. Draw from its little world to carry
+  // its climate across dry soil, or join two worlds and tap either end to send
+  // another crop back. One living vine replaces the last so the view stays clear.
+  // — GPT-6.3 Astra
+  const graft=zonePlay?makeGraft():null;
+  function makeGraft(){
+    const sections=48,geometry=new T.BufferGeometry(),indices=[];
+    const position=new T.BufferAttribute(new Float32Array(12*(sections+1)),3).setUsage(T.DynamicDrawUsage);
+    const colour=new T.BufferAttribute(new Float32Array(position.array.length),3).setUsage(T.DynamicDrawUsage);
+    geometry.setAttribute('position',position);geometry.setAttribute('color',colour);
+    for(let i=0;i<sections;i++)for(let k=4*i;k<4*i+4;k+=2)indices.push(k,k+1,k+4,k+1,k+5,k+4);
+    geometry.setIndex(indices);
+    const vine=show(geometry,new T.MeshBasicMaterial({...both,...sheer,vertexColors:true,forceSinglePass:true}),3);
+    vine.name='Orchard graft';vine.visible=false;
+    const start=new T.Vector3(),end=new T.Vector3(),shoot=new T.Vector3(),leafTint=[.84,1,.63];
+    let drawing=false,age=0,travel=0,pours=0;
+    const link={picked:null,from:null,to:null,clear,pick,step};
+    function clear(){
+      link.picked=link.from=link.to=null;
+      drawing=vine.visible=false;
+    }
+    function pick(i,aim){
+      link.picked=i;start.copy(aim);
+    }
+    function send(){
+      const a=planted[link.from];
+      travel=.7+.26*Math.hypot(a.x-end.x,a.z-end.z);
+      age=pours=0;
+      sapPulse();
+    }
+    function step(frame,dt,canReachRoot){
+      const aim=frame.aim;
+      if(link.picked!==null){
+        if((frame.down||frame.released&&frame.cast)&&start.distanceToSquared(aim)>.25*.25)drawing=true;
+        if(drawing){
+          link.from=link.picked;
+          link.to=nearestRoot(frame.camera.position,link.from,.45);
+          if(link.to!==null){
+            const b=planted[link.to];
+            end.set(b.x,b.y,b.z);
+          }else{
+            const aimSoil=palm.hit&&aim.y<-.45,x=clamp(aimSoil?palm.x:aim.x,-3.65,3.45);
+            const z=clamp(aimSoil?palm.z:0,-1.5,1);
+            end.set(x,surfaceAt(x,z)+.08,z);
+          }
+        }
+        if(frame.released){
+          if(drawing)send();
+          else if(link.to!==null&&(link.from===link.picked||link.to===link.picked)){
+            if(link.to===link.picked){
+              link.to=link.from;link.from=link.picked;
+              const b=planted[link.to];
+              end.set(b.x,b.y,b.z);
+            }
+            send();
+          }
+          link.picked=null;drawing=false;
+        }
+      }
+      if(link.from===null){
+        // A tiny tendril leans out of the hovered world so a new player sees where
+        // to pull, even before growing a second world. — GPT-6.3 Astra
+        const hint=canReachRoot&&aim.y<-.4?nearestRoot(frame.camera.position):null;
+        vine.visible=hint!==null;
+        if(vine.visible){
+          const root=planted[hint],reach=.48+.13*Math.sin(clock*3);
+          shoot.set(root.x+(root.x<0?reach:-reach),root.y+.18,root.z+.12);
+          vine.material.opacity=.75;
+          braid(root,shoot,tints[hint],tints[hint],clock*1.3%1,.13);
+        }
+        return;
+      }
+      const source=planted[link.from],target=link.to===null?null:planted[link.to];
+      const distance=Math.hypot(source.x-end.x,source.z-end.z);
+      if(!drawing)age+=dt;
+      const rest=travel+(target?12:3);
+      if(!drawing&&age>rest&&link.picked===null){clear();return;}
+      const progress=drawing?.5+.5*Math.sin(clock*4):age/travel;
+      if(!drawing){
+        // Feed the existing heat, water, light and life simulation along the route.
+        // At a meeting of worlds their real ingredients decide what grows or boils.
+        // No extra fruit or free credit towards opening the bud. — GPT-6.3 Astra
+        const count=clamp(Math.ceil(distance/.55),1,7);
+        while(pours<count&&progress>=(pours+1)/count){
+          const t=++pours/count,x=mix(source.x,end.x,t),z=mix(source.z,end.z,t);
+          spill(x,z,WORLDS[link.from].nature,t===1?1:.64,t===1?1:.54);
+          ripple(x,z,t===1?.8:.28);
+          if(t===1&&target){
+            target.age=.22;target.wake=1;
+            spill(x,z,WORLDS[link.to].nature,.75,.8);
+            airwave(x,target.y,.72);sapPulse();
+          }
+        }
+      }
+      vine.visible=true;vine.material.opacity=drawing?.82:(1-ease(rest-1.5,rest,age))*(.9-.48*ease(1,1.6,progress));
+      braid(source,end,tints[link.from],target?tints[link.to]:leafTint,progress,.24+Math.min(.68,distance*.16));
+      if(drawing)return end;
+    }
+    // The two stems intertwine in the colours of the linked worlds. Their
+    // leaf tips widen in sequence to show the direction of travel. — GPT-6.3 Astra
+    function braid(source,tip,a,b,progress,height){
+      const dx=tip.x-source.x;
+      for(let i=0;i<=sections;i++){
+        const t=i/sections,bow=Math.sin(t*Math.PI),x=mix(source.x,tip.x,t);
+        const y=mix(source.y,tip.y,t)+height*bow,z=mix(source.z,tip.z,t)+.10*bow;
+        const phase=t*TAU*3-clock*.9,light=Math.exp(-((t-progress)**2)*190);
+        const leaf=Math.pow(Math.max(0,Math.sin(t*TAU*6)),4)*bow;
+        const w=.009+leaf*(.028+.023*light)+.022*light;
+        const dy=tip.y-source.y+height*Math.PI*Math.cos(t*Math.PI);
+        const scale=w/Math.max(.01,Math.hypot(dx,dy));
+        for(let j=0;j<2;j++){
+          const k=4*i+j*2,c=j?a:b,side=j?1:-1,twist=.063*bow*side;
+          const twistY=y+twist*Math.sin(phase),twistZ=z+twist*Math.cos(phase);
+          position.setXYZ(k,x+dy*scale,twistY-dx*scale,twistZ);
+          position.setXYZ(k+1,x-dy*scale,twistY+dx*scale,twistZ);
+          colour.setXYZ(k,c[0]+light,c[1]+light,c[2]+light);
+          colour.setXYZ(k+1,c[0]*.72+light,c[1]*.72+light,c[2]*.72+light);
+        }
+      }
+      position.needsUpdate=colour.needsUpdate=true;
+    }
+    return link;
+  }
+
+  function nearestRoot(eye,except=null,best=.36){
+    let nearest=null;
+    planted.forEach((o,i)=>{
+      if(!o.live||i===except)return;
+      const d=missBy(work.set(o.x,o.y,o.z),eye);
+      if(d<best){best=d;nearest=i;}
+    });
+    return nearest;
+  }
+
   // A press always does something where it lands: it takes a fruit, stirs the
   // bud, wakes a planted world, wakes the ground, or shakes the tree. — Claude Opus 5.6
-  function touch(eye,aim,nearest,miss,ringMiss){
-    const portal=tale.open>.5&&ringMiss<.85;
-    if(nearest&&miss<(portal?.2:.37)){
-      grip=nearest;grip.chosen=true;
+  function touch(eye,aim,fruit,overBud,overSeed){
+    if(fruit){
+      grip=fruit;grip.chosen=true;
       if(grip.state===FREE)grip.state=LOOSE;else grip.state=HELD;
       return;
     }
-    if(ringMiss<(tale.open>.3?1:.36)){tale.shiver=1;airwave(HX,HY,.7);sapPulse();return;}
-    if(missBy(seedHome,eye)<.2){tale.seedPulse=1;sapPulse();ripple(seedHome.x,seedHome.z,.7);return;}
-    let best=.36;tapped=null;
-    planted.forEach((o,i)=>{
-      if(!o.live)return;
-      work.set(o.x,o.y,o.z);
-      const d=missBy(work,eye);
-      if(d<best){best=d;tapped=i;}
-    });
+    if(overBud){tale.shiver=1;airwave(HX,HY,.7);sapPulse();return;}
+    if(overSeed){tale.seedPulse=1;sapPulse();ripple(seedHome.x,seedHome.z,.7);return;}
+    const tapped=nearestRoot(eye);
     if(tapped!==null){
+      graft?.pick(tapped,aim);
       const o=planted[tapped],c=tints[tapped];
       o.age=.22;o.wake=1;spill(o.x,o.z,WORLDS[tapped].nature,.55,.75);ripple(o.x,o.z,.8);
       for(let i=0;i<14;i++){const a=dice(0,TAU);toss(1,o.x,o.y+.1,o.z,Math.cos(a)*dice(.2,1),dice(1,2.4),Math.sin(a)*.6,dice(.01,.024),c[0],c[1],c[2],.8,1.6);}
@@ -2230,7 +2359,13 @@ export function create({scene,random}){
       if(d<miss){miss=d;nearest=f;}
     }
     const ringMiss=missBy(HEART,eye);
-    if(frame.pressed){touched=true;pressAge=0;if(!grip)touch(eye,aim,nearest,miss,ringMiss);}
+    // A fruit or the seed in front still takes the press. Don't invite a pull
+    // on the root behind it when the same gesture would pick that fruit. — GPT-6.3 Astra
+    const portal=tale.open>.5&&ringMiss<.85;
+    const fruit=miss<(portal?.2:.37)?nearest:null;
+    const overBud=ringMiss<(tale.open>.3?1:.36),overSeed=missBy(seedHome,eye)<.2;
+    if(frame.pressed){touched=true;pressAge=0;if(!grip)touch(eye,aim,fruit,overBud,overSeed);}
+    const rootTip=graft?.step(frame,dt,!grip&&!fruit&&!overBud&&!overSeed);
     pressAge+=dt;
     if(grip&&(frame.released||!frame.down&&!frame.pressed))letGo();
     if(grip){
@@ -2299,6 +2434,7 @@ export function create({scene,random}){
 
     // The beam holds on to a fruit, or to the open bud, while it is in use. — Claude Opus 5.6
     if(grip)return beam.copy(grip.p);
+    if(rootTip)return beam.copy(rootTip);
     if(t.feed>.3&&frame.down)return beam.copy(HEART);
     return undefined;
   }

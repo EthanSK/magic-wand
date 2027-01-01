@@ -1289,7 +1289,7 @@ function treePair(rand, habit) {
 
 // ---------------------------------------------------------------- the zone
 
-export function create({ scene, random, glow }) {
+export function create({ scene, random, glow, zonePlay = true }) {
   const rand = (a = 1, b) => (b === undefined ? random() * a : a + random() * (b - a));
   scene.background = ink('#f8dd7e');
 
@@ -1426,19 +1426,23 @@ export function create({ scene, random, glow }) {
   ];
   const things = cast.map(([kind, x, y], i) => ({
     kind, x, y, z: 0.03 + (i * 5 % 7) * 0.028, hx: x, hy: y, vx: 0, vy: 0, ang: y > 0 ? 0 : Math.PI, va: 0, mode: FLOAT, side: Math.sign(y),
-    seed: rand(TAU), phase: rand(20), size: 1, wake: 0, near: 0, timer: 0, cool: 0, loosen: 0, natural: false, face: rand() < 0.5 ? -1 : 1, host: null, slot: 0,
+    seed: rand(TAU), phase: rand(20), size: 1, wake: 0, near: 0, timer: 0, cool: 0, loosen: 0, natural: false, face: rand() < 0.5 ? -1 : 1, host: null, slot: 0, skips: 0,
   }));
+  // A skipped stone leaves a flower with a starfish directly underneath.
+  // Both come from the existing flower draw, even inside the lens. — GPT-6.3 Astra
+  const blooms = Array.from({ length: zonePlay ? 7 : 0 }, () => ({ x: 0, born: -20, picked: Infinity, near: 0 }));
   const seedMatter = matter(THING_VERTEX, THING_FRAGMENT, { uSide: { value: 0 } }, { defines: { KEEPSAKE: 1 } });
   const shapes = [[kiteShape, fishShape], [boatShape, lanternShape], [stoneShape, birdShape], [parasolShape, jellyShape], [flowerShape, starShape], [() => podShape(false), () => podShape(true)], [seedShape]];
   const casts = shapes.map((makers, kind) => {
-    const members = things.filter(b => b.kind === kind), soul = attribute(members.length, 4), matrices = attribute(members.length, 16);
+    const members = things.filter(b => b.kind === kind);
+    const capacity = members.length + (kind === FLOWER ? blooms.length * 2 : 0);
+    const soul = attribute(capacity, 4), matrices = attribute(capacity, 16);
     members.forEach((b, i) => { b.slot = i; });
-    let layer;
-    makers.forEach((make, i) => {
+    const layers = makers.map((make, i) => {
       const g = make(); g.setAttribute('aSoul', soul);
-      layer = place(g, kind === SEED ? seedMatter : i === 0 ? dayMatter : nightMatter, members.length, matrices);
+      return place(g, kind === SEED ? seedMatter : i === 0 ? dayMatter : nightMatter, capacity, matrices);
     });
-    return { members, soul, layer };
+    return { members, soul, layer: layers[0], layers };
   });
   const keepsake = things[things.length - 1];
   const halo = glow('#ffb347', 0.5, 0.22); world.add(halo);
@@ -1552,8 +1556,69 @@ export function create({ scene, random, glow }) {
   }
 
   function throwThing(b, vx, vy, natural = false) {
-    b.mode = FLY; b.vx = clamp(vx, -4.2, 4.2); b.vy = clamp(vy, -4.2, 4.2); b.natural = natural; b.loosen = 0;
+    b.mode = FLY; b.vx = clamp(vx, -4.2, 4.2); b.vy = clamp(vy, -4.2, 4.2); b.natural = natural; b.loosen = 0; b.skips = 0;
   }
+
+  let skips = 0, harvests = 0;
+  const ripe = f => clock - f.born < 12 && f.picked === Infinity;
+  function skipStone(b) {
+    const level = lineAt(b.x);
+    kick(b.x, -b.side * 1.45, 0.17); touch(b.x, 0, 1); splash(b.x, 0.72);
+    b.y = level + b.side * 0.07;
+    b.vy = b.side * (0.67 + b.skips * 0.084); b.vx *= 0.82;
+    b.va += b.vx * 2; b.wake = 1; b.skips--; skips++;
+    // A second landing in the same place revives the existing pair.
+    const match = blooms.find(f => ripe(f) && Math.abs(f.x - b.x) < 0.32);
+    const bed = match ?? blooms.reduce((old, f) => f.born < old.born ? f : old);
+    bed.x = b.x; bed.born = clock; bed.picked = Infinity; bed.splashed = false; bed.near = 0;
+  }
+
+  // A second action completes the throw. Touch either side of the
+  // chain to set it off. Three distinct landings grow a tree and its
+  // matching reef, just like a planted pod. — GPT-6.3 Astra
+  function bloomUnderHand() {
+    if (Math.abs(hand.oy - lineAt(hand.ox)) > 0.55) return null;
+    return blooms.find(f => ripe(f) && clock - f.born > 0.2 && Math.abs(f.x - hand.ox) < 0.28);
+  }
+
+  function pluck(hit) {
+    let count = 0;
+    for (const f of blooms) if (ripe(f)) {
+      f.picked = clock + Math.abs(f.x - hit.x) / 3;
+      count++;
+    }
+    if (count >= 3) { plantAt(hit.x); harvests++; }
+  }
+
+  function moveBlooms(dt) {
+    const flowers = casts[FLOWER];
+    const hovered = bloomUnderHand();
+    let count = flowers.members.length;
+    for (const f of blooms) {
+      const age = clock - f.born, picked = clock - f.picked;
+      if (age >= 12 || picked > 0.65) continue;
+      const lift = smooth(0, 0.65, picked);
+      if (picked >= 0 && !f.splashed) {
+        f.splashed = true;
+        kick(f.x, 1.5, 0.18); touch(f.x, 0, 1.4); splash(f.x, 0.8); salt(f.x, 0.55);
+      }
+      f.near = lerp(f.near, hovered === f ? 1 : 0, easeTo(14, dt));
+      const born = smooth(0, 0.38, age), size = (0.58 + f.near * 0.18) * born * (1 - lift) * (1 - smooth(10, 12, age));
+      const offset = 0.22 * born + 0.024 * Math.sin(age * 5) + lift * 1.14;
+      const y = lineAt(f.x);
+      for (let side = -1; side <= 1; side += 2) {
+        flowers.layer.set(count, compose(f.x, y + side * offset, 0.24, 0.06, 0, side * (age * 0.7 + lift * 4), size));
+        flowers.soul.setXYZW(count, age, f.x, 0.7 + 0.3 * Math.sin(age * 5), 0);
+        count++;
+      }
+    }
+    for (const layer of flowers.layers) layer.count(count);
+  }
+
+  scene.userData.lake = () => ({
+    skips, blooms: blooms.filter(ripe).map(f => f.x), harvests,
+    trees: planted.filter(tree => tree.goal > 0).length
+  });
 
   // Both skies pull towards the water. Thrown things keep crossing, lose a little each time, then
   // bob half in and half out until the air lifts them again, so there is always something to throw.
@@ -1590,6 +1655,7 @@ export function create({ scene, random, glow }) {
     const now = b.y - lineAt(b.x), side = now >= 0 ? 1 : -1;
     if (b.mode === FLY) {
       if (side !== b.side && Math.abs(now) > 0.006) {
+        if (b.skips > 0) { skipStone(b); return; }
         b.side = side;
         const speed = Math.abs(b.vy) + Math.abs(b.vx) * 0.2;
         if (speed > 0.3 && b.cool <= 0) cross(b, speed);
@@ -1626,8 +1692,8 @@ export function create({ scene, random, glow }) {
         const d = Math.sqrt(d2), nx = dx / d, ny = dy / d, closing = (a.vx - b.vx) * nx + (a.vy - b.vy) * ny;
         if (closing > 0.55 && (a.mode === FLY || b.mode === FLY || a.mode === HELD || b.mode === HELD)) {
           const hit = closing * 0.82;
-          if (a.mode !== HELD) { throwThing(a, a.vx - nx * hit, a.vy - ny * hit, a.natural && b.natural); a.wake = 1; }
-          if (b.mode !== HELD) { throwThing(b, b.vx + nx * hit, b.vy + ny * hit, a.natural && b.natural); b.wake = 1; }
+          if (a.mode !== HELD && !a.skips) { throwThing(a, a.vx - nx * hit, a.vy - ny * hit, a.natural && b.natural); a.wake = 1; }
+          if (b.mode !== HELD && !b.skips) { throwThing(b, b.vx + nx * hit, b.vy + ny * hit, a.natural && b.natural); b.wake = 1; }
         } else {
           const part = (near - d) * 7 * h;
           if (a.mode !== HELD) { a.vx -= nx * part; a.vy -= ny * part * 0.5; }
@@ -1704,7 +1770,11 @@ export function create({ scene, random, glow }) {
     const [thing, distance] = nearestThing(), toSun = Math.hypot(sun.x - hand.x, sun.y - hand.y);
     grip.time = 0; grip.travel = 0; grip.pulse = 0; grip.side = hand.oy >= 0 ? 1 : -1; grip.thing = null;
     if (toSun < 0.5 && (!thing || distance > 0.24)) { grip.kind = 'sun'; sun.swell = 1; return; }
-    if (thing) { grip.kind = 'thing'; grip.thing = thing; thing.mode = HELD; thing.wake = 1; thing.loosen = 0; thing.natural = false; thing.vx = 0; thing.vy = 0; return; }
+    const flower = zonePlay && bloomUnderHand();
+    if (thing && (!flower || distance < Math.hypot(flower.x - hand.ox, Math.abs(hand.oy - lineAt(flower.x)) - 0.22))) {
+      grip.kind = 'thing'; grip.thing = thing; thing.mode = HELD; thing.wake = 1; thing.loosen = 0;
+      thing.natural = false; thing.skips = 0; thing.vx = 0; thing.vy = 0; return;
+    }
     grip.kind = 'window'; pane.x = hand.x; pane.y = hand.y;
     const [gx, gd] = groundUnder(hand.ox, hand.oy);
     touch(gx, gd, 1); kick(hand.ox, -grip.side * 1.05 / (1 + gd * 0.5), 0.17); splash(hand.ox, 0.3);
@@ -1747,9 +1817,18 @@ export function create({ scene, random, glow }) {
       const b = grip.thing; grip.thing = null;
       b.side = b.y - lineAt(b.x) >= 0 ? 1 : -1;
       if (tap) throwThing(b, rand(-0.5, 0.5), -b.side * 2.1); else throwThing(b, vx * 0.8, vy * 0.8);
+      // Only a deliberate sideways throw can skim. Ordinary throws
+      // still cross the water, and the last bounce turns into a bird.
+      if (zonePlay && !tap && b.kind === STONE && Math.abs(b.vx) > 1.25 && Math.abs(vy) < Math.abs(vx) * 0.8) {
+        b.skips = 1 + Math.floor(Math.abs(b.vx));
+      }
       return;
     }
-    if (tap) { callAcross(); touch(hand.ox, 0, 0.7); }
+    if (tap) {
+      const flower = zonePlay && bloomUnderHand();
+      if (flower) pluck(flower);
+      else { callAcross(); touch(hand.ox, 0, 0.7); }
+    }
     if (pane.r > 0.22) {
       keepWhatShows();
       const [cx, cy] = toOwn(pane.x, pane.y);
@@ -2034,6 +2113,7 @@ export function create({ scene, random, glow }) {
     moveSun(dt, half);
     moveHeld(dt);
     moveThings(dt);
+    if (zonePlay) moveBlooms(dt);
     leapNow(dt);
     moveFarBodies(dt);
     moveTrees(dt);

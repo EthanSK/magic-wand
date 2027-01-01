@@ -184,6 +184,7 @@ const vec3 ALONG=${vec(new T.Vector3(COS, 0, -SIN))};
 const vec3 FACING=${vec(new T.Vector3(SIN, 0, COS))};
 uniform float uTime,uHover,uHold,uWave,uBubble,uGreen,uCrest;
 uniform vec3 uRayO,uRayD,uCrestAt;
+uniform vec4 uLantern;
 uniform float uRings[6];
 uniform float uPiers[4];
 float hash13(vec3 p){p=fract(p*.1031);p+=dot(p,p.zyx+31.32);return fract((p.x+p.y)*p.z);}
@@ -196,6 +197,11 @@ float grain(vec3 p){
 float beamGap(vec3 p){vec3 d=p-uRayO;float along=max(dot(d,uRayD),.1);return length(d-uRayD*along)*8./along;}
 float pastAt(vec3 p){
   float wave=1.-smoothstep(uWave-.9,uWave,distance(p,uCrestAt));
+  if(uLantern.w>0.){
+    vec3 d=p-uRayO;
+    vec2 lens=uRayO.xy+d.xy*(uLantern.z-uRayO.z)/min(-.1,d.z);
+    wave=max(wave,uLantern.w*(1.-smoothstep(.68,1.18,distance(lens,uLantern.xy))));
+  }
   return max(wave,uBubble*(1.-smoothstep(.75,1.3,beamGap(p))));
 }
 vec3 rollOff(vec3 c){vec3 k=max(c-.7,0.);return min(c,vec3(.7))+.3*(1.-exp(-k/.3));}
@@ -1727,6 +1733,116 @@ function makeGoats(scene, shared, random) {
   };
 }
 
+// The two surviving arches teach the game before any stone is lifted. Restoring
+// each of the others puts a lantern back on its hook. Light all three on one
+// tier and they take off in the order you visited them. — GPT-6.3 Astra
+function festival(scene, shared, ruin, swifts) {
+  const bronze = [0.18, 0.073, 0.026], brass = [0.88, 0.47, 0.095];
+  const skin = new T.LatheGeometry([
+    [0.062, -0.117], [0.127, -0.063], [0.136, 0.012], [0.114, 0.081], [0.054, 0.122]
+  ].map(([x, y]) => new T.Vector2(x, y)), 10);
+  const lamp = sculpt([
+    [skin, brass, 11],
+    [new T.CylinderGeometry(0.069, 0.077, 0.03, 10).translate(0, -0.123, 0), bronze],
+    [new T.ConeGeometry(0.092, 0.064, 10).translate(0, 0.144, 0), brass],
+    [new T.TorusGeometry(0.135, 0.008, 4, 10).rotateX(Math.PI / 2), bronze],
+    [new T.CylinderGeometry(0.006, 0.006, 0.26, 4).translate(0, 0.296, 0), bronze, 2],
+    [new T.ConeGeometry(0.023, 0.105, 5).translate(0, -0.183, 0), [0.74, 0.09, 0.02], 3]
+  ]);
+  const lamps = Array.from({ length: 8 }, (_, index) => {
+    const bay = index < 6 ? index % 3 : index === 6 ? -1 : 3;
+    const anchor = toWorld(FIRST_PIER + BAY * (bay + 0.5), SPRING[index < 3 ? 0 : 1], 0.21);
+    return { anchor, at: anchor.clone(), size: index < 6 ? 0 : 1, lit: false, heat: 0,
+      tilt: 0, velocity: 0, flight: null, rank: 0 };
+  });
+  const mesh = crowd(scene, shared, lamp, lamps.map((l, i) => ({
+    matrix: setting(l.anchor, YAW, 1), hue: CLOTHS[[0, 1, 4][i % 3]]
+  })), {
+    grow: 'aOwn.x',
+    motion: `if(tag>1.5&&tag<2.5)p.y=mix(p.y,.16,aOwn.w);
+    float angle=aOwn.z, c=cos(angle), s=sin(angle), hook=.426*(1.-aOwn.w);
+    p.xy=mat2(c,s,-s,c)*(p.xy-vec2(0.,hook))+vec2(0.,hook);
+    n.xy=mat2(c,s,-s,c)*n.xy;
+    vSun=aOwn.y;`,
+    paint: `float heat=vSun;sun=.46;
+    if(vTag>.5&&vTag<1.5){
+      float seam=abs(sin(atan(vLocal.z,vLocal.x)*5.));
+      float ribs=.4+.6*smoothstep(.04,.19,seam);
+      col*=ribs;extra=(vec3(.97,.43,.06)+col)*heat*ribs*(1.4-abs(vLocal.y)*6.);
+    }`
+  });
+  mesh.name = 'Viaduct lanterns';
+  const state = mesh.geometry.attributes.aOwn;
+  state.setUsage(T.DynamicDrawUsage);
+  mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);
+  const m = new T.Matrix4().makeRotationY(YAW), point = new T.Vector3();
+  const light = shared.uLantern.value;
+  let serial = 0, carried = null;
+  function launch(l, delay) {
+    l.flight = -delay;
+    l.lit = false;
+    swifts.startle(l.at, 1.3, 1.4);
+  }
+
+  return (dt, frame, beam) => {
+    const { time, pressed, down } = frame;
+    if (!down) carried = null;
+    for (let i = 0; i < lamps.length; i++) {
+      const l = lamps[i], flying = l.flight !== null;
+      const present = flying || i >= 6 || ruin.ringStands[i];
+      const near = present && beam.gap(l.at) < 0.37;
+      if (!present) l.lit = false;
+      if (flying) {
+        // Catch a departing light and carry its patch of yesterday across
+        // the ruins, even before the whole bridge stands again. — GPT-6.3 Astra
+        if (pressed && near && !carried && l.flight > 0.48) carried = l;
+        if (carried === l) {
+          const d = shared.uRayD.value, o = shared.uRayO.value;
+          point.copy(o).addScaledVector(d, (l.at.z - o.z) / d.z);
+          l.at.lerp(point, ease(10, dt));
+        } else {
+          l.flight += dt;
+          if (l.flight > 0) {
+            l.at.z = l.anchor.z + ramp(0, 0.47, l.flight) * 0.75;
+            l.at.x += dt * (0.14 * Math.sin(time * 1.8 + i) + (i % 3 - 1) * 0.10);
+            l.at.y += dt * ramp(0.33, 0.8, l.flight) * 0.54;
+            if (l.flight > 6.2) {
+              l.flight = null;
+              l.size = l.heat = 0;
+              l.at.copy(l.anchor);
+            }
+          }
+        }
+      } else if (present && near && (pressed || down) && !l.lit && l.size > 0.65) {
+        l.lit = true;
+        l.rank = ++serial;
+        l.velocity = i % 2 ? -3.5 : 3.5;
+        if (i >= 6) launch(l, 0);
+      }
+      const target = present ? (l.flight === null ? 1 : 1 - ramp(5.4, 6.2, l.flight)) : 0;
+      l.size += (target - l.size) * ease(7, dt);
+      l.velocity += dt * (-26 * l.tilt - 3.1 * l.velocity + Math.sin(time * 2.3 + i) * 1.5);
+      l.tilt += dt * l.velocity;
+      const flame = l.lit || flying ? 1 : near ? 0.54 : 0.14 + 0.08 * Math.sin(time * 3 - i);
+      l.heat += (flame - l.heat) * ease(11, dt);
+      state.setXYZW(i, l.size, l.heat, l.tilt, l.flight !== null ? ramp(0, 0.26, l.flight) : 0);
+      mesh.setMatrixAt(i, m.setPosition(l.at));
+    }
+    for (let row = 0; row < 6; row += 3) {
+      if (!lamps[row].lit || !lamps[row + 1].lit || !lamps[row + 2].lit) continue;
+      for (let i = row; i < row + 3; i++) {
+        let ahead = 0;
+        for (let j = row; j < row + 3; j++) if (lamps[j].rank < lamps[i].rank) ahead++;
+        launch(lamps[i], 0.25 + ahead * 0.34);
+      }
+    }
+    state.needsUpdate = mesh.instanceMatrix.needsUpdate = true;
+    if (carried) light.set(carried.at.x, carried.at.y, carried.at.z, 1);
+    else light.w = Math.max(0, light.w - dt * 1.6);
+    return carried?.at;
+  };
+}
+
 /* -------------------------------------------------------------------- the room */
 
 function addContactShade(scene, shared, stones) {
@@ -1750,11 +1866,12 @@ void main(){
   return mesh;
 }
 
-export function create({ scene, random, glow }) {
+export function create({ scene, random, glow, zonePlay = true }) {
   const shared = {
     uTime: { value: 0 }, uHover: { value: 0 }, uHold: { value: 0 }, uWave: { value: 0 }, uBubble: { value: 0 },
     uGreen: { value: 0 }, uCrest: { value: 0 }, uRayO: { value: new T.Vector3(0, 0, 8) }, uRayD: { value: new T.Vector3(0, 0, -1) },
     uCrestAt: { value: toWorld(CREST_U, CREST_Y, 0) }, uRings: { value: [0, 0, 0, 0, 0, 0] }, uPiers: { value: [0, 0, 0, 0] },
+    uLantern: { value: new T.Vector4(0, 0, 0, 0) },
   };
   const u = shared;
   scene.background = new T.Color(0x9fc3e2);
@@ -1800,6 +1917,7 @@ export function create({ scene, random, glow }) {
   buildYesterday({ scene, shared, ground, random, spot });
   const swifts = makeSwifts(scene, shared, random);
   const goats = makeGoats(scene, shared, random);
+  const lanterns = zonePlay && festival(scene, shared, ruin, swifts);
 
   /* the hand */
   const origin = shared.uRayO.value, direction = shared.uRayD.value;
@@ -2036,10 +2154,11 @@ export function create({ scene, random, glow }) {
         dust.emit(probe, Math.cos(a) * 0.25, -0.45 - random() * 0.5, Math.sin(a) * 0.25, 0.8 + random() * 0.8, 0.028 + random() * 0.03, -1, 0.84, 0.60, 0.40, random());
       }
 
+      const caught = lanterns && lanterns(dt, frame, beam);
       swifts.update(time, dt, beam, u.uHover.value);
       goats.update(dt, ruin.walkable(true), ruin.walkable(false), danger);
       dust.flush();
-      return touching ? contact : undefined;
+      return caught || (touching ? contact : undefined);
     },
   };
 }

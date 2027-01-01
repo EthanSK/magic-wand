@@ -112,7 +112,7 @@ export function backingScale(w,h,density,viewport,buffer){
 // The seed decides everything the generation engine makes, so each visit gets
 // its own sky. Pass one to see the same sky again.
 export async function observatory(canvas,context,{firstPass=Math.floor(Math.random()*courseCount*visiting.length),
-  seed=Math.floor(Math.random()*4294967296),outerLevels=false}={}){
+  seed=Math.floor(Math.random()*4294967296),outerLevels=false,zonePlay=true}={}){
   const [sky,model,maps,finishes,library,discs,guests]=await Promise.all([
     makeSky(),fittedWand(),planetMaps(),chamberMaps(),readFurnishings(),galaxyMaps(),readVisitors()
   ]);
@@ -128,10 +128,10 @@ export async function observatory(canvas,context,{firstPass=Math.floor(Math.rand
   // its debris and orbits without simulating the whole trip on return. — GPT-6.3 Astra
   let image=null;
   const journey=tour(zones,world=>renderer.compileAsync(world,camera),
-    {outerLevels,seed,home:()=>image?.texture}),universe=new T.Group();
+    {outerLevels,zonePlay,seed,home:()=>image?.texture}),universe=new T.Group();
   scene.add(universe);
   const planets=cosmos(universe,randomSequence(106),maps,skyScene,discs,guests,lighting,firstPass,seed,
-    ()=>journey.outerLevels);
+    ()=>journey.outerLevels,()=>journey.zonePlay);
   let universeTime=0,previous=null,away=false;
   finishes.contact=library.contact.texture;
   const chamber=vault(scene,finishes,randomSequence(864),library);

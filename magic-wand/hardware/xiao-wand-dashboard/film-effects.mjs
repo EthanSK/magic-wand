@@ -354,6 +354,38 @@ function press(c,effect,t,id,action){
     pointer(c,x,y);
     return;
   }
+  if(id==='recording-eight'){
+    const path=v=>{
+      if(v<.2)return [100+v*665,250];
+      if(v<.62){
+        const a=(v-.2)*2*Math.PI/.42;
+        return [233+120*Math.sin(a),250+53*Math.sin(2*a)];
+      }
+      return [233+96*Math.sin(18*(v-.62)),250+57*Math.sin(29*(v-.62))];
+    };
+    const end=Math.min(.87,u), [x,y]=path(end);
+    if(u<.98)trail(c,end,path,'#ff7548',4,Math.max(0,Math.min(end,u-.41)));
+    const r=65*Math.max(0,Math.min(1,(u-.62)*10,(.93-u)*13));
+    if(r>0)for(let i=0;i<6;i++){
+      const point=k=>[x+r*Math.cos(u*9+k*Math.PI/3),y+r*Math.sin(u*9+k*Math.PI/3)];
+      line(c,...point(i),...point(i+2),gold,2);
+    }
+    dot(c,x,y,7,'#ff7040');
+    pointer(c,x,y);
+    return;
+  }
+  if(id==='zone-play'){
+    const x=152+169*u,y=258-66*Math.sin(Math.PI*u);
+    dot(c,154,260,47,'#142649');
+    dot(c,154,260,27,'#85a4f4');
+    for(let i=0;i<5;i++){
+      const phase=i*2.4+3*u,r=(12+7*i)*Math.sin(Math.PI*u);
+      dot(c,x+r*Math.cos(phase),y+r*Math.sin(phase),3+i, i%2?white:cyan);
+    }
+    dot(c,x,y,13,white);
+    pointer(c,x+3,y+3);
+    return;
+  }
   if(id==='outer-levels'){
     dot(c,240,250,117,white);
     for(let i=0;i<30;i++){

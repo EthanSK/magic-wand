@@ -213,6 +213,7 @@ Tiny starting nudges and reversals need to cross the angular tolerance; Ethan co
 ## Status
 
 <!-- wand:status -->
+- Receiver 1.3.156 (367) · Keep moving to turn lightning into a rotating 4D cube. Trace loose figure eights to spread it farther. During a recording, draw a figure eight to make the flame fold into new shapes. Lift your thumb to end the spell and keep recording. In Debug, try clicking and dragging in each scene to see what happens next.
 - Receiver 1.3.155 (366) · Power Mode (Magic Trail) is one saved switch in Settings and Debug. Turn it on to bring back your trail, spells and recording flames. HUD selection and backgrounds still have their own controls.
 - Receiver 1.3.154 (365) · Release the controls, then press and release a button on another saved Wand. That first press switches Wands. Wait for its name before clicking. An ongoing recording continues on the new Wand. Settings and Debug show each Wand’s own battery reading. Turn off Switch Wands automatically to save battery on the spare. Firmware 33 keeps a Wand awake on USB power and can show both mouse contacts in Button activity.
 - Receiver 1.3.153 (364) · Put the Wand down for up to 10 minutes and pick it up again without pressing a button. After the two flashes and deep sleep, press a grip button to wake it. An offline Wand still sleeps after 5 minutes.
@@ -482,7 +483,7 @@ Tiny starting nudges and reversals need to cross the angular tolerance; Ethan co
 - HIGH dwell, held rough circles and VS Code review pass automated checks; physical acceptance is pending.
 - End-to-end latency, accuracy and battery life haven’t been measured.
 
-Receiver 1.3.155 (366) · device code `wand-7e734a872bfe` · bridge `f35a27bd` · updated 1 January 2027.
+Receiver 1.3.156 (367) · device code `wand-7e734a872bfe` · bridge `f35a27bd` · updated 1 January 2027.
 <!-- /wand:status -->
 
 Check [GitHub Releases](https://github.com/EthanSK/magic-wand/releases) for signed Apple silicon builds. See [Receiver updates](RECEIVER_UPDATES.md) for the first install and update settings. [BUILDING.md](BUILDING.md) explains building the receiver and loading the device code.

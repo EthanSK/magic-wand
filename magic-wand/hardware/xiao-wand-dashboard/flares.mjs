@@ -3,8 +3,90 @@
 // world are in wreckage.mjs. This is only the flash and the grit around them.
 import * as T from '../../../docs/lib/three-0.185.1/three.module.min.js';
 import {billboard} from './worlds.mjs';
+import {moonExposure,moonLanes} from './orbit.mjs';
 
 const TAU=2*Math.PI;
+
+export function moonTrails(space){
+  // Leave a little light where each rock actually travelled, including
+  // when a player slings it away. One reusable ribbon mesh for the whole
+  // system, including the two fine crescents that invite a drop.
+  const steps=48,strip=2*(steps+1),capacity=moonLanes.length*strip;
+  const positions=new Float32Array(capacity*3),light=new Float32Array(capacity*4);
+  const geometry=new T.BufferGeometry(),indices=[];
+  geometry.setAttribute('position',new T.BufferAttribute(positions,3).setUsage(T.DynamicDrawUsage));
+  geometry.setAttribute('glow',new T.BufferAttribute(light,4).setUsage(T.DynamicDrawUsage));
+  for(let i=0;i<capacity;i+=2){
+    if(i%strip===2*steps)continue;
+    indices.push(i,i+1,i+2,i+1,i+3,i+2);
+  }
+  geometry.setIndex(indices);
+  const material=new T.ShaderMaterial({
+    transparent:true,blending:T.AdditiveBlending,depthWrite:false,side:T.DoubleSide,
+    vertexShader:`attribute vec4 glow; varying vec4 filament;
+      void main(){
+        filament=glow;
+        gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
+      }`,
+    fragmentShader:`varying vec4 filament;
+      void main(){
+        float x=abs(filament.w);
+        float ray=exp(-x*x*84.)+.24*(1.-x)*(1.-x)+.15*exp(-abs(x-.43)*27.);
+        gl_FragColor=vec4(filament.rgb*ray,1.);
+      }`
+  });
+  material.forceSinglePass=true;
+  const ribbons=new T.Mesh(geometry,material);
+  ribbons.name='Moon trails';ribbons.frustumCulled=false;ribbons.visible=false;
+  space.add(ribbons);
+  let n=0;
+  function pair(p,dx,dy,r,g,b){
+    for(let side=-1;side<=1;side+=2){
+      positions[n*3]=p.x+side*dx;positions[n*3+1]=p.y+side*dy;positions[n*3+2]=p.z;
+      light[n*4]=r;light[n*4+1]=g;light[n*4+2]=b;light[n*4+3]=side;
+      n++;
+    }
+  }
+  function sample(m,i,out){
+    if(i<=0)return out.copy(m.piece.p);
+    const back=3*(Math.round(i*m.path.length/(steps*3))-1);
+    return out.fromArray(m.path,(m.head+m.path.length-back)%m.path.length);
+  }
+  const at=new T.Vector3(),before=new T.Vector3(),after=new T.Vector3();
+  return (sim,time,scale)=>{
+    n=0;
+    const guide=sim.moonGuide;
+    if(guide){
+      const {world,lane,sense}=guide,{flat,tilt,gap}=lane;
+      const size=world.radius+gap,wide=Math.max(.019,3.3/scale),power=.58*sim.grip;
+      for(let i=0;i<=steps;i++){
+        const turn=i/steps,a=turn*TAU+time*sense*1.6,c=Math.cos(a),s=Math.sin(a);
+        const shine=power*Math.pow(.5+.5*Math.cos(turn*TAU*2),3);
+        at.set(size*c,size*s*flat,size*s*tilt).add(world.p);
+        pair(at,c*wide,s*wide,shine*.62,shine*.83,shine);
+      }
+    }
+    for(const m of sim.moons){
+      const {piece,age,flight}=m;
+      if(piece.phase!=='orbit')continue;
+      // Ice blue once captured. A flash of gold runs down the old path
+      // as the rock shoots off, then fades along with the tail.
+      const bright=Math.min(1,(age+flight)*6)*(1-T.MathUtils.smoothstep(flight,.4*moonExposure,moonExposure));
+      const width=Math.max(4.6/scale,piece.radius*.38);
+      for(let i=0;i<=steps;i++){
+        sample(m,i,at);sample(m,i-1,before);sample(m,Math.min(steps,i+1),after);
+        const dx=after.x-before.x,dy=after.y-before.y,q=i/steps;
+        const w=width*(1-.7*q)/Math.max(.0001,Math.hypot(dx,dy));
+        const warm=flight?T.MathUtils.smoothstep(flight-q*.28,0,.054):0;
+        const power=bright*(1-q)*(1-q);
+        pair(at,-dy*w,dx*w,power*(.29+1.66*warm),power*(.82-.14*warm),power*(1.36-1.16*warm));
+      }
+    }
+    geometry.setDrawRange(0,n/strip*6*steps);
+    ribbons.visible=n>0;
+    if(n)geometry.attributes.position.needsUpdate=geometry.attributes.glow.needsUpdate=true;
+  };
+}
 
 // A sharp shock front moves ahead of the ejecta. Keep the afterglow
 // tightly local so a crash doesn't wash out the rest of the room.

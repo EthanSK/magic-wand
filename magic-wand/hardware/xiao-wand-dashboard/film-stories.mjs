@@ -19,6 +19,18 @@ export const stories = {
     ['The click goes to the spot you marked.', 'click', 'click'],
     ['If you scroll instead, nothing gets clicked.', 'scroll', 'scroll'],
   ],
+  'recording-eight': [
+    ['Point out a word while recording.','point','aim'],
+    ['Draw a loose figure eight to cast.','point','aim'],
+    ['Keep moving any way you like.','point','aim'],
+    ['Lift your thumb. Recording continues.','release','still'],
+  ],
+  'zone-play': [
+    ['Pick a scene in the Debug sky.','point','aim'],
+    ['Click something that moves.','click','aim'],
+    ['Drag to see what else responds.','point','aim'],
+    ['Stay in the scene to keep playing.','point','aim'],
+  ],
   'outer-levels': [
     ['Hold the beam still in the sky.','hold','aim'],
     ['Keep holding to cross the white room.','hold','aim'],

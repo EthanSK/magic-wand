@@ -5,7 +5,7 @@ import {encounter,salvage,brokenShips} from './visitors.mjs';
 import {universe,aimPoint,halfHeight,visiting} from './orbit.mjs';
 import {tidalUniforms,tidalVertex} from './tides.mjs';
 import {celestial,wanderer,brokenWorlds,looseRings,grain,solid} from './worlds.mjs';
-import {debris} from './flares.mjs';
+import {debris,moonTrails} from './flares.mjs';
 import {galaxy} from './galaxy.mjs';
 import {spaceflight} from './rocket.mjs';
 
@@ -395,7 +395,7 @@ function visitors(space){
   };
 }
 
-export function cosmos(scene,random,maps,skyScene,discs,guests,lighting,firstPass,seed,outerLevels=()=>false){
+export function cosmos(scene,random,maps,skyScene,discs,guests,lighting,firstPass,seed,outerLevels=()=>false,zonePlay=()=>true){
   const sim=universe(firstPass,seed,salvage(guests)),space=new T.Group(),aim=new T.Vector3();
   const lamps=brightStars();skyScene.add(lamps.stars);
   space.position.z=-2.6;space.scale.setScalar(10.6/8);scene.add(space);
@@ -436,7 +436,7 @@ export function cosmos(scene,random,maps,skyScene,discs,guests,lighting,firstPas
   // Ethan wants a crash to leave "realistic parts that are in physics
   // objects". Each piece in the simulation has one mesh here while it lasts.
   const ruin=brokenWorlds(space,maps),scrap=brokenShips(space,guests,lighting);
-  const ringsAdrift=looseRings(space),wreckage=new Map();
+  const ringsAdrift=looseRings(space),wreckage=new Map(),moons=moonTrails(space);
   const field=starfield(distant,random),visit=visitors(distant);
   const event=deepSky(distant,random,firstPass);
   // No reticle chasing the nearest world. The light at the end of the
@@ -474,7 +474,7 @@ export function cosmos(scene,random,maps,skyScene,discs,guests,lighting,firstPas
     const flick=cast?.age===0&&!cast.held&&Number.isFinite(cast.x)&&Number.isFinite(cast.y);
     if(flick)aimPoint(cast.x*2-1,cast.y*2-1,open,releaseAim,aspect,hover,zoom);
     // The scheduler now advances every sky effect on the same eased clock.
-    const selected=sim.update(dt,aim,cast,open,flick?releaseAim:null,half);
+    const selected=sim.update(dt,aim,cast,open,flick?releaseAim:null,half,zonePlay());
     jump(sim.bodies.at(-1));
     visit(time);
     const quake=blackHole.quake??9;
@@ -535,6 +535,7 @@ export function cosmos(scene,random,maps,skyScene,discs,guests,lighting,firstPas
       wreckage.get(piece).paint(sun,eye,scale,time,blackHole);
     }
     ringsAdrift(sim.rings,sun,eye,scale);
+    moons(sim,time,scale);
     const grip=sim.grip;
     if(lastBody&&lastBody.phase!=='orbit'){lastBody=null;brightness=0;}
     if(cast&&selected&&lastBody!==selected){

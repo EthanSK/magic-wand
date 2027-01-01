@@ -32,6 +32,27 @@ function fixture(t,{motion=true,context=true,load=null,control=null,idle=null,sc
     lit:()=>classes.has('lit'),loads:()=>loads,disposals:()=>disposals};
 }
 
+test('Debug applies zone play settings during startup and in a running renderer without reloading',async t=>{
+  const switches=[];
+  let enabled=false;
+  const a=fixture(t,{load:async(canvas,gl,options)=>{
+    assert.equal(options.zonePlay,false);
+    enabled=true;
+    return {journey:{setZonePlay(value){switches.push(value);}},step,draw(){},resize(){},dispose(){}};
+  }});
+  a.canvas.wandZonePlay=()=>enabled;
+  await a.events['wand-zone-play']();
+  assert.equal(a.loads(),0);
+  await a.events.visible(true);a.frame(100);
+  enabled=false;
+  await a.events['wand-zone-play']();
+  enabled=true;
+  await a.events['wand-zone-play']();
+  assert.deepEqual(switches,[true,false,true]);
+  assert.equal(a.loads(),1);
+  assert.ok(a.active());
+});
+
 test('a still poster needs neither a renderer nor a motion loop',async t=>{
   const a=fixture(t,{motion:false});
   await a.events.visible(true);
@@ -762,6 +783,20 @@ test('visible idle frames continue, but offscreen and reduced motion stop them',
   assert.equal(a.draws.at(-1)[0],before);assert.ok(a.active());
   a.media.matches=true;await a.events.change();
   assert.equal(a.nap(),null);assert.ok(!a.active());
+});
+
+test('Reduce Motion hides the live sky even if the display notices first',async t=>{
+  const a=fixture(t);
+  await a.events.visible(true);a.frame(100);
+  assert.ok(a.active()&&a.lit());
+  a.media.matches=true;
+  a.frame(130);
+  assert.ok(!a.active()&&!a.lit());
+  await a.events.change();
+  a.media.matches=false;
+  await a.events.change();a.frame(160);
+  assert.ok(a.active()&&a.lit());
+  assert.equal(a.loads(),1);
 });
 
 import {tidalStream,advanceTide,intersectsTide} from '../hardware/xiao-wand-dashboard/tides.mjs';

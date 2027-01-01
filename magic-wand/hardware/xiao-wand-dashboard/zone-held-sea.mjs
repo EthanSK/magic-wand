@@ -1065,7 +1065,7 @@ function birdGeometry() {
 // The place
 // ---------------------------------------------------------------------------------------------
 
-export function create({ scene, random, glow }) {
+export function create({ scene, random, glow, zonePlay = true }) {
   const noise = makeNoise(random), baked = bakeTextures(noise, random);
   scene.background = new T.Color(0x9fb0ae);
   const root = new T.Group();
@@ -1815,6 +1815,105 @@ export function create({ scene, random, glow }) {
     }
   }
 
+  // The three brass bells mark the drowned stair. Skim a stone into each and the tide takes one
+  // long breath, the same pull a player can take over at any moment by holding. — GPT-6.3 Astra
+  function makeBells() {
+    const offshore = -4.9;
+    const fleet = new T.Group();
+    fleet.name = 'Tide bells';
+    root.add(fleet);
+    const shell = makeShape();
+    const profile = [[0, -0.18], [0.22, -0.10], [0.25, 0.055], [0.2, 0.13], [0.06, 0.14],
+      [0.05, 0.24], [0.18, 0.25], [0.12, 0.32], [0.105, 0.45], [0.065, 0.5], [0.01, 0.515]];
+    shell.loft(profile.length - 1, 18, (u, v, i) => {
+      const [r, y] = profile[i];
+      return [r * Math.cos(TAU * v), y, r * Math.sin(TAU * v)];
+    }, (u, v, p) => p[1] < 0.1 ? [0.045, 0.123, 0.14] : [0.95, 0.48, 0.09]);
+    const brass = [0.94, 0.63, 0.19];
+    shell.tube(Array.from({ length: 19 }, (_, i) => {
+      const a = i * Math.PI / 18;
+      return [0.23 * Math.cos(a), 0.14 + 0.5 * Math.sin(a), 0];
+    }), () => 0.025, 6, brass);
+    const geometry = shell.build();
+    const bells = [-2.55, 0, 2.55].map(x => {
+      const body = place(geometry, paint, fleet);
+      const light = glow('#ffbb3f', 1.2);
+      light.position.set(0, 0.45, 0.18);
+      light.renderOrder = 6;
+      body.add(light);
+      return { x, body, light, rung: false, wobble: 0 };
+    });
+    const pebble = new T.IcosahedronGeometry(0.114, 0);
+    const ochre = new T.MeshBasicMaterial({ color: 0xffdb69 });
+    const stones = bells.map(() => {
+      const mesh = place(pebble, ochre, fleet);
+      mesh.visible = false;
+      mesh.scale.y = 0.46;
+      return { mesh, age: 0, goal: 0, start: 0 };
+    });
+    let nextStone = 0, tide = 0;
+    const aimX = () => clamp(eye.x + (aimed.x - eye.x) * (eye.z - offshore) / Math.max(0.5, eye.z - aimed.z), -3.75, 3.75);
+    function skip() {
+      // Start just offshore even during the bay's idle breath, when the normal
+      // launch point is on sand but all three bells are still within reach.
+      // Found and fixed by GPT-6.3 Astra.
+      const start = Math.min(0.15, along(front, 0) - 0.75);
+      if (tide > 0 || start < offshore + 0.4) return;
+      const stone = stones[nextStone];
+      nextStone = (nextStone + 1) % stones.length;
+      stone.start = start;
+      stone.goal = aimX();
+      stone.age = 0;
+      stone.mesh.visible = true;
+    }
+    function advance(dt) {
+      if (tide > 0) {
+        tide = Math.max(0, tide - dt);
+        if (!tide) for (const bell of bells) bell.rung = false;
+      }
+      const aim = aimX();
+      for (const bell of bells) {
+        const surface = waterAt(bell.x, offshore);
+        const show = smooth(0.35, 1.7, along(front, bell.x) - offshore) * (1 - smooth(0.2, 1.5, surface - SEA));
+        bell.body.visible = show > 0.01;
+        if (!bell.body.visible) continue;
+        bell.body.position.set(bell.x, surface + 0.035 - (1 - show) * 0.85, offshore);
+        bell.wobble *= Math.exp(-3 * dt);
+        bell.body.rotation.z = 0.1 * Math.sin(clock * 2 + bell.x) + bell.wobble * Math.sin(clock * 18);
+        const near = 1 - smooth(0.4, 0.9, Math.abs(bell.x - aim));
+        bell.light.material.opacity = show * (bell.rung ? 0.94 : 0.18 + 0.34 * near + 0.09 * Math.sin(clock * 3 + bell.x));
+        bell.light.scale.setScalar(bell.rung ? 1.65 : 0.86 + 0.36 * near);
+      }
+      for (const stone of stones) {
+        if (!stone.mesh.visible) continue;
+        const before = stone.age;
+        stone.age = Math.min(1, before + dt / 1.08);
+        const t = stone.age, x = stone.goal * t, z = mix(stone.start, offshore, t);
+        const y = waterAt(x, z);
+        if (y < SEA - 0.8) { stone.mesh.visible = false; continue; }
+        const hop = (t * 3) % 1;
+        stone.mesh.position.set(x, y + 0.06 + 4 * hop * (1 - hop) * (0.88 - 0.48 * t), z);
+        stone.mesh.rotation.set(t * 5, t * 17, 0.24);
+        if (Math.floor(before * 3) === Math.floor(t * 3)) continue;
+        burst(12, x, y + 0.09, z, 1.35, 0.86, 0.022, -0.4);
+        if (t < 1) continue;
+        stone.mesh.visible = false;
+        const hit = bells.find(b => b.body.visible && Math.abs(b.x - x) < 0.84);
+        if (!hit || tide > 0) continue;
+        hit.rung = true;
+        hit.wobble = 0.96;
+        launchSwell(hit.x, offshore, 0.26);
+        if (bells.every(b => b.rung)) {
+          tide = 2.5;
+          for (const bell of bells) bell.wobble = 1;
+          if (!pressing) { breath = 8.6; beginPull(GATE_X); }
+        }
+      }
+    }
+    return { skip, advance };
+  }
+  const bells = zonePlay ? makeBells() : null;
+
   function touch(frame) {
     pressing = true; press.x = frame.x; press.y = frame.y; press.moved = 0; quiet = 0; breath = 0; leanAim = 0; grabbed = null;
     const r = rings[nextRing];
@@ -1842,6 +1941,7 @@ export function create({ scene, random, glow }) {
     pressing = false; grabbed = null; quiet = 0; nextBreath = 15;
     endPull();
     if (!tapped) return;
+    bells?.skip();
     launchSwell(hand.sky ? hand.reach : hand.x, hand.sky ? -6.5 : hand.z, 0.36);
     if (hand.sky) for (const b of birds) b.scare = Math.max(b.scare, 0.6);
   }
@@ -1886,6 +1986,7 @@ export function create({ scene, random, glow }) {
       stepThings(h);
     }
     stepGate(dt);
+    bells?.advance(dt);
     for (const r of rings) r.age += dt;
 
     if (drawing && !rillsDrawn && along(pull, drawX) > 0.14) { rillsDrawn = true; spawnRills(6, drawX, 3); }

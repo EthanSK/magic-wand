@@ -1059,7 +1059,7 @@ function birdShape() {
 
 /* ------------------------------------------------------------------ the world */
 
-export function create({ scene, random }) {
+export function create({ scene, random, zonePlay = true }) {
   const rnd = (a, b) => a + (b - a) * random();
   scene.background = new T.Color(0xe9a6a6);
 
@@ -1399,7 +1399,7 @@ export function create({ scene, random }) {
   }
 
   const tints = [[.92, .80, .78], [.92, .43, .53], [.74, .11, .28], [.50, .41, .82], [.95, .62, .67]];
-  const WILD = 336, SOWN = 48, FLOWERS = WILD + SOWN;
+  const WILD = 336, SOWN = 48, MEADOW = WILD + SOWN, TRAIL = zonePlay ? 14 : 0, FLOWERS = MEADOW + TRAIL;
   const flower = {
     anchor: new Float32Array(FLOWERS * 3), up: upright(FLOWERS), vary: new Float32Array(FLOWERS * 4),
     tint: new Float32Array(FLOWERS * 3), dyn: new Float32Array(FLOWERS * 2),
@@ -1421,6 +1421,7 @@ export function create({ scene, random }) {
     aAnchor: [flower.anchor, 3], aUp: [flower.up, 3], aVar: [flower.vary, 4], aTint: [flower.tint, 3], aDyn: [flower.dyn, 2],
   }, FLOWERS);
   bloomGeometry.attributes.aDyn.setUsage(T.DynamicDrawUsage);
+  if (zonePlay) bloomGeometry.attributes.aTint.setUsage(T.DynamicDrawUsage);
   add(bloomGeometry, material(FLOWER_VERTEX, PLAIN_FRAGMENT, { side: T.DoubleSide }), 1);
   {
     const N = 11, anchor = new Float32Array(N * 3), up = new Float32Array(N * 3), vary = new Float32Array(N * 4), tint = new Float32Array(N * 3), dyn = new Float32Array(N * 2);
@@ -1634,13 +1635,13 @@ export function create({ scene, random }) {
   const BIRDS = 24, birds = [];
   const birdPos = new Float32Array(BIRDS * 3), birdFwd = new Float32Array(BIRDS * 3), birdSt = new Float32Array(BIRDS * 4), birdBank = new Float32Array(BIRDS);
   const roosts = [[-1.9, 87.5], [-.75, 89], [-.25, 89.5], [.3, 89.5], [1.35, 88], [-2.6, 45], [2.1, 43], [-3.7, 71], [3.15, 67], [-.9, 33]];
-  const FLY = 0, LAND = 1, PERCH = 2;
+  const FLY = 0, LAND = 1, PERCH = 2, FORAGE = 3;
   for (let i = 0; i < BIRDS; i++) {
     const roost = roosts[i], g = roost ? spot(roost[0], roost[1] * DEG) : null;
     birds.push({
       x: rnd(-1, 5), y: rnd(.8, 1.8), z: rnd(-5, 0), vx: rnd(-.5, .5), vy: 0, vz: 0, fx: random() < .5 ? -1 : 1, fy: 0, fz: .4, bank: 0,
       px: g ? g.x : 0, py: g ? g.y : 0, pz: g ? g.z : 0, state: g ? PERCH : FLY, fold: g ? 1 : 0, amp: .3, beat: rnd(0, 6), yaw: rnd(-1.4, 1.4),
-      timer: g ? rnd(14, 46) : 0, flee: 0, spooked: false, orbit: rnd(0, 6.28), reach: rnd(2.1, 3.7), turn: random() < .7 ? 1 : -1, high: rnd(-.3, .45), size: rnd(.185, .235),
+      timer: g ? rnd(14, 46) : 0, flee: 0, spooked: false, orbit: rnd(0, 6.28), reach: rnd(2.1, 3.7), turn: random() < .7 ? 1 : -1, high: rnd(-.3, .45), size: rnd(.185, .235), guideEmphasis: 0,
     });
   }
   const birdMesh = birdShape();
@@ -1792,6 +1793,15 @@ export function create({ scene, random }) {
       poolDyn[i * 4 + 3] = 1;
     });
     if (gaze && open > .4) nextBlink = Math.min(nextBlink, .5);
+    if (zonePlay && hit.on) {
+      let nearest = -1, distance = .76;
+      for (let j = 0; j < trail.length; j++) {
+        const k = trail[j] * 3;
+        const d = Math.hypot(hit.x - flower.anchor[k], hit.y - flower.anchor[k + 1], hit.z - flower.anchor[k + 2]);
+        if (d < distance) { nearest = j; distance = d; }
+      }
+      if (nearest >= 0) callBird(nearest < trail.length / 2 ? 1 : -1, now);
+    }
   }
 
   function flee(b, away) {
@@ -1801,6 +1811,7 @@ export function create({ scene, random }) {
 
   // A jab costs trust at once and shows it everywhere: skin, grass, flowers, water, birds and eye.
   function strike(force, now) {
+    if (zonePlay) stopFlight();
     jabCool = .55; sulk = 1.3 * force;
     trust = Math.max(0, trust - .17 * force);
     touch(1, .6 + .9 * force, now);
@@ -1840,7 +1851,7 @@ export function create({ scene, random }) {
     }
     if (sownCount >= SOWN * 1.25) return;
     let free = -1;
-    for (let i = WILD; i < FLOWERS; i++) if (flower.grow[i] === 0) { free = i; break; }
+    for (let i = WILD; i < MEADOW; i++) if (flower.grow[i] === 0) { free = i; break; }
     if (free < 0) return;
     setFlower(free, g, Math.floor(rnd(0, 5)), rnd(.12, .19));
     flower.grow[free] = .01; flower.want[free] = 1; flower.rank[free] = 0;
@@ -1857,8 +1868,87 @@ export function create({ scene, random }) {
   }
 
   function turnOver() {
+    if (zonePlay) stopFlight();
     flank = 1 - flank; sinceTurn = 0; strokeBank = 0;
     if (gaze) { gaze = false; bankNeed = 2.6; } else bankNeed = 1.2;
+  }
+
+  // Give the visitor a route to draw, then a reason to touch it again. Buds ride the same
+  // moving moss as the wild flowers. Only the newest stroke is a path, so a long visit
+  // never fills the hill or crowds out seeds dropped by the flock. — GPT-6.3 Astra
+  const trail = [];
+  let painting = false, guide = null, destination = 0, direction = 1;
+  function stopFlight() {
+    if (guide) { guide.state = FLY; guide.flee = 0; guide = null; }
+  }
+  function paintTrail(frame, now) {
+    if (frame.pressed) painting = false;
+    if (frame.released) {
+      if (painting && sulk <= 0) callBird(1, now);
+      painting = false;
+    }
+    if (!pressed || frame.pressed || !hand.gentle || pressTravel < .3 || Math.abs(hit.x) > 6 || nearVillage(hit.x, hit.phi)) return;
+    if (painting) {
+      const k = trail[trail.length - 1] * 3;
+      if (Math.hypot(hit.x - flower.anchor[k], hit.y - flower.anchor[k + 1], hit.z - flower.anchor[k + 2]) < .43) return;
+    }
+    const g = spot(hit.x, hit.phi);
+    if (g.eye < 1.10 || g.water < 1.08) return;
+    if (!painting) {
+      stopFlight();
+      for (const i of trail) flower.grow[i] = flower.dyn[i * 2 + 1] = 0;
+      trail.length = 0;
+      painting = true;
+    }
+    const i = trail.length === TRAIL ? trail.shift() : MEADOW + trail.length;
+    trail.push(i);
+    setFlower(i, g, 1, .17);
+    flower.vary[i * 4 + 2] = .23;
+    flower.want[i] = 0; flower.grow[i] = .05; flower.dyn[i * 2] = .15;
+    for (const name of ['aAnchor', 'aUp', 'aVar', 'aTint']) bloomGeometry.attributes[name].needsUpdate = true;
+  }
+
+  // Tap either end to send the bird the other way. Let it reach each actual blossom
+  // before handing on the pollen, even during a breath or a slow frame. — GPT-6.3 Astra
+  function callBird(step, now) {
+    if (!trail.length) return;
+    direction = step;
+    destination = step > 0 ? 0 : trail.length - 1;
+    const k = trail[destination] * 3;
+    carry(flower.anchor[k], flower.anchor[k + 1], flower.anchor[k + 2], now, scratch);
+    if (!guide) {
+      let nearest = Infinity;
+      for (const bird of birds) {
+        const d = sq(bird.x - scratch.x) + sq(bird.y - scratch.y) + sq(bird.z - scratch.z);
+        if (!bird.spooked && bird.flee <= 0 && d < nearest) { nearest = d; guide = bird; }
+      }
+    }
+    if (!guide) return;
+    guide.state = FORAGE; guide.timer = 4;
+    for (const i of trail) flower.want[i] = 0;
+  }
+  function visitFlower(b, now, dt) {
+    b.timer -= dt;
+    if (b.timer <= 0) { stopFlight(); return; }
+    const i = trail[destination], k = i * 3;
+    carry(flower.anchor[k], flower.anchor[k + 1], flower.anchor[k + 2], now, scratch);
+    const dx = scratch.x - b.x, dy = scratch.y + .32 - b.y, dz = scratch.z + .24 - b.z;
+    const d = Math.hypot(dx, dy, dz), pace = Math.min(3.7, 1.25 + 1.3 * d) / Math.max(.1, d);
+    const steer = ease(15, dt);
+    b.vx += (dx * pace - b.vx) * steer;
+    b.vy += (dy * pace + .82 * smooth(.15, .65, d) - b.vy) * steer;
+    b.vz += (dz * pace - b.vz) * steer;
+    b.amp += (.78 - b.amp) * steer;
+    if (d > .17) return;
+    b.timer = 4;
+    flower.want[i] = 1;
+    for (let p = 0; p < 3; p++) release(scratch.x, scratch.y + .18, scratch.z + .12);
+    destination += direction;
+    if (destination < 0 || destination >= trail.length) {
+      dropSeed(b);
+      b.vy = 1.4;
+      stopFlight();
+    }
   }
 
   /* ---------------------------------------------------------------- one frame */
@@ -1881,7 +1971,13 @@ export function create({ scene, random }) {
       if (pressRough) strike(1, now); else if (hit.on) touch(0, 1.15, now);
     }
     const down = frame.down || frame.pressed;
-    if (pressed) { pressTravel += moved; pressAge += dt; }
+    if (pressed) {
+      // The approach to a flower belongs to the previous hover. Counting that
+      // step used to swallow a tap just beside the last bud at some zoom levels.
+      // Found and fixed by GPT-6.3 Astra.
+      if (!frame.pressed || !trail.length) pressTravel += moved;
+      pressAge += dt;
+    }
     if (hit.on && jabCool <= 0) {
       if (down && speed > 6.8) strike(1, now);
       else if (!down && speed > 13) strike(.3, now);
@@ -2016,7 +2112,17 @@ export function create({ scene, random }) {
   }
 
   function growPlants(dt, now) {
-    for (let i = 0; i < FLOWERS; i++) {
+    for (const i of trail) {
+      flower.grow[i] = Math.min(1, flower.grow[i] + dt * 3);
+      const j = i * 2, open = flower.want[i], gleam = .5 + .5 * Math.sin(now * 3 - i * .7);
+      flower.dyn[j] += ((open ? 1 : .25 + .10 * gleam) - flower.dyn[j]) * ease(10, dt);
+      flower.dyn[j + 1] = smooth(0, 1, flower.grow[i]) * (1 + .13 * gleam);
+      flower.tint[i * 3] = 1;
+      flower.tint[i * 3 + 1] = .25 + .58 * flower.dyn[j];
+      flower.tint[i * 3 + 2] = .65 - .50 * flower.dyn[j];
+    }
+    if (trail.length) bloomGeometry.attributes.aTint.needsUpdate = true;
+    for (let i = 0; i < MEADOW; i++) {
       const k = i * 3;
       if (hand.gentle) {
         const d = sq(flower.anchor[k] - hit.x) + sq(flower.anchor[k + 1] - hit.y) + sq(flower.anchor[k + 2] - hit.z);
@@ -2056,7 +2162,7 @@ export function create({ scene, random }) {
 
   function moveBirds(dt, now, frame) {
     let near = 0;
-    for (const b of birds) if (b.state !== FLY && sq(b.px - hit.x) + sq(b.py - hit.y) + sq(b.pz - hit.z) < 2) near++;
+    for (const b of birds) if (b.state !== FLY && b !== guide && sq(b.px - hit.x) + sq(b.py - hit.y) + sq(b.pz - hit.z) < 2) near++;
     // Calm company brings them down, one at a time, near the light.
     lureClock -= dt;
     if (hit.on && calm > .9 && trust > .1 && near < 7 && lureClock <= 0) {
@@ -2089,7 +2195,8 @@ export function create({ scene, random }) {
         if (b.timer <= 0) flee(b, b.spooked ? rnd(4, 7) + (1 - trust) * 7 : .6);
       } else {
         b.fold = Math.max(0, b.fold - dt * 4);
-        if (b.state === LAND) {
+        if (b.state === FORAGE) visitFlower(b, now, dt);
+        else if (b.state === LAND) {
           carry(b.px, b.py, b.pz, now, scratch);
           dx = scratch.x - b.x; dy = scratch.y - b.y; dz = scratch.z - b.z;
           const flat = Math.hypot(dx, dz), dist = Math.hypot(flat, dy);
@@ -2144,7 +2251,8 @@ export function create({ scene, random }) {
       b.beat += dt * (6.5 + 5 * b.amp);
       birdPos[i * 3] = b.x; birdPos[i * 3 + 1] = b.y; birdPos[i * 3 + 2] = b.z;
       birdFwd[i * 3] = b.fx; birdFwd[i * 3 + 1] = b.fy; birdFwd[i * 3 + 2] = b.fz;
-      birdSt[i * 4] = b.beat; birdSt[i * 4 + 1] = b.amp; birdSt[i * 4 + 2] = smooth(0, 1, b.fold); birdSt[i * 4 + 3] = b.size;
+      if (zonePlay) b.guideEmphasis += ((b === guide ? .3 : 0) - b.guideEmphasis) * ease(6, dt);
+      birdSt[i * 4] = b.beat; birdSt[i * 4 + 1] = b.amp; birdSt[i * 4 + 2] = smooth(0, 1, b.fold); birdSt[i * 4 + 3] = b.size * (1 + b.guideEmphasis);
       birdBank[i] = b.bank;
     }
     const a = birdGeometry.attributes;
@@ -2221,6 +2329,7 @@ export function create({ scene, random }) {
       handGlow += ((hit.on ? (hand.down ? 1 : .55) * (1 - .6 * recoil) : 0) - handGlow) * ease(5, dt);
       moveEye(frame, dt, now);
       movePools(dt, now, rollSpeed);
+      if (zonePlay) paintTrail(frame, now);
       growPlants(dt, now);
       moveBirds(dt, now, frame);
       moveSmallThings(dt, now, frame);

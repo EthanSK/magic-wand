@@ -889,7 +889,7 @@ const GLASS_BLENDING = {
   blendDstAlpha: T.OneMinusSrcAlphaFactor,
 };
 
-export function create({ scene, random }) {
+export function create({ scene, random, zonePlay = true }) {
   const between = (low, high) => low + (high - low) * random();
   const pick = (list) => list[Math.min(list.length - 1, Math.floor(random() * list.length))];
   const paneTexture = makePaneTexture(random);
@@ -986,6 +986,8 @@ export function create({ scene, random }) {
   const moteMesh = jewelMesh(moteGeometry, MOTE_COUNT, 5, 18);
   const foodMesh = jewelMesh(crumbGeometry, FOOD_CAP, 4, 24);
   const grazerMesh = jewelMesh(grazerGeometry, GRAZER_CAP, 3, 26);
+  const rosetteMesh = zonePlay ? jewelMesh(grazerGeometry, 3 * 9 + 3, 3, 44) : null;
+  if (rosetteMesh) rosetteMesh.name = 'Swimmer rosettes';
   const cellMesh = jewelMesh(cellGeometry, CELL_COUNT, 2, 28);
   const organMesh = jewelMesh(organGeometry, HUNTER_CAP * 5 + MEAL_CAP * 2, 6, 33);
   const seedMesh = jewelMesh(seedGeometry, 1, 8, 34);
@@ -1875,6 +1877,124 @@ export function create({ scene, random }) {
       return g;
     }
     return null;
+  }
+
+  // Stir a loop and a colony folds up like a flower. Each petal can leave as a
+  // real swimmer, feeding and dividing in the same water as the original herd.
+  // The spin and size of the stir give each colony its own colour and shape.
+  // — GPT-6.3 Astra
+  const rosettes = Array.from({ length: 3 }, () => ({
+    alive: false, x: 0, y: 0, age: 0, phase: 0, spin: 1, radius: 0, petals: 0,
+  }));
+  const swirl = { drawing: false, x: 0, y: 0, oldX: 0, oldY: 0, area: 0, mx: 0, my: 0, length: 0 };
+  const honey = [0.99, 0.42, 0.025];
+  const petalColour = (flower, i) => flower.spin > 0 ? (i % 2 ? TEAL : COBALT) : (i % 2 ? VERMILION : MAGENTA);
+
+  function watchSwirl(frame) {
+    if (frame.pressed) {
+      swirl.drawing = hand.inside && slice.state === WHOLE;
+      swirl.x = hand.x;
+      swirl.y = hand.y;
+      swirl.area = swirl.mx = swirl.my = swirl.oldX = swirl.oldY = swirl.length = 0;
+    }
+    if (!hand.inside || slice.state !== WHOLE || !(frame.down || frame.released)) swirl.drawing = false;
+    if (!swirl.drawing || frame.pressed || hand.travel < 1e-5) return;
+    // Integrate signed area about the first point. A straight cut and a stir
+    // followed by its exact reverse enclose nothing. No pointer samples are saved.
+    const x = hand.x - swirl.x, y = hand.y - swirl.y;
+    const cross = swirl.oldX * y - swirl.oldY * x;
+    swirl.area += cross;
+    swirl.mx += (swirl.oldX + x) * cross;
+    swirl.my += (swirl.oldY + y) * cross;
+    swirl.oldX = x;
+    swirl.oldY = y;
+    swirl.length += hand.travel;
+    const gap = Math.hypot(x, y);
+    if (Math.abs(swirl.area) < 0.16 || gap > swirl.length * 0.24 ||
+        TAU * Math.abs(swirl.area) < 0.45 * (swirl.length + gap) ** 2) return;
+    const cx = swirl.x + swirl.mx / (3 * swirl.area), cy = swirl.y + swirl.my / (3 * swirl.area);
+    if (dropDepth(cx, cy) > -0.18) return;
+    swirl.drawing = false;
+    // A second turn can wind up an existing flower, without stacking copies.
+    let flower = rosettes.find(r => r.alive && Math.hypot(cx - r.x, cy - r.y) < 0.44);
+    if (!flower) flower = rosettes.find(r => !r.alive) ?? rosettes.reduce((a, b) => a.age > b.age ? a : b);
+    const nearby = flower.alive && Math.hypot(cx - flower.x, cy - flower.y) < 0.44;
+    const size = Math.sqrt(Math.abs(swirl.area) / TAU);
+    flower.petals = clamp(Math.round(4 + size * 3) + (nearby ? 2 : 0), 5, 8);
+    flower.radius = clamp(size * 0.48, 0.18, 0.35);
+    flower.age = 0;
+    flower.spin = Math.sign(swirl.area);
+    flower.phase = Math.atan2(hand.y - cy, hand.x - cx);
+    flower.alive = true;
+    flower.x = cx;
+    flower.y = cy;
+    startPulse(cx, cy, 0.65);
+    ringRim(0.014);
+  }
+
+  function openRosette() {
+    for (const flower of rosettes) {
+      if (!flower.alive || !sameWater(hand.x, hand.y, flower.x, flower.y) ||
+          Math.hypot(hand.x - flower.x, hand.y - flower.y) > flower.radius + 0.15) continue;
+      flower.alive = false;
+      for (let i = 0; i < flower.petals; i++) {
+        const angle = flower.phase + TAU * i / flower.petals;
+        keepInside(flower.x + Math.cos(angle) * flower.radius, flower.y + Math.sin(angle) * flower.radius, 0.12);
+        const swimmer = addGrazer(spot.x, spot.y, petalColour(flower, i), 1.1);
+        if (swimmer) {
+          swimmer.angle = angle;
+          swimmer.think = 1.3;
+          swimmer.pace = 0.46;
+        } else dropCrumbs(spot.x, spot.y, 4, 0.28);
+      }
+      startPulse(flower.x, flower.y, 1);
+      ringRim(0.026);
+      return true;
+    }
+    return false;
+  }
+
+  function drawRosettes(frame, dt) {
+    let shown = 0;
+    if (frame.down && swirl.drawing && Math.abs(swirl.area) > 0.055) {
+      // Three tiny buds at the start of the stroke invite a return to it.
+      for (let i = 0; i < 3; i++) {
+        const angle = TAU * i / 3 + uTime.value;
+        setBody(rosetteMesh, shown, swirl.x + 0.08 * Math.cos(angle), swirl.y + 0.08 * Math.sin(angle),
+          0.38, angle, 0, 0, 0.064, 0.08, 0.08);
+        setLook(rosetteMesh, shown++, honey, 0.88, 0, 0, 0, 0);
+      }
+    }
+    for (const flower of rosettes) {
+      if (!flower.alive) continue;
+      flower.age += dt;
+      if (flower.age > 30) { flower.alive = false; continue; }
+      if (stroke.steps) {
+        carry(flower.x, flower.y, 0.15);
+        flower.x = carried.x;
+        flower.y = carried.y;
+      }
+      keepInside(flower.x, flower.y, flower.radius + 0.14);
+      flower.x = spot.x;
+      flower.y = spot.y;
+      const hover = 1 - smooth(flower.radius, flower.radius + 0.4, Math.hypot(hand.x - flower.x, hand.y - flower.y));
+      const open = smooth(0, 0.65, flower.age);
+      const alpha = 1 - smooth(26, 30, flower.age);
+      flower.phase += flower.spin * dt * (0.38 + 3 * (1 - open) + hover * 0.44);
+      const breath = 1 + 0.07 * Math.sin(flower.age * 4) + 0.16 * hover;
+      const core = flower.radius * 0.42 * breath;
+      setBody(rosetteMesh, shown, flower.x, flower.y, 0.38, flower.phase, 0, 0, core, core * 2.5, core * 2.5);
+      setLook(rosetteMesh, shown++, honey, alpha, 0, 0, 0, 0);
+      for (let i = 0; i < flower.petals; i++) {
+        const angle = flower.phase + TAU * i / flower.petals;
+        const radius = flower.radius * breath * (0.18 + 0.67 * open);
+        const length = radius * 0.62;
+        setBody(rosetteMesh, shown, flower.x + Math.cos(angle) * radius, flower.y + Math.sin(angle) * radius,
+          0.32, angle + flower.spin * 0.33, 0.26 * Math.sin(angle * 2), flower.age, length, length * 1.45, length);
+        setLook(rosetteMesh, shown++, petalColour(flower, i), alpha, 0, 0, 0, 0);
+      }
+    }
+    if (shown || rosetteMesh.count) showInstances(rosetteMesh, shown);
   }
 
   function nearestCrumb(g) {
@@ -2780,6 +2900,7 @@ export function create({ scene, random }) {
     const x = spot.x;
     const y = spot.y;
     dropCrumbs(x, y, 14, 0.26);
+    if (zonePlay && openRosette()) return;
     if (dropDepth(hand.x, hand.y) > -0.32) ringRim(0.026);
     for (let i = balls.length - 1; i >= 0; i--) {
       const b = balls[i];
@@ -2855,6 +2976,7 @@ export function create({ scene, random }) {
       else stillLife();
       if (drop.moving) gatherInside();
       feedWhileHeld(frame, dt);
+      if (zonePlay) watchSwirl(frame);
       tendInk(dt);
       updateChains(dt);
       updateFood(dt);
@@ -2864,6 +2986,7 @@ export function create({ scene, random }) {
       updateBoats(dt);
       drawMotes();
       drawHunters();
+      if (zonePlay) drawRosettes(frame, dt);
       drawWallLights();
       showWater(dt);
       return beamTarget(frame);

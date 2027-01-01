@@ -635,6 +635,7 @@ void main() {
   dash *= 1. - step(.5, vBody.z);
   float pulse = ldPulse(vAge, vAmp, vBody.x, .22);
   color += mix(vTint, vec3(.70, .88, 1.), clamp(pulse * .35, 0., .5)) * dash * (vState.x * .55 + pulse * 2.4);
+  color += vec3(.16, .95, .85) * vState.w * (.36 + dash + .48 * smoothstep(.6, .95, vBody.x));
   gl_FragColor = ldSolid(color, vW);
   ${FINISH_SOLID}
 }
@@ -1293,7 +1294,7 @@ function leviathanGeometry() {
 
 // --------------------------------------------------------------------- the zone
 
-export function create({ scene, random }) {
+export function create({ scene, random, zonePlay = true }) {
   const between = (low, high) => low + (high - low) * random();
   scene.background = new T.Color(0x0c3553);
 
@@ -1572,6 +1573,7 @@ export function create({ scene, random }) {
     fish.tint.array.set([mix(0.08, 0.16, blue), mix(0.36, 0.56, blue), 1], slot * 3);
     return one;
   });
+  if (zonePlay) fish.mesh.name = 'Lantern fish';
 
   const UNITS = 36;
   const colonyPaths = [
@@ -1700,6 +1702,64 @@ export function create({ scene, random }) {
   const taps = { count: 0, last: -99, x: 0, y: 0 };
   const giantState = { active: false, heading: 1, travel: 0, alarm: 0, drop: 0, readyAt: 0, passes: 0 };
   let nextCall = 0.9, lastTouch = 0;
+
+  // Let someone teach the school a drawing. Each pearl left in the lamp's
+  // wake marks a place for a real fish. Store only one stroke and one school
+  // of targets so drawing for minutes costs the same as a brief swipe.
+  // — GPT-6.3 Astra
+  const trace = zonePlay && {
+    marks: Array.from({ length: 128 }, () => new T.Vector3()),
+    places: Array.from({ length: FISH }, () => new T.Vector2()),
+    drawing: Array.from({ length: FISH }, () => new T.Vector2()),
+    count: 0, spacing: 0, loop: false, start: -99, direction: 1, phase: 0,
+    wake: add(new T.InstancedMesh(new T.OctahedronGeometry(1),
+      new T.MeshBasicMaterial({ color: 0xb1fafd, transparent: true, opacity: 0.68, depthWrite: false }), FISH), 6)
+  };
+  if (trace) {
+    trace.wake.name = 'Lamp scales';
+    trace.wake.visible = false;
+    trace.wake.instanceMatrix.setUsage(T.DynamicDrawUsage);
+  }
+
+  // Distance along the stroke lives in z. Halving the samples retains the
+  // first point and true length even for very uneven hand speeds. — GPT-6.3 Astra
+  function drawWithLamp() {
+    const { marks } = trace;
+    const last = marks[trace.count - 1];
+    const gap = Math.hypot(last.x - hand.x, last.y - hand.y);
+    if (gap < trace.spacing) return;
+    const length = last.z + gap;
+    if (trace.count === marks.length) {
+      trace.count /= 2;
+      trace.spacing *= 2;
+      for (let i = 1; i < trace.count; i++) marks[i].copy(marks[i * 2]);
+    }
+    marks[trace.count++].set(hand.x, hand.y, length);
+    if (length < 0.22) return;
+    const { wake } = trace;
+    const closed = length > 3.1 && Math.hypot(hand.x - marks[0].x, hand.y - marks[0].y) < 0.58;
+    wake.material.color.setHex(closed ? 0xffcc62 : 0xb1fafd);
+    wake.count = Math.min(FISH, 1 + Math.ceil(length / 0.15));
+    wake.visible = true;
+    const join = closed ? Math.hypot(hand.x - marks[0].x, hand.y - marks[0].y) : 0;
+    for (let k = 0, i = 1; k < FISH; k++) {
+      const d = (length + join) * k / (closed ? FISH : FISH - 1);
+      while (i < trace.count - 1 && marks[i].z < d) i++;
+      const a = d > length ? marks[trace.count - 1] : marks[i - 1];
+      const b = d > length ? marks[0] : marks[i];
+      const f = (d - a.z) / (d > length ? join : b.z - a.z);
+      const point = trace.drawing[k];
+      point.set(mix(a.x, b.x, f), mix(a.y, b.y, f));
+    }
+    for (let k = 0; k < wake.count; k++) {
+      const p = trace.drawing[Math.round(k * (FISH - 1) / (wake.count - 1))];
+      const r = k === 0 ? 0.065 : 0.028;
+      matrix.makeScale(r, r * 1.45, r).setPosition(p.x, p.y, 0);
+      wake.setMatrixAt(k, matrix);
+    }
+    wake.instanceMatrix.needsUpdate = true;
+    trace.closed = closed;
+  }
 
   // The pointer ray meets the plane z = 0; slide along it to any other depth.
   // — Claude Opus 5.6
@@ -1868,11 +1928,16 @@ export function create({ scene, random }) {
   }
   function beginPress() {
     press.on = true; press.at = now; press.travel = 0; press.looked = false;
+    if (trace) {
+      trace.count = 1; trace.spacing = 0.065;
+      trace.marks[0].set(hand.x, hand.y, 0);
+    }
     lastTouch = now;
     burst(24, 1.15);
   }
-  function endPress() {
+  function endPress(complete) {
     press.on = false;
+    if (trace) trace.wake.visible = false;
     lastTouch = now;
     const held = now - press.at;
     if (press.looked) {
@@ -1885,7 +1950,15 @@ export function create({ scene, random }) {
       answer.power = clamp(0.40 + 0.15 * held, 0.44, 0.92);
       for (const it of animals) { it.dark = true; it.whisperAt = 0; it.wakeBy = now + 7 + random() * 2.5; }
       nextCall = now + 13;
+      if (trace && complete && trace.marks[trace.count - 1].z >= 1.4) {
+        for (let i = 0; i < FISH; i++) trace.places[i].copy(trace.drawing[i]);
+        trace.loop = trace.closed; trace.start = now; trace.phase = 0; trace.direction = 1;
+      }
       return;
+    }
+    if (trace && complete && now - trace.start > 1.2 && now - trace.start < 7 && press.travel < 0.35) {
+      trace.direction *= -1;
+      callFrom(fishList[trace.direction > 0 ? 0 : FISH - 1], 0.95, 0);
     }
     callFrom(nearestTo(hand.x, hand.y), 0.85, 0.10);
     nextCall = Math.max(nextCall, now + 7);
@@ -2047,6 +2120,9 @@ export function create({ scene, random }) {
     const lead = now * 0.135 + 0.4;
     const lx = -0.25 + Math.sin(lead) * 2.3, ly = -0.18 + Math.sin(lead * 2.3) * 0.42, lz = -1.55 + Math.cos(lead) * 0.75;
     const twist = Math.sin(now * 0.22) * 0.6, c = Math.cos(twist), s = Math.sin(twist);
+    const age = trace ? now - trace.start : 99;
+    const gather = ease(0, 0.9, age) * (1 - ease(6.5, 8.5, age));
+    if (gather) trace.phase += dt * trace.direction * ease(1.4, 2.7, age) * 0.22;
     for (const one of fishList) {
       // phase is the tail beat and runs fast; place in the school drifts slowly.
       const { offset, phase } = one, place = one.slot * 1.7;
@@ -2054,6 +2130,21 @@ export function create({ scene, random }) {
         lx + offset.x * c - offset.z * s + Math.sin(now * 0.7 + place) * 0.06,
         ly + offset.y + Math.sin(now * 0.9 + place * 2) * 0.05,
         lz + offset.x * s + offset.z * c).sub(one.pos).multiplyScalar(1.3);
+      let shine = 0;
+      if (gather) {
+        // Honour the sea's initial silence. Then a travelling light picks out
+        // the line, or the fish circulate around a closed picture. A tap
+        // reverses the current without teleporting any fish. — GPT-6.3 Astra
+        const index = (one.slot + (trace.loop ? trace.phase * FISH : 0) + FISH * 2) % FISH;
+        const a = trace.places[Math.floor(index)], b = trace.places[(Math.floor(index) + 1) % FISH];
+        const f = index % 1, z = 0.38 + offset.z * 0.60;
+        const px = mix(a.x, b.x, f), py = mix(a.y, b.y, f);
+        spot.set(px + (cam.x - px) * z / cam.z, py + (cam.y - py) * z / cam.z, z);
+        wish.lerp(spot.sub(one.pos).multiplyScalar(3.1), gather);
+        const u = one.slot / FISH;
+        const crest = 0.5 + 0.5 * Math.cos(TAU * (u - 1.9 * trace.phase));
+        shine = gather * ease(1.2 + u * 0.8, 1.65 + u * 0.8, age) * (0.46 + 2.3 * crest ** 5);
+      }
       swim(one, dt);
       const speed = faceAlong(one, 4.5, dt);
       one.phase = (phase + dt * (4 + speed * 9)) % (TAU * 100);
@@ -2064,7 +2155,7 @@ export function create({ scene, random }) {
       axisY.crossVectors(axisZ, axisX);
       matrix.makeBasis(axisX, axisY, axisZ).scale(scaleBy.setScalar(one.size)).setPosition(one.pos);
       fish.mesh.setMatrixAt(one.slot, matrix);
-      writeState(fish, one, one.phase, 0);
+      writeState(fish, one, one.phase, shine);
     }
     refresh(fish);
   }
@@ -2399,7 +2490,11 @@ export function create({ scene, random }) {
   }
   function readPress(frame) {
     if (frame.pressed || (frame.down && !press.on)) beginPress();
-    if (press.on && (frame.released || !frame.down)) endPress();
+    if (trace && press.on && frame.down) {
+      if (now - press.at > 0.27) trace.start = -99;
+      drawWithLamp();
+    }
+    if (press.on && (frame.released || !frame.down)) endPress(!!frame.cast);
   }
   function adjustEyes(dt) {
     // Taps must stay in the dark, so the lamp waits a moment before it opens.

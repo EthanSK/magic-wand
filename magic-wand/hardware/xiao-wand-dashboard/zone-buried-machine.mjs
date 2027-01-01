@@ -576,7 +576,7 @@ function swimmerShape(u,v,p){
 
 // ---- The exhibit ------------------------------------------------------------
 
-export function create({scene,random,glow}){
+export function create({scene,random,glow,zonePlay=true}){
   scene.background=new T.Color('#f0c39c');
   const world=new T.Group();
   world.position.y=GROUND;world.rotation.x=LEAN;scene.add(world);world.updateMatrixWorld(true);
@@ -894,7 +894,9 @@ export function create({scene,random,glow}){
     couple:1,armed:true,rest:3,work:0,clear:0,lean:0,leanV:0,startle:0,ground:0,far:0,len:1,sign:1,crossings:0,
     walkYaw:0,proud:0,fromX:0,fromZ:0,fromYaw:0,furrow:0,hx:0,hy:0,hz:0
   };
-  const lieY=s=>sample(home,s.x,s.z-.79)-.64;
+  // Leave the rim just under the dune so the diggers get a chance to
+  // uncover it before the wheel starts its walk. — GPT-6.3 Astra
+  const lieY=s=>sample(home,s.x,s.z-.79)-(zonePlay?.78:.64);
   machine.y=lieY(SITES[0]);
 
   const plateM=Array.from({length:PLATES},()=>new T.Matrix4()),angle=new Float32Array(PLATES);
@@ -1198,10 +1200,21 @@ export function create({scene,random,glow}){
     // Tapping near the machine makes sand dance above each buried plate in turn.
     // It draws the hidden ring without a word. — Claude Opus 5.6
     const m=machine,d=Math.hypot(m.x-x,m.z-z);
-    if(m.mode===REST&&d<2.3){
+    if(m.mode===REST&&(d<2.3||zonePlay)){
       let near=0,best=1e9;
       for(let k=0;k<PLATES;k++){const e=plateM[k].elements,q=Math.hypot(e[12]-x,e[14]-z);if(q<best){best=q;near=k;}}
-      for(let k=0;k<PLATES;k++)due[k]=time+.12+Math.abs(k-near)*.075;
+      if(d<2.3)for(let k=0;k<PLATES;k++)due[k]=time+.12+Math.abs(k-near)*.075;
+      if(zonePlay)callDigger(x,z,near,time);
+    }else if(zonePlay&&(m.mode===BASK||m.mode===WALK)){
+      // Once it stands, knock at either end of the parade to send a
+      // travelling jump back along the line.
+      const tailFirst=(x-m.x)*m.sign<0;
+      for(const y of young){
+        if(y.jumpAt!==null)continue;
+        rouse(y);
+        const ready=y.mode===1?.65-y.t:0;
+        y.jumpAt=time+Math.max(0,ready)+(tailFirst?YOUNG-1-y.slot:y.slot)*.14;
+      }
     }
     const q=closeness();if(m.stand>.6&&q<1.25)m.startle=1;
   }
@@ -1448,7 +1461,7 @@ export function create({scene,random,glow}){
   const YOUNG=6,youngMesh=hull(loft(54,8,youngShape),YOUNG,4);
   const young=[[-2.95,.95,.8],[.45,.85,.75],[2.05,.15,1.0],[-.25,1.65,.6],[1.15,1.5,1.1],[-3.1,-.35,.7]].map(([x,z,sink],i)=>{
     const r=.135+.012*(i%3);
-    return {x,z,r,y:sample(home,x,z)-r*sink,mode:0,t:3,yaw:random()*TAU,roll:random()*TAU,tilt:-.95,peek:0,charge:0,tx:0,tz:0,v:0,base:0,trail:0,slot:i};
+    return {x,z,r,y:sample(home,x,z)-r*sink,mode:0,t:3,yaw:random()*TAU,roll:random()*TAU,tilt:-.95,peek:0,charge:0,tx:0,tz:0,v:0,base:0,trail:0,slot:i,plate:-1,jumpAt:null};
   });
   let wander=24;
   function rouse(y,wait=0){if(y.mode===0){y.mode=1;y.t=-wait;y.base=y.y;}}
@@ -1461,11 +1474,69 @@ export function create({scene,random,glow}){
       if(Math.hypot(y.tx-m.x,y.tz-m.z)>1.35&&Math.hypot(y.tx-y.x,y.tz-y.z)>.5)break;
     }
   }
+
+  // Every knock calls a little wheel from that side. More knocks split
+  // the excavation into separate jobs around the buried rim. — GPT-6.3 Astra
+  let digs=0,landings=0;
+  function callDigger(x,z,near,time){
+    let helper=null,best=Infinity;
+    for(const y of young){
+      if(y.plate>=0||y.follow)continue;
+      const d=Math.hypot(x-y.x,z-y.z);
+      if(d<best){best=d;helper=y;}
+    }
+    if(!helper)return;
+    helper.way=x<machine.x?1:-1;
+    helper.jobs=4;
+    seekPlate(helper,near,time);
+    if(helper.mode===3)helper.mode=0;
+    rouse(helper);
+  }
+
+  function seekPlate(y,first,time){
+    for(let i=0;i<PLATES;i++){
+      const k=(first+i*y.way+PLATES*2)%PLATES;
+      if(young.some(other=>other.plate===k))continue;
+      const e=plateM[k].elements;
+      // Skip inlays already out in the daylight. Their real surface
+      // height also decides when to stop excavating.
+      if(surfaceAt(e[12],e[14])<e[13]+.06)continue;
+      y.plate=k;y.tx=e[12];y.tz=e[14];y.dig=0;y.scoop=0;
+      due[k]=time+.12;
+      return;
+    }
+    y.plate=-1;
+  }
+
+  function digPlate(y,dt,time){
+    const k=y.plate,e=plateM[k].elements,x=e[12],z=e[14];
+    const dx=x-machine.x,dz=z-machine.z,d=Math.max(.1,Math.hypot(dx,dz));
+    y.dig+=dt;y.scoop-=dt;
+    y.roll-=dt*15;y.tilt=-.43*Math.sin(y.dig*10);
+    if(y.scoop<=0){
+      // Move actual grains outward, just like the visitor's wind. The
+      // wheel wakes only if enough of its plates really emerge.
+      y.scoop+=.12;
+      scour(x,z,.42,.155,dx/d,dz/d,2,false);
+      flash[k]=1;
+      shake(x,z,.48,.32);
+      if(y.dig>.42&&(y.dig>1.25||surfaceAt(x,z)<e[13]+.06)){
+        // A fresh excavation counts at the next dune too. Otherwise a
+        // wheel resting above the sand can wait forever for reburial.
+        digs++;machine.armed=true;
+        thumps[thumpNext].set(x,z,time,1);thumpNext=(thumpNext+1)%thumps.length;
+        if(--y.jobs>0)seekPlate(y,k+y.way,time);else y.plate=-1;
+        if(y.plate<0)hide(y);
+      }
+    }
+  }
+
   function updateYoung(dt,time){
     const m=machine,parade=m.mode===BASK||m.mode===WALK;
     if(quiet>12&&(wander-=dt)<0){wander=16+random()*12;const y=young[(random()*YOUNG)|0];if(y.mode===0){if(random()<.5)y.peek=1.1;else rouse(y);}}
     for(const y of young){
       const ground=surfaceAt(y.x,y.z);let lift=0;y.t+=dt;
+      if(y.plate>=0&&m.mode!==REST){y.plate=-1;hide(y);}
       if(y.mode===0){
         y.peek=Math.max(0,y.peek-dt);
         const bare=(y.y+y.r-ground)/(2*y.r);
@@ -1477,7 +1548,7 @@ export function create({scene,random,glow}){
           if(y.t-dt<0)scatter(y.x,y.z,9,1);
           const u=Math.min(1,y.t/.65);
           y.y=mix(y.base,ground+y.r,smooth(0,.7,u))+.42*u*(1-u);y.tilt=-.95*(1-smooth(0,.8,u));y.roll-=dt*9*u;
-          if(u>=1){y.mode=2;y.v=0;if(!parade)hide(y);}
+          if(u>=1){y.mode=2;y.v=0;if(!parade&&y.plate<0)hide(y);}
         }
       }else if(y.mode===2){
         const slot=y.slot;
@@ -1489,7 +1560,7 @@ export function create({scene,random,glow}){
           const next=m.mode===REST?SITES[m.site]:SITES[(m.site+1)%SITES.length],a=.15+slot/(YOUNG-1)*2.7;
           y.follow=false;y.tx=clamp(next.x-Math.cos(a)*1.5,-3.2,2.75);y.tz=next.z+.25+Math.sin(a)*1.25;
         }
-        const dx=y.tx-y.x,dz=y.tz-y.z,d=Math.hypot(dx,dz),wish=Math.min(parade?1.5:1.05,d*2.6);
+        const dx=y.tx-y.x,dz=y.tz-y.z,d=Math.hypot(dx,dz),wish=Math.min(y.plate>=0?2:parade?1.5:1.05,d*(y.plate>=0?5:2.6));
         y.v+=(wish-y.v)*(1-Math.exp(-dt*6));
         if(d>.02)y.yaw+=wrap(-Math.atan2(dz,dx)-y.yaw)*(1-Math.exp(-dt*9));
         const go=Math.min(d,y.v*dt);if(d>1e-4){y.x+=dx/d*go;y.z+=dz/d*go;}
@@ -1497,7 +1568,10 @@ export function create({scene,random,glow}){
         if(y.trail>.14){y.trail=0;press(y.x,y.z,.12,.02);}
         const stand=surfaceAt(y.x,y.z)+y.r*.95;
         y.y+=(stand-y.y)*(1-Math.exp(-dt*16));lift=Math.abs(Math.sin(time*7+slot*2))*.035*Math.min(1,y.v);
-        if(!y.follow&&!parade&&d<.07){y.mode=3;y.t=0;}
+        if(y.plate>=0){
+          if(d<.14)digPlate(y,dt,time);
+          y.charge=1.65+.35*Math.cos(time*9+slot);
+        }else if(!y.follow&&!parade&&d<.07){y.mode=3;y.t=0;}
       }else{
         // Digging in: spin on the spot, throw sand, sink.
         if(parade){y.mode=2;continue;}
@@ -1505,6 +1579,17 @@ export function create({scene,random,glow}){
         y.y=ground+y.r*(.95-1.5*smooth(0,1,u));y.charge=Math.max(.15,y.charge-dt*.4);
         if(random()<dt*24)scatter(y.x,y.z,2,.8);
         if(u>=1){y.mode=0;y.t=0;y.peek=0;y.y=ground-y.r*.55;}
+      }
+      if(y.jumpAt!==null&&time>=y.jumpAt){
+        const u=(time-y.jumpAt)/.63;
+        if(u<1){
+          lift+=2.4*u*(1-u);
+          y.roll-=dt*TAU/.63;y.charge=1.8;
+        }else{
+          y.jumpAt=null;landings++;
+          scatter(y.x,y.z,8,1);fleeFrom(y.x,y.z,.85,1);
+          thumps[thumpNext].set(y.x,y.z,time,1);thumpNext=(thumpNext+1)%thumps.length;
+        }
       }
       const i=y.slot;
       euler.set(y.tilt,y.yaw,y.roll,'YXZ');
@@ -1664,7 +1749,8 @@ export function create({scene,random,glow}){
     let ground=0,flying=0;
     for(let k=0;k<CELLS;k++)ground+=sand[k];
     for(let i=0;i<GRAINS;i++)if(glife[i]>0)flying+=gm[i];
-    return {ground,flying,aloft,total:ground+flying+aloft,mode:machine.mode,site:machine.site,clear:machine.clear,crossings:machine.crossings};
+    return {ground,flying,aloft,total:ground+flying+aloft,mode:machine.mode,site:machine.site,clear:machine.clear,crossings:machine.crossings,
+      digging:young.filter(y=>y.plate>=0).length,digs,landings};
   };
 
   shapeSkin();

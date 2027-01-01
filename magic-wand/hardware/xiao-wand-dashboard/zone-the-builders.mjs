@@ -658,7 +658,7 @@ function makeSeed() {
   return g;
 }
 
-export function create({ scene, random, glow }) {
+export function create({ scene, random, glow, zonePlay = true }) {
   const uTime = { value: 0 }, uDim = { value: 1 }, uHand = { value: new T.Vector4(0, 0, 0, 0) }, uPulse = { value: 0 };
   const v1 = new T.Vector3(), v2 = new T.Vector3(), v3 = new T.Vector3(), v4 = new T.Vector3(), v5 = new T.Vector3();
   const q1 = new T.Quaternion(), q2 = new T.Quaternion(), m1 = new T.Matrix4();
@@ -2002,6 +2002,130 @@ export function create({ scene, random, glow }) {
     chips.instanceMatrix.needsUpdate = true;
   }
 
+  // Drag between two walls to string a cable. The car brings work to each stop. These are
+  // orders for the crew, so the city still has to pay for every new brick. — GPT-6.3 Astra
+  function makeCableway() {
+    const span = new T.Group();
+    span.name = 'Builders cableway';
+    span.visible = false;
+    scene.add(span);
+    const samples = 26;
+    const path = new T.BufferAttribute(new Float32Array((samples + 3) * 3), 3);
+    const line = new T.Line(new T.BufferGeometry().setAttribute('position', path),
+      new T.LineBasicMaterial({ color: 0x303858 }));
+    line.frustumCulled = false;
+    const ink = 0x272544, amber = 0xf59f34, blue = 0x213f9d, ivory = 0xffedc0;
+    const parts = [
+      [0, 0, 0, 0.105, 0.042, 0.07, ink],
+      [0, -0.067, 0, 0.029, 0.10, 0.045, ink],
+      [0, -0.127, 0, 0.32, 0.037, 0.18, amber],
+      [0, -0.213, 0, 0.265, 0.144, 0.145, ink],
+      [0, -0.289, 0, 0.28, 0.086, 0.161, blue],
+      [0, -0.34, 0, 0.24, 0.018, 0.14, amber],
+      ...[-1, 0, 1].map(i => [i * 0.081, -0.194, 0.075, 0.066, 0.078, 0.01, ivory]),
+      ...[-1, 1].map(i => [i * 0.11, -0.282, 0.085, 0.019, 0.026, 0.013, amber]),
+    ];
+    const car = new T.InstancedMesh(new T.BoxGeometry(), new T.MeshBasicMaterial(), parts.length);
+    car.name = 'Cable car';
+    const tint = new T.Color();
+    parts.forEach(([x, y, z, w, h, d, colour], i) => {
+      car.setMatrixAt(i, m1.makeScale(w, h, d).setPosition(x, y, z));
+      car.setColorAt(i, tint.setHex(colour));
+    });
+    const wheels = new T.InstancedMesh(new T.TorusGeometry(0.073, 0.019, 5, 18), car.material, 2);
+    wheels.frustumCulled = false;
+    for (let i = 0; i < 2; i++) wheels.setColorAt(i, tint.setHex(blue));
+    span.add(line, wheels, car);
+    const a = new T.Vector3(), b = new T.Vector3(), p = new T.Vector3();
+    const stops = [-1, -1], deliveries = [0, 0];
+    let anchor = -1, reversing = false, at = 0, way = 1, dwell = 0, sway = 0;
+    const fixed = index => index >= 0 && bState[index] === PLACED;
+    function deliver(index) {
+      const brick = stops[index], c = bCell[brick];
+      glazeNeed[brick] = 1;
+      if (deliveries[index] < 4) {
+        deliveries[index]++;
+        askTurret(colOf(c), rowOf(c), layOf(c), deliveries[index], 16);
+        ownFinish = now + 9;
+      }
+      p.fromArray(bP, brick * 3);
+      for (const worker of crew) if (worker.pos.distanceToSquared(p) < 0.25) worker.glad = 0.55;
+    }
+    const cableAt = (t, ceiling, sag) => {
+      p.lerpVectors(a, b, t);
+      p.y = Math.min(ceiling, p.y + 0.46) - 4 * sag * t * (1 - t);
+      p.z = Math.max(a.z, b.z, 0.96) + 0.18;
+      return p;
+    };
+    function advance(frame, target, dt) {
+      if (frame.pressed) {
+        anchor = target;
+        p.copy(car.position);
+        p.y -= 0.2;
+        p.sub(frame.camera.position);
+        reversing = span.visible && car.visible && p.cross(ray).lengthSq() < 0.038;
+      }
+      const turnBack = frame.released && reversing && pressClock < 0.24;
+      const plan = fixed(anchor) && (holding || (frame.released && pressClock >= 0.24));
+      const longEnough = plan && Math.abs(bP[anchor * 3] - beamAt.x) > 0.78;
+      const landing = longEnough && fixed(target) && Math.abs(bP[anchor * 3] - bP[target * 3]) > 0.78;
+      if (frame.released) {
+        if (landing) {
+          stops[0] = anchor; stops[1] = target;
+          deliveries.fill(0);
+          at = 0; way = 1; dwell = 0; sway = 0;
+        } else if (turnBack) {
+          if (at > 0 && at < 1) way *= -1;
+          dwell = 0; sway = way * 0.22;
+        }
+        anchor = -1;
+        reversing = false;
+      }
+      if (!fixed(stops[0]) || !fixed(stops[1])) stops.fill(-1);
+      const preview = holding && longEnough;
+      span.visible = preview || stops[0] >= 0;
+      if (!span.visible) return turnBack;
+      car.visible = !preview;
+      if (preview) {
+        a.fromArray(bP, anchor * 3);
+        if (landing) b.fromArray(bP, target * 3);
+        else b.copy(beamAt);
+      } else {
+        a.fromArray(bP, stops[0] * 3); b.fromArray(bP, stops[1] * 3);
+        bCare[stops[0]] = bCare[stops[1]] = now;
+      }
+      const distance = a.distanceTo(b), sag = Math.min(0.31, distance * 0.065);
+      const ceiling = frame.half * 0.82 - 0.1;
+      line.material.color.setHex(preview ? (landing ? amber : blue) : ink);
+      a.toArray(path.array, 0);
+      for (let i = 0; i <= samples; i++) cableAt(i / samples, ceiling, sag).toArray(path.array, (i + 1) * 3);
+      b.toArray(path.array, (samples + 2) * 3);
+      path.needsUpdate = true;
+      for (let i = 0; i < 2; i++) {
+        const docking = !preview && i === at;
+        const size = docking ? 1.48 : 1;
+        wheels.setMatrixAt(i, m1.makeScale(size, size, size).setPosition(cableAt(i, ceiling, sag)));
+        wheels.setColorAt(i, tint.setHex(docking || (preview && landing) ? amber : blue));
+      }
+      wheels.instanceMatrix.needsUpdate = wheels.instanceColor.needsUpdate = true;
+      if (preview) return false;
+      dwell = Math.max(0, dwell - dt);
+      if (!dwell) {
+        at = clamp(at + way * dt * 1.32 / Math.max(1, distance), 0, 1);
+        if (way > 0 ? at === 1 : at === 0) {
+          deliver(at);
+          dwell = 0.68; way *= -1; sway = -way * 0.29;
+        }
+      }
+      car.position.copy(cableAt(at, ceiling, sag));
+      sway *= Math.exp(-dt * 3.6);
+      car.rotation.z = sway * Math.cos(dwell * 13) + 0.055 * way * Math.sin(at * Math.PI * 2);
+      return turnBack;
+    }
+    return advance;
+  }
+  const cableway = zonePlay ? makeCableway() : null;
+
   let pressClock = 9, wasHolding = false, flash = 0, replyAge = 9, leadClock = 0, siteClock = 0, sourceClock = 0.1, glazeClock = 0.2;
   let salvageClock = 0, joinClock = 3, bridged = false, apart = 99, joinedFor = 0, shadeAt = 0, groundAt = 0, carriers = 96;
   refreshSites(); refreshSources();
@@ -2031,8 +2155,9 @@ export function create({ scene, random, glow }) {
     if (frame.pressed) { pressClock = 0; flash = 1; pressAt.copy(beamAt); burst(beamAt, 3, 0.45); }
     else if (frame.down) pressClock += dt;
     holding = !!frame.down && pressClock >= 0.17;
-    if (frame.released && pressClock < 0.24) {
-      const target = hit >= 0 ? hit : close;
+    const target = hit >= 0 ? hit : close;
+    const calledCar = cableway?.(frame, target, dt);
+    if (frame.released && pressClock < 0.24 && !calledCar) {
       const taken = target >= 0 ? knock(target) : 0;
       if (target >= 0) v4.fromArray(bP, target * 3); else v4.copy(beamAt);
       burst(v4, taken ? 16 : 7, taken ? 1.35 : 0.8);

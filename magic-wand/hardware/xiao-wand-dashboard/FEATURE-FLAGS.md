@@ -116,6 +116,26 @@ with red or green. With Agentic Mouse 560 or later, green pulses briefly
 when you move to another HUD item. Choosing an item gives a longer pulse.
 V4 keeps the earlier brightness and feedback.
 
+**Figure eight to cast while recording** starts on at the top of Main
+(Pinned) under Experimental. With Power Mode and Cinematic spells on
+Latest, the flame follows straight away. Trace a loose figure eight at
+any angle, then move freely. Lift your thumb to end the spell and keep
+recording. Turn this off to start recording spells with free movement.
+Mouse and HUD spells keep their own gestures.
+
+**More to do in the Debug sky** starts on. Click or drag in each scene
+and see how it responds. Turn this off to keep the earlier interactions.
+**Beyond the white room** still controls access to the extra stages.
+
+**Cinematic spells V5** uses the latest Power Mode trail. Keep changing
+direction to draw a rotating four-dimensional cube out of the electricity.
+During recording, draw a figure eight to make the flame fold into new
+shapes. For a mouse spell, touch the pad again within half a second
+and keep shaking to carry on.
+Lifting still stops the pointer immediately. V4 keeps the earlier eight scenes
+and the shorter time to return. With the HUD open, both use the illustrated
+journey through space.
+
 **Magic Trail V23** builds the blue waves more gradually. The HUD now
 uses Realivy along the path even with the border off. Change the border
 with **Realivy mode** and the moving style in **Try a trail**. Clicks,

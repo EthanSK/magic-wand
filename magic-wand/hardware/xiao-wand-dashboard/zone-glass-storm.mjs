@@ -463,10 +463,14 @@ void main(){
     float bead=.5+.5*sin(vLine.w*46.-uT*5.);bead*=bead;bead*=bead;
     float stray=textureLod(uMap,vec2(vLine.w*.7-uT*.05,.71),0.).b;
     c=vec3(.52,.38,1.)*(core*(.22+1.2*bead)+sheath*(.10+.34*stray))*uPower;
-  }else{
+  }else if(uKind<2.5){
     float w=(vWhen.x-fract(uT*.21+vWhen.y))*13.,pearl=exp(-w*w);
     c=vec3(.36,.24,.90)*(core*.34+sheath*.05)+vec3(.86,.76,1.10)*(core+sheath*.22)*pearl;
     c*=uPower;
+  }else{
+    float lip=1.-smoothstep(.04,.20,abs(abs(vLine.x)-.73));
+    vec3 amber=mix(vec3(.98,.25,.06),vec3(1.,.80,.23),vWhen.z);
+    c=amber*(.37*core+.32*sheath+.36*halo+.30*lip);
   }
   gl_FragColor=vec4(c*vLine.z,1.);
   #include <colorspace_fragment>
@@ -657,7 +661,7 @@ void main(){
 }
 `;
 
-export function create({scene,random,glow}){
+export function create({scene,random,glow,zonePlay=true}){
   const eye=new T.Vector3(0,0,8);
 
   // ---------------------------------------------------------------- noise
@@ -1135,7 +1139,7 @@ export function create({scene,random,glow}){
   // ---------------------------------------------------------------- the easiest path
   const topOf=g=>(g.grow<1?g.look.height*g.grow:g.look.height+g.look.crown*(.80*Math.min(1,g.grow-1)+.40*Math.max(0,g.grow-2)))*g.scale;
   const ready=g=>g.state===STANDING||g.state===FUSED&&g.clock>1.4;
-  const reach=g=>.40+.25*Math.min(3,g.grow);
+  const reach=g=>.40+.25*Math.min(3,g.grow)+(g===flower.root ? .88 : 0);
   const linked=(a,b)=>Math.hypot(a.x-b.x,(a.z-b.z)*.7)<reach(a)+reach(b);
 
   // The guide is what was asked for. The path is what the bolt decides.
@@ -1390,6 +1394,7 @@ export function create({scene,random,glow}){
       if(!end||litAt[g.i]>litAt[end.i])end=g;
     }
     report.trees=hits;report.plants=plants;report.lit=lit;report.strayed=pn?Math.abs(nx[final]-impact.x):0;
+    if(zonePlay&&!natural)feedFlower(now);
     // From one side to the other: the whole forest answers. — Claude Opus 5.6
     if(!natural&&lit>=5&&left<-1.55&&right>1.55&&storm.charged){
       storm.charged=false;storm.open=now+litAt[end.i]+.2;storm.from=end;storm.leapt=false;
@@ -1733,6 +1738,91 @@ export function create({scene,random,glow}){
     kiteFlock.instanceMatrix.needsUpdate=true;kiteLife.needsUpdate=true;
   }
 
+  // Only lightning the visitor draws feeds the four petals. A tree hit by
+  // a leap earns its petal too. Follow the actual propagation times so the
+  // answer travels out of the glass, never ahead of the bolt. — GPT-6.3 Astra
+  const flower={ink:zonePlay?ribbon(320,3):null,at:STUMPS.map(()=>Infinity),
+    u:0,v:1.09,held:false,root:null,grafts:0,bloomAt:Infinity};
+  function feedFlower(now){
+    if(flower.held){
+      // The ordinary strike still owns the landing, including a bolt that
+      // bent towards a neighbour instead of planting in bare sand.
+      let k=pn-1;
+      while(k>=0&&!nm[k])k--;
+      if(k<0)return;
+      const root=glass[nm[k]>0?nm[k]-1:planted[-nm[k]-1]];
+      if(!root)return;
+      flower.root=root;flower.grafts++;flower.at.fill(Infinity);flower.bloomAt=Infinity;
+      root.goal=3.05;root.fat=1.65;
+      return;
+    }
+    for(let i=0;i<STUMPS.length;i++){
+      if(litAt[i]<99)flower.at[i]=Math.min(flower.at[i],now+litAt[i]);
+    }
+    flower.bloomAt=Math.max(...flower.at)+.55;
+  }
+
+  // One ribbon batch draws faceted buds, seeds in flight and a flower the
+  // hand can lift. A graft makes its new home the forest's longest conductor,
+  // so a second strike can bridge an otherwise impossible gap. — GPT-6.3 Astra
+  function drawFlower(now){
+    const {ink,root,held}=flower;
+    if(root&&root.state!==RISING&&root.state!==FUSED&&root.state!==STANDING)flower.root=null;
+    ink.clear();
+    const ripe=now>=flower.bloomAt;
+    const u=held?hand.u:flower.u,v=held?hand.v:flower.v;
+    const size=held ? .58 : ripe ? 1+.06*Math.sin(now*2) : .84;
+    let seen=false;
+    for(let i=0;i<STUMPS.length;i++){
+      const g=glass[i],z=g.z+.19,x=g.x,y=g.y+topOf(g)+.145;
+      const age=now-flower.at[i],charged=age>=0;
+      const glow=charged ? .9 : .22+.10*Math.cos(now*1.75-i*1.4)+g.near*.48;
+      const aim=TAU*(i+.5)/4+.16*Math.sin(now*.7),a=Math.cos(aim),b=Math.sin(aim);
+      ink.cut();
+      for(let j=0;j<=4;j++){
+        const t=j/4;
+        ink.put(x+.061*Math.sin(t*TAU),y+.092*Math.cos(t*TAU),z,.019,glow,0,0,1);
+      }
+      if(!charged)continue;
+      seen=true;
+      if(age<1.12){
+        ink.cut();
+        for(let j=0;j<=16;j++){
+          const t=j/16,s=Math.sin(t*Math.PI),k=age-t*.67;
+          const light=smooth(-.04,.12,k)*(1-smooth(.12,.45,k));
+          ink.put(mix(x,u,t)+s*a*.32,mix(y,v,t)+s*.42,z*(1-t),.037,light,0,0,1);
+        }
+      }
+      const open=smooth(.42,.92,age)*size;
+      ink.cut();
+      for(let j=0;j<=12;j++){
+        const t=j/12,s=Math.sin(Math.PI*t),r=(.042+.39*t)*open;
+        ink.put(u+a*r-b*s*.045*open,v+b*r+a*s*.045*open,.18*s,.105*s*open,
+          .86*open,0,0,t);
+      }
+    }
+    if(seen){
+      const r=ripe ? .113*size : .055;
+      ink.cut();
+      for(let i=0;i<=32;i++){
+        const a=i*TAU/32,edge=r*(1+.09*Math.sin(4*a+now*.8));
+        ink.put(u+Math.cos(a)*edge,v+Math.sin(a)*edge,.13,.041,ripe?1.12:.45,0,0,1);
+      }
+    }
+    if(flower.root&&root.grow>.2){
+      const top=root.y+topOf(root);
+      for(let i=0;i<3;i++){
+        ink.cut();
+        for(let j=0;j<=27;j++){
+          const t=j/27,a=t*TAU*1.25+now*1.4+TAU*i/3,r=(.09+.17*t)*root.scale;
+          ink.put(root.x+r*Math.cos(a),mix(root.y,top+.09,t),root.z+r*Math.sin(a),
+            .037,Math.sin(Math.PI*t)*(.70+.26*Math.sin(now*2-i)),0,0,t);
+        }
+      }
+    }
+    ink.close();
+  }
+
   // ---------------------------------------------------------------- the hand
   const hand={u:0,v:0,x:0,y:0,z:AIR,onSand:false,gx:0,gz:-1.5,speed:0,wx:0,wz:-9,tree:null,on:false,drag:false,charge:0,u0:0,v0:0};
   let wakeSlot=0,ringSlot=0;
@@ -1759,10 +1849,19 @@ export function create({scene,random,glow}){
   }
   function useHand(frame,dt){
     const now=frame.time,{u,v}=hand;
+    if(zonePlay&&frame.released&&frame.cast===null)hand.on=false;
     if(frame.pressed){
       hand.on=true;hand.drag=false;hand.charge=0;hand.u0=u;hand.v0=v;
+      const cast=frame.cast;
+      if(zonePlay&&cast&&cast.moves!==0&&Number.isFinite(cast.startX)&&Number.isFinite(cast.startY)){
+        // Include a stroke made before the first visible frame, just as
+        // when the hand starts on the flower and then moves to the sand.
+        landed.set(cast.startX*2-1,cast.startY*2-1,.5).unproject(frame.camera).sub(eye);
+        hand.u0=eye.x-landed.x*eye.z/landed.z;hand.v0=eye.y-landed.y*eye.z/landed.z;
+      }
+      flower.held=zonePlay&&now>=flower.bloomAt&&Math.hypot(hand.u0-flower.u,hand.v0-flower.v)<.53;
       if(ghost.on)ghost.on=false;
-      trail.n=0;trail.fade=1;extend(u,v,now);
+      trail.n=0;trail.fade=1;extend(hand.u0,hand.v0,now);
       ringAt(hand.gx,hand.gz,now,1);
       for(let i=0;i<7;i++){const a=random()*TAU;fling(hand.gx+Math.cos(a)*.05,ground(hand.gx,hand.gz)+.02,hand.gz+Math.sin(a)*.05,Math.cos(a)*.3,.35+.5*random(),Math.sin(a)*.25,.006+.006*random(),0,1);}
       storm.next=Math.max(storm.next,now+14);
@@ -1779,6 +1878,7 @@ export function create({scene,random,glow}){
       else tapStrike(hand.u0,hand.v0,.55+.95*hand.charge,now);
       storm.next=Math.max(storm.next,now+14);
     }else if(!frame.down&&!frame.released)hand.on=false;
+    if(!hand.on)flower.held=false;
     const drawing=hand.on||ghost.on;
     if(!drawing){trail.fade=step(trail.fade,0,dt*2.6);if(trail.fade<=0)trail.n=0;}
 
@@ -1875,6 +1975,8 @@ export function create({scene,random,glow}){
   // A read-only view for checks: who caught the last bolt, how many trees one
   // strike lit, and how far the sky is open. — Claude Opus 5.6
   scene.userData.storm=()=>({standing,links,rift:air.uRift.value,opened:storm.open>=0,...report,
+    petals:flower.at.filter(t=>t<=air.uTime.value).length,bloom:air.uTime.value>=flower.bloomAt,
+    carrying:flower.held,grafts:flower.grafts,conductor:flower.root?.i??-1,
     trees:glass.filter(g=>g.state!==FREE).map(g=>({x:g.x,z:g.z,grow:g.grow,heat:g.heat,state:g.state}))});
 
   return {
@@ -1887,6 +1989,7 @@ export function create({scene,random,glow}){
       runStorm(dt,now,!!frame.down||hand.on);
       openSky(now);
       updateGlass(dt,now);
+      if(zonePlay)drawFlower(now);
       raiseStatic(dt,now);
       if(now>=relinkAt){relinkAt=now+.45;relink();}
       flyGrains(dt);

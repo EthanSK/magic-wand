@@ -54,8 +54,9 @@ extension WandReceiver {
 
     // Manual selection can rescue a stuck or unconfigured device. That
     // exception must never let a spare take over while Ethan is using one.
+    private var automaticWandChoice:Bool { debugControlFlags[.autoSwitchWands]==true }
     private var listenForWands:Bool {
-        debugControlFlags[.autoSwitchWands]==true && !actionPause.paused && !buttonCheck.active &&
+        automaticWandChoice && !actionPause.paused && !buttonCheck.active &&
         !selectionLocked && !learningWiring && !updateWork.active(at:Date().timeIntervalSince1970)
     }
     private var acceptsOtherWand:Bool {
@@ -162,6 +163,7 @@ extension WandReceiver {
             // Use the same private store that already knows this board.
             link.hasRadioKey={ [weak self] id in self?.senseUpdateKeys.load(id) != nil }
             link.recentInputWindow=WandTripleClick.window
+            link.automaticChoice={ [weak self] in self?.automaticWandChoice==true }
             link.autoEnabled={ [weak self] in self?.listenForWands==true }
             link.canTakeOver={ [weak self] in self?.acceptsOtherWand==true }
             link.automaticReady={ [weak self] in

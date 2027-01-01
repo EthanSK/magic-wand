@@ -6,13 +6,21 @@ import {outside,zones} from './zones.mjs';
 // These are stops within one world. Keep names, preview order and time
 // between them together, without adding destinations to the numbered tour.
 export const outerStops=[
-  {...outside,key:'white',hint:'Drag a drop to stretch it. Hold still to split the light.'},
+  {...outside,key:'white',hint:'Drag a drop to stretch it. Hold still to split the light.',
+    playHint:outside.playHint+' Hold still to split the light.'},
   {key:'rainbow',title:'Rainbow',accent:'#ff99c2',seconds:6,
+    playHint:'Drag across all three prisms. Hold still to move on.',
     hint:'Drag to bend the colours. Hold still to see where they meet.'},
-  ...Array.from({length:8},(_,i)=>({key:(4+i)+'d',title:(4+i)+'D',seconds:i?2:8,
-    accent:'#75eaf6',hint:i<7?'Drag to rotate. Hold still to add a dimension.':
+  ...['Join the two gates in one stroke.', 'Pull the centre out to one side and back.',
+    'Draw a triangle through the lights.', 'Trace the six petals.',
+    'Drag up one side to light both.', 'Zigzag through the lights from left to right.',
+    'Wind the spring in a circle.', 'Tap one side, then the other before the waves fade.'
+  ].map((action,i)=>({key:(4+i)+'d',title:(4+i)+'D',seconds:i?2:8,
+    accent:'#75eaf6',playHint:action+' Hold still to move on.',
+    hint:i<7?'Drag to rotate. Hold still to add a dimension.':
       'Hold still to see who’s on the other side.'})),
   {key:'entities',title:'Luminous beings',accent:'#ffbc78',seconds:8,
+    playHint:'Throw a spark to each side. Choose Next to head home.',
     hint:'Drag to throw a spark. Choose Next to head home.'}
 ];
 
@@ -24,18 +32,20 @@ export function zoneNavigation(canvas,engine,wake){
   const beam=document.getElementById('wand-debug-observatory-beam');
   const beamTitle=beam?.getAttribute('aria-label');
   const sky=canvas.parentElement,description=sky.getAttribute('aria-label');
-  let active=null,ticket=0,destination=0,visited=false,extended=false,shown=null;
+  let active=null,ticket=0,destination=0,visited=false,extended=false,shown=null,playing=false;
   const key=(index,stage)=>stage&&stage!=='white'?stage:String(index);
   const entry=(index,stage)=>extended&&stage?outerStops.find(stop=>stop.key===stage):active.zones[index];
   function label(index,notice){
     shown=active.journey.stage;
     const zone=entry(index,shown);
+    playing=active.journey.zonePlay;
+    const action=playing&&zone.playHint?zone.playHint:zone.hint;
     picker.value=key(index,shown);
     picker.style.width=(Math.min(35,zone.title.length+10))+'ch';
-    hint.textContent=notice??(visited?zone.hint:'');
+    hint.textContent=notice??(visited?action:'');
     nav.style.setProperty('--zone-ink',zone.accent);
     nav.removeAttribute('aria-busy');
-    if(beam&&beamTitle)beam.setAttribute('aria-label',index?zone.hint:beamTitle);
+    if(beam&&beamTitle)beam.setAttribute('aria-label',index||playing?action:beamTitle);
     if(description)sky.setAttribute('aria-label',index?zone.title:description);
   }
   function show(){
@@ -55,7 +65,9 @@ export function zoneNavigation(canvas,engine,wake){
         return item;
       }));
       label(destination);
-    }else if(shown!==live.journey.stage&&!busy)label(live.journey.current);
+    }else if(!busy&&(shown!==live.journey.stage||playing!==live.journey.zonePlay)){
+      label(live.journey.current);
+    }
     if(nav.hidden)nav.hidden=false;
   }
   // Count presses against the destination, even if its module is still loading.
@@ -107,6 +119,13 @@ export function zoneNavigation(canvas,engine,wake){
   }
   return {
     show,cancel,
+    // Keep the quiet opening view. Once someone plays in Deep Space they
+    // can discover its second move without leaving the zone. — GPT-6.3 Astra
+    reveal(){
+      if(!visited&&playing&&active&&!nav.hasAttribute('aria-busy')){
+        visited=true;label(active.journey.current);
+      }
+    },
     leaveUniverse(){
       if(!active || destination!==0 || nav.hasAttribute('aria-busy'))return;
       const entry=active.zones.indexOf(outside);

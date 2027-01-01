@@ -16,7 +16,7 @@ const PLANET_R = 2.45;         // planet radius on the z=0 framing plane
 const PLANET_L = Math.hypot(PLANET_R, 8) / PLANET_R;
 const HOME = { x: 0.7, y: 3.2 };
 const SUN = { x: -1.45, y: 0.84 };
-const STARS = 12, VENTS = 5, FLAKES = 1100, CHIPS = 40, LEAPERS = 6, BIG = 5, BEAST = 8, RIPS = 8;
+const STARS = 12, VENTS = 5, FLAKES = 1100, CHIPS = 40, BIG = 5, BEAST = 8, RIPS = 8;
 
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 const ease = (a, b, v) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
@@ -142,6 +142,26 @@ vec3 tmFog(vec3 c,vec3 viewLocal,float dist){
 const LIFE_GLSL = `
 uniform vec4 uBeast[${BEAST}];
 uniform float uBeastOn;
+uniform vec4 uCall;
+uniform vec2 uNest;
+vec3 tmCall(vec3 col, vec2 p){
+  if(uCall.w<=0.)return col;
+  float age=uTime-uCall.z, fade=1.-smoothstep(5.,7.,age);
+  vec2 d=(p-uCall.xy)*vec2(1.,.46);
+  float r=length(d), beat=fract(age*.85);
+  float lip=1.-smoothstep(.018,.072,abs(r-.33-.44*beat));
+  float glow=(1.-beat)*lip+.7*exp(-r*r*12.);
+  col=mix(col,vec3(.012,.27,.55),fade*glow*.8);
+  col+=vec3(.12,1.05,1.2)*fade*glow*(.32+uEcl);
+  if(uCall.w>=3.){
+    vec2 q=(p-uNest.xy)*vec2(1.,.46);
+    float home=length(q), crest=.62+.055*cos(6.*atan(q.y,q.x)+age*1.4);
+    float rim=1.-smoothstep(.025,.09,abs(home-crest));
+    float echo=exp(-home*home*2.)*(.34+.2*sin(age*5.));
+    col=mix(col,vec3(1.9,.64,.08),fade*(rim*.88+echo*.5));
+  }
+  return col;
+}
 vec3 tmFish(vec2 p,float seed){
   vec2 g=p+vec2(uTime*.11,sin(uTime*.07+seed)*.6)+seed*7.3, id=floor(g), f=fract(g)-.5;
   vec3 h=fract(sin(vec3(dot(id,vec2(127.1,311.7)),dot(id,vec2(269.5,183.3)),dot(id,vec2(419.2,371.9)))+seed)*43758.5453);
@@ -310,7 +330,7 @@ void main(){
     col=mix(col,tmEnv(tmWorld(reflect(-V,N))),F*.8)+sun*pow(max(dot(N,normalize(uLight+V)),0.),60.)*.5;
     col+=uEcl*vec3(.02,.13,.17)*s2.b;
   }
-  col=tmFog(tmRoll(col),-V,dist);
+  col=tmFog(tmRoll(tmCall(col,vP.xz)),-V,dist);
   gl_FragColor=vec4(col,1.);
   #include <colorspace_fragment>
 }`;
@@ -340,6 +360,7 @@ void main(){
   col=mix(col,tmEnv(tmWorld(reflect(-V,N))),F*.85);
   col+=(1.-uEcl)*vec3(1.,.95,.86)*pow(max(dot(N,normalize(uLight+V)),0.),180.)*1.6;
   col+=min(foam,1.)*mix(vec3(.55,.68,.76),vec3(.03,.16,.24),uEcl)*(.5+.8*texture2D(uTex,p*2.3).b);
+  col=tmCall(col,p);
   gl_FragColor=vec4(tmFog(tmRoll(col),-V,dist),1.);
   #include <colorspace_fragment>
 }`;
@@ -829,7 +850,7 @@ function instanced(base, count, sizes) {
   return { geo, data };
 }
 
-export function create({ scene, random, glow }) {
+export function create({ scene, random, glow, zonePlay = true }) {
   const rnd = (a, b) => a + (b - a) * random();
   const net = buildPlates(random), { seeds, cells, edges, verts } = net;
   const plateData = new Float32Array((cells.length + 1) * 12), edgeData = new Float32Array(Math.ceil((edges.length + 1) / 2) * 4);
@@ -837,6 +858,7 @@ export function create({ scene, random, glow }) {
 
   const U = {
     uTime: { value: 10 }, uCam: { value: new T.Vector3(0, EYE, 0) }, uTex: { value: makeNoiseTile(random) },
+    uCall: { value: new T.Vector4(0, 0, 0, 0) }, uNest: { value: new T.Vector2() },
     uTide: { value: new T.Vector4(2, -13, 0.2, 3.4) }, uWaves: { value: new Float32Array(16) },
     uEcl: { value: 0 }, uSunVis: { value: 1 }, uSun: { value: new T.Vector3(SUN.x, SUN.y, -8).normalize() },
     uPlanet: { value: new T.Vector3(0, 0, -1) }, uPLight: { value: new T.Vector3(0, 0, 1) }, uLight: { value: new T.Vector3(-0.40, 0.44, -0.86).normalize() },
@@ -874,7 +896,9 @@ export function create({ scene, random, glow }) {
   for (let i = 0; i < VENTS * JETS; i++) plume.data.aJet.set([i / JETS | 0, (i % JETS) / JETS * Math.PI * 2 + rnd(-0.3, 0.3), rnd(0.04, 0.46), random()], i * 4);
   place(plume.geo, material(PLUME_VERT, PLUME_FRAG, { transparent: true, depthWrite: false, side: T.DoubleSide }), 4);
 
+  const LEAPERS = BIG + 1 + (zonePlay ? 3 : 0);
   const pod = instanced(buildAnimal(), LEAPERS, { iA: 4, iB: 4, iC: 4 });
+  pod.geo.instanceCount = BIG + 1;
   place(pod.geo, material(BEAST_VERT, BEAST_FRAG, { side: T.DoubleSide }));
 
   const DECALS = CHIPS + LEAPERS + 1, decals = instanced(new T.PlaneGeometry(2, 2), DECALS, { iA: 4, iB: 2 });
@@ -1063,6 +1087,53 @@ export function create({ scene, random, glow }) {
       const w = sent * 0.16; launch(i, a.x + w, a.z - w, bx + w, bz - w, rnd(0.62, 0.92), high * rnd(0.85, 1.15), 1.9, sent * 0.38); sent++;
     }
   }
+  // Give the player a way to lead the pod across the ice. A blue ring marks the
+  // next take-off. Visit a third floe and the first turns gold, inviting a return
+  // trip. Measure less along the foreshortened depth of the ice. — GPT-6.3 Astra
+  function callPod(x, z) {
+    const call = U.uCall.value, nest = U.uNest.value;
+    if (!call.w || now - call.z >= 7) {
+      nest.set(x, z);
+      call.set(x, z, now, 1);
+      return;
+    }
+    const home = call.w >= 3 && Math.hypot(x - nest.x, (z - nest.y) * 0.46) < 0.94;
+    if (Math.hypot(x - call.x, (z - call.y) * 0.46) < 0.72) return;
+    const bx = home ? nest.x : x, bz = home ? nest.y : z;
+    const length = Math.hypot(bx - call.x, bz - call.y);
+    if (length < 0.4) return;
+    // Use spare swimmers first. Never cut short an airborne animal or borrow
+    // the giant, whose appearance belongs to the eclipse. — GPT-6.3 Astra
+    let sent = 0;
+    for (let pass = 0; pass < 2 && sent < (home ? 3 : 1); pass++) {
+      for (let i = pass ? 0 : BIG + 1; i < (pass ? BIG : LEAPERS) && sent < (home ? 3 : 1); i++) {
+        const L = leaps[i];
+        if (now < L.t0 + L.dur + L.reach + 0.12) continue;
+        const s = sent === 0 ? 0 : sent === 1 ? 0.30 : -0.30;
+        const dx = (bz - call.y) * s / length, dz = (call.x - bx) * s / length;
+        const arc = Math.min(1.65, 0.67 + length * 0.13) + (home ? 0.42 - sent * 0.26 : 0);
+        launch(i, call.x + dx, call.y + dz, bx + dx, bz + dz, (home ? 1.7 : 1.2) - sent * 0.36, arc, 2.3, sent * 0.21);
+        sent++;
+      }
+    }
+    const cell = cellAt(bx, bz);
+    if (cell && !cell.border) {
+      loosen(cell, 0.05, 0, 0);
+      if (home) {
+        for (const edge of cell.edges) {
+          edge.path = true;
+          edge.at = Math.min(edge.at, now + 0.16);
+        }
+        // Let the fissure open first. The vent otherwise dies under a closed lid. — GPT-6.3 Astra
+        vent(cell.edges[0], 0.24, 1.4, 6);
+        for (const c of cells) if (Math.hypot(c.x - bx, c.z - bz) < 1.75) {
+          loosen(c, 0.26, (c.x - bx) * 0.16, (c.z - bz) * 0.16);
+        }
+      }
+    }
+    wave(bx, bz, home ? 0.45 : 0.16);
+    call.set(bx, bz, now, home ? 1 : Math.min(3, call.w + 1));
+  }
   // Totality calls up the old one that has been following the open water all along. — Claude Opus 5.6
   function breachGiant() {
     const s = planet.x < SUN.x + 1.6 ? 1 : -1, ax = 3.1 * s, az = -12.9, bx = -2.9 * s, bz = -11.7;
@@ -1234,9 +1305,12 @@ export function create({ scene, random, glow }) {
   }
   function updateLife(dt) {
     const ecl = U.uEcl.value, hov = U.uHover.value;
+    if (now - U.uCall.value.z >= 7) U.uCall.value.w = 0;
+    pod.geo.instanceCount = BIG + 1;
     if (now > nextLeap) { leapPod(); nextLeap = now + (ecl > 0.5 ? rnd(0.9, 1.9) : rnd(2.6, 5.2)); }
     for (let i = 0; i < LEAPERS; i++) {
       const L = leaps[i], t = now - L.t0, slot = CHIPS + i;
+      if (i > BIG && t < L.dur + L.reach + 0.1) pod.geo.instanceCount = i + 1;
       if (!L.out && t > -L.reach * 0.9) { L.out = true; splash(L.ax, L.az, i === BIG); }
       if (!L.back && t > L.dur - L.reach * 0.8) { L.back = true; splash(L.bx, L.bz, i === BIG); }
       if (t > 0 && t < L.dur) {
@@ -1357,6 +1431,7 @@ export function create({ scene, random, glow }) {
       Object.assign(grip, { on: !onIce, ice: onIce, ax: aim.x, ay: aim.y, px: planet.x, py: planet.y, moved: 0, hx: hit.x, hz: hit.z });
       if (onIce) strike(hit.x, hit.z); else tugSky(aim.x, aim.y);
     }
+    if (zonePlay && frame.released && frame.cast && grip.ice && !grip.on && frame.age < 0.45) callPod(grip.hx, grip.hz);
     if (frame.down) {
       lastTouch = now; grip.moved = Math.max(grip.moved, Math.hypot(aim.x - grip.ax, aim.y - grip.ay));
       if (grip.moved > 0.14 && !grip.on) { grip.on = true; grip.px = planet.x; grip.py = planet.y; }

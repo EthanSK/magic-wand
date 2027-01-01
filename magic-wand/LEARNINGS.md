@@ -1,5 +1,30 @@
 # Verified lessons
 
+## 2027-01-01 — Keep the chosen Wand through a paused restart
+
+An update paused actions while the preferred Bluetooth Wand slept.
+The Receiver treated the suspended listener as a change of preference
+and selected the only plugged-in Wand. Both the new app and the
+restored app did this. Check the saved choice at startup independently
+of permission to listen for presses. Exercise a charging spare, the
+preferred Wand asleep and actions paused together. Check the selected
+device and the first fresh input after resuming.
+
+## 2027-01-01 — Match the return paths before treating a line as a spell
+
+A narrow eight and a wobbly underline can have the same overall
+straightness. Check whether the return stroke changes sides between
+the two ends. Repeated fast passes also had a separate route through
+the old line spell. Test both routes and both ways into the old lobe
+pairing code. The circle path could call the particle shower without
+any saved trace if only the first way was disabled.
+
+Replay a 224 ms lift, 179 ms back in contact and another 372 ms lift,
+then continue at a clipped corner. Check the same seed and advancing
+story on moving frames. A pointer can stop posting at an edge while
+the hand is moving. Keep visual recovery separate from pointer and
+capture ownership. Synthetic times establish coverage, not intent.
+
 ## 2027-01-01 — Check effective Power Mode during upgrades
 
 Two saved switches could leave Power Mode on with no trail. The old

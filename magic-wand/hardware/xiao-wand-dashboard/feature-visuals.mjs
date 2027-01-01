@@ -159,12 +159,14 @@ export function chartDemand(){
 // The title and the “what to look for” instruction are shared by both sizes.
 // The live sentence describes the measured result separately from the example.
 export const graphGuides={
+  'recording-eight':['Figure eight to cast while recording','While recording, trace a figure eight in either direction. Then try moving freely until you lift your thumb.'],
+  'zone-play':['More to do in the Debug sky','Try clicking and dragging in the scene above the controls. Each world responds differently.'],
   'outer-levels':['Beyond the white room','Hold still in the Debug sky to travel beyond the white room. Move to play where you are.'],
   'flow-circling':['Agent Flow circling','During a recording, circle a word once. Widen the loop to update its screenshot.'],
   'recording-preview':['Preview trails in Agent Flow','Click the bolt, flame or leaf to try a trail while recording. Click it again for Auto.'],
   'bedtime-trail':['It’s your bedtime','See the same movement in daylight, near bedtime and after waking up.'],
   'spell-stats':['Show spell stats','Draw circles to see frame rate, timing and CPU use in the corner. Stop to clear the figures.'],
-  'cinematic-spells':['Cinematic spells','While recording, circle a spot three times to form a sun. Keep going past the white room to try new worlds.'],
+  'cinematic-spells':['Cinematic spells','Keep changing direction to cast. Electricity folds into a 4D cube. During recording, try a figure eight to make the flame change shape.'],
   'nature-trail':['Realivy mode','Open the HUD to see the leaves sway around the buttons. On Latest, the trail stays independent.'],
   'trail-transitions':['Trail transitions','Watch one trail turn into the next as you switch between the HUD, recording and aiming.'],
   'landing-aim':['Slowing down','Aim at a small button. Compare the pointer distance as you ease off after a fast move.'],
@@ -317,7 +319,7 @@ function observe(id,rows,r){
     case 'flow-circling':return [hand,pointer];
     case 'recording-preview':return [hand,pointer];
     case 'bedtime-trail':return [pointer,hand+' · The light changes with the time of day.'];
-    case 'outer-levels': case 'nature-trail': case 'trail-transitions': case 'spell-stats': case 'cinematic-spells':return [hand,pointer];
+    case 'recording-eight': case 'zone-play': case 'outer-levels': case 'nature-trail': case 'trail-transitions': case 'spell-stats': case 'cinematic-spells':return [hand,pointer];
     case 'landing-aim':return [hand,pointer+' · Watch the last few steps as your hand slows.'];
     case 'free-aim':case 'slow-aim':case 'stillness':return [pointer,hand+' · '+following+' · See the movement summary for readings held still.'];
     case 'smoothing':return [pointer,hand+' · Compare the two traces as you stop.'];
