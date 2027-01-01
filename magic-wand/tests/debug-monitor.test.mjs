@@ -245,12 +245,16 @@ test("history survives log rotation, including lines written just before it", as
   assert.deepEqual(before.timeline.map((item) => item.event).reverse(), ["STARTED", "RUNTIME_READY"]);
   appendFileSync(log, logLines([[30, "RECORDING_STATE true"]]));
   renameSync(log, join(dir, "receiver.previous.log"));
-  writeFileSync(log, logLines([[20, "RECORDING_STATE false"], [10, "TABLE_REST_CONFIRMED reference true follow true"]]));
+  writeFileSync(log, logLines([[20, "RECORDING_STATE false"], [10, "TABLE_REST_CONFIRMED reference true follow true sleepSeconds 600"]]));
   await sleep(500);
   const afterRotation = await state(port);
   assert.deepEqual(afterRotation.timeline.map((item) => item.event).reverse(),
     ["STARTED", "RUNTIME_READY", "RECORDING_STATE", "RECORDING_STATE", "TABLE_REST_CONFIRMED"]);
   assert.equal(afterRotation.sources.log.rotationsSeen, 1);
+  assert.match(afterRotation.power.detail, /10 minutes of rest/);
+  appendFileSync(log, logLines([[8, "TABLE_REST_CONFIRMED reference true follow false"]]));
+  await sleep(500);
+  assert.doesNotMatch((await state(port)).power.detail, /minutes/, "older logs do not inherit another timer");
   assert.equal(afterRotation.power.since, afterRotation.timeline[0].t, "rest duration starts at the rest event, not receiver startup");
   writeFileSync(log, logLines([[5, "DESK_SLEEP"]]));  // truncated and rewritten
   await sleep(500);

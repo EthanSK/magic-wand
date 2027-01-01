@@ -84,7 +84,9 @@ A quiet log likewise doesn't mean the wand disconnected.
 ### Sleep
 
 - The pointer parks as soon as the Receiver confirms the Wand is resting.
-  Connected desk idle and deep sleep share the same five-minute deadline.
+  Connected desk idle and deep sleep share a ten-minute deadline. The
+  monitor reads `sleepSeconds` from the Receiver’s rest event. It leaves
+  the time out for older logs.
 - **Desk idle** means the lights are off but Bluetooth is still connected. An active
   recording, HUD, review or device update can defer deep sleep. Pick up the Wand
   while connected to wake it. Ending recording doesn't restart the rest timer.

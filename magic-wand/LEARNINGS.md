@@ -1641,10 +1641,13 @@ what AppKit receives without posting any input.
 
 The original Receiver requested LED-off sleep after 60 seconds of fresh,
 continuously parked observations. This looked like sleep after a short break
-even though the radio stayed on. Since Receiver 351, connected desk sleep and
-standby share one five-minute deadline. The earlier pointer parking remains
-independent. Defer radio shutdown while recording, in the HUD, during review
-or during an update. Ending recording does not start another five minutes.
+even though the radio stayed on. Receiver 351 gave both sleep states one
+five-minute deadline. Receiver 364 extends this to ten minutes while connected.
+Keep the board’s independent offline timer at five minutes. Parking the pointer
+and letting the gyro rest happen earlier. Defer radio shutdown while recording,
+in the HUD, during review or during an update. Ending recording does not restart
+the timer. Log the connected deadline with the rest event so a newer monitor
+does not apply a new deadline to an old recording.
 
 In connected desk sleep, gyro and HUD-report timer stop; 1.6 Hz accelerometer pickup sensing
 continues. Pickup or a physical grip switch clears sleep, restoring the current

@@ -1,6 +1,6 @@
 // Button-wake standby: sensors and Bluetooth off, GPIO watches retained.
 // Ethan's custom grip buttons are D1 (mouse button), D2 (HUD button), D30 (speech button).
-// The host requests this only after five minutes of confirmed desk rest.
+// The Receiver owns the connected rest deadline. The offline timer below is separate.
 // Ethan: "Just before the wand goes to sleep ... flash all the colours twice."
 // All three LEDs pulse together twice (100 ms on, 100 ms off), then standby.
 // A grip press or a Mac connecting cancels the warning; a disconnect does not.

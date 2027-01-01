@@ -94,7 +94,7 @@ Building a Mac app? [Mark your existing header for one-press dragging](WINDOW_DR
 | Updating | Blinks orange while loading or updating the device code |
 | Disconnected | Orange while unavailable |
 | Calibrating | Keep it still with no buttons pressed for two seconds |
-| Sleeping | Off after five minutes on the desk. Press a grip button to wake the Wand. |
+| Sleeping | Lights off. Press a grip button to wake the Wand from deep sleep. |
 | Scrolling | Cyan |
 | App review | Green for app review; purple for VS Code file staging |
 | HUD | Green |
@@ -213,6 +213,7 @@ Tiny starting nudges and reversals need to cross the angular tolerance; Ethan co
 ## Status
 
 <!-- wand:status -->
+- Receiver 1.3.153 (364) · Put the Wand down for up to 10 minutes and pick it up again without pressing a button. After the two flashes and deep sleep, press a grip button to wake it. An offline Wand still sleeps after 5 minutes.
 - Receiver 1.3.152 (363) · Review changes and Stage files keep one connection to Better Git 1.10.5 or later in VS Code. If you lose the connection, open review again. An unfinished selection stays unstaged.
 - Receiver 1.3.151 (362) · Debug shows which version a rollback restored. Pointing upwards shows Latest · V4 (restores V2). Choosing V2 yourself still shows V2 this session.
 - Receiver 1.3.150 (361) · Press once and flick a notification sideways. When you let go, the pointer returns to where you pressed. Choose V6 under Drag notifications in Debug to leave it at the end of the drag.
@@ -466,7 +467,7 @@ Tiny starting nudges and reversals need to cross the angular tolerance; Ethan co
 - Control V3 replaces circular page scrolling with straight-drag velocity: continue while held still and reverse with another stroke. Automated lifecycle checks pass; physical acceptance is pending.
 - Installed: Wand Receiver 1.2.79 emits plain single-button clicks with no modifier flags. Ordinary clicks cannot accumulate an OS double-click count. Synthetic event checks pass; the reported Codex new-window symptom still needs a physical check.
 - Review navigation uses a redesigned spatial corner detector with learned noise tolerance. Reversible quarters, rough squares, slow motion and simulated device traces pass automated checks; physical acceptance is pending.
-- The pointer rests as soon as the Wand settles. After five minutes on the desk, the Wand goes to sleep. Recording, an open HUD or a review keeps it connected with the lights off. Pick it up to wake it while connected.
+- The pointer rests as soon as the Wand settles. After 10 minutes of rest while connected, the Wand goes to sleep. Recording, an open HUD or a review keeps it connected with the lights off. Pick it up to wake it while connected.
 - Receiver reconnection now rejects echoed upload requests and failed-runtime ready markers. Updating, disconnected and calibration bridge states use orange; recording alone uses red.
 - Wand-only VS Code shortcuts expose change review and file staging beside Switch App. Automated checks cover their input; physical acceptance is pending. Superseded: they sit beyond the app card in the outer layer.
 - HIGH stop-to-click uses a 200 ms rest interval. Automated timing checks passed; physical acceptance is pending.
@@ -479,7 +480,7 @@ Tiny starting nudges and reversals need to cross the angular tolerance; Ethan co
 - HIGH dwell, held rough circles and VS Code review pass automated checks; physical acceptance is pending.
 - End-to-end latency, accuracy and battery life haven’t been measured.
 
-Receiver 1.3.152 (363) · device code `wand-7e734a872bfe` · bridge `f35a27bd` · updated 1 January 2027.
+Receiver 1.3.153 (364) · device code `wand-7e734a872bfe` · bridge `f35a27bd` · updated 1 January 2027.
 <!-- /wand:status -->
 
 Check [GitHub Releases](https://github.com/EthanSK/magic-wand/releases) for signed Apple silicon builds. See [Receiver updates](RECEIVER_UPDATES.md) for the first install and update settings. [BUILDING.md](BUILDING.md) explains building the receiver and loading the device code.

@@ -188,7 +188,7 @@ ERROR_EVENTS = {
 }
 
 # Facts that belong to one receiver process. A new STARTED clears them.
-_SESSION_FACTS = ("connection", "readyAt", "deepRequested", "deepResumed", "desk", "rest", "pickup",
+_SESSION_FACTS = ("connection", "readyAt", "deepRequested", "deepResumed", "desk", "rest", "sleepSeconds", "pickup",
                   "putDown", "light", "review", "hud", "holdTarget", "movement", "pointer", "button",
                   "attempts", "disconnectedAt", "radio", "powerPolicy", "runtime", "scroll")
 
@@ -307,7 +307,7 @@ class LogModel:
             add(t, event, "error", ERROR_EVENTS[event], detail, "error")
         elif event == "DEEP_STANDBY_REQUESTED":
             self._set("deepRequested", True, t)
-            add(t, event, "sleep", "Deep sleep requested", "After five minutes resting. Bluetooth, motion and lights turn off.")
+            add(t, event, "sleep", "Deep sleep requested", "Bluetooth, motion and lights turn off. Press a grip button to wake the Wand.")
         elif event == "DEEP_STANDBY_RESUMED":
             resume = _bool(parts[0]) if parts else None
             self._set("deepResumed", resume, t)
@@ -324,6 +324,7 @@ class LogModel:
             values = _keyed(a)
             follow = _bool(values.get("follow", ""))
             self._set("rest", True, t)
+            self._set("sleepSeconds", _int(values.get("sleepSeconds", "")), t)
             add(t, event, "sleep", "Resting on the desk",
                 "Pointer was on" if follow else "Pointer was off" if follow is False else None)
         elif event in ("AUTO_PICKUP", "AUTO_PICKUP_KEPT_STATE"):
@@ -491,7 +492,7 @@ _FALLBACK_LIGHTS = [
     {"mode": "update", "name": "Updating", "display": "#ff8a20", "detail": "Receiver is updating the device code"},
     {"mode": "disconnected", "name": "Disconnected", "display": "#ff8a20", "detail": "Orange while unavailable"},
     {"mode": "calibration", "name": "Calibrating", "display": "#ff8a20", "detail": "Keep it still with no buttons pressed for two seconds"},
-    {"mode": "sleep", "name": "Sleeping", "display": "#4a4268", "detail": "Off after five minutes on the desk. Press a grip button to wake the Wand."},
+    {"mode": "sleep", "name": "Sleeping", "display": "#4a4268", "detail": "Lights off. Press a grip button to wake the Wand."},
     {"mode": "scroll", "name": "Scrolling", "display": "#19e3f0", "detail": "Cyan"},
     {"mode": "app", "name": "App review", "display": "#22e871", "detail": "Green for app review; purple for VS Code file staging",
      "variants": [{"name": "File staging", "levels": [1, 0, 1], "display": "#c96bff"}]},
@@ -953,8 +954,13 @@ def build_snapshot(now: float, status: dict, process: dict, model: LogModel, fol
     elif ready:
         rest_fact = model.fact("rest")
         resting = (rest_fact or {}).get("value") is True
+        # Older Receivers and imported logs may use a different rest period.
+        seconds = (model.fact("sleepSeconds") or {}).get("value")
+        detail = "Resting on the desk. Pick up the Wand to use it."
+        if seconds and seconds >= 120 and seconds % 60 == 0:
+            detail = f"Resting on the desk. Pick up the Wand to use it. It sleeps after {seconds // 60} minutes of rest."
         power = {"state": "awake", "label": "Awake", "basis": "status",
-                 "detail": "Resting on the desk. The Wand sleeps after five minutes." if resting else None,
+                 "detail": detail if resting else None,
                  # The duration beside resting refers to this rest, not receiver uptime.
                  "since": rest_fact["t"] if resting else
                           desk_fact["t"] if desk_fact and desk_fact["value"] is False else ready_at}

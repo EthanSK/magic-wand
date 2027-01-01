@@ -49,7 +49,7 @@ def guide(manifest: dict) -> dict:
     flashes = {1: "once", 2: "twice"}.get(warning["flashes"], f"{warning['flashes']} times")
     power = [
         ["All three buttons", tuning["manualPowerChord"]],
-        ["Resting on the desk", f"After {_minutes(tuning['deepSleepSeconds'])}, the lights flash {flashes} and the Wand sleeps. Press a grip button to wake it."],
+        ["Resting on the desk", f"While connected, pick up the Wand to use it. After {_minutes(tuning['deepSleepSeconds'])}, the lights flash {flashes} and the Wand sleeps. Press a grip button to wake it."],
         ["Recording, using the HUD or reviewing", "The Wand stays connected with the lights off when it's time to sleep. Pick it up to wake it."],
     ]
     lights = {light["mode"]: light for light in manifest["lights"]}

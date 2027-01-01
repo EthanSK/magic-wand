@@ -38,11 +38,20 @@ precondition(rest.sleeping && !rest.deepSleeping,"idle stays dark, radio remains
 rest.reset()
 for t in stride(from:600.0,through:899.0,by:1) { _=rest.sample(parked:true,buttons:false,now:t) }
 precondition(!rest.deepSleeping,"a reconnect/reset does not discard active work")
-for t in stride(from:900.0,through:1200.0,by:1) { _=rest.sample(parked:true,buttons:false,now:t) }
-precondition(rest.deepSleeping,"expiry gives normal five minutes before standby")
-rest.keepAwakeForUpdate(until:nil,now:1200)
-_=rest.sample(parked:true,buttons:false,now:1201)
-precondition(rest.sleeping && !rest.deepSleeping,"clearing work preserves dark idle")
+for t in stride(from:900.0,to:1500.0,by:1) {
+ _=rest.sample(parked:true,buttons:false,now:t)
+ precondition(!rest.deepSleeping,"early standby after transfer")
+}
+_=rest.sample(parked:true,buttons:false,now:1500)
+precondition(rest.deepSleeping,"expiry gives the full rest period before standby")
+rest.keepAwakeForUpdate(until:3000,now:1500)
+rest.keepAwakeForUpdate(until:nil,now:1501)
+for t in stride(from:1501.0,to:2101.0,by:1) {
+ _=rest.sample(parked:true,buttons:false,now:t)
+ precondition(rest.sleeping && !rest.deepSleeping,"clearing work preserves dark idle")
+}
+_=rest.sample(parked:true,buttons:false,now:2101)
+precondition(rest.deepSleeping)
 precondition(work.refresh(from:file,now:1900) && !work.active(at:1900))
 try lease("{\\"version\\":1,\\"expiresAt\\":1900}")
 precondition(work.refresh(from:file,now:1000))

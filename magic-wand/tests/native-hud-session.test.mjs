@@ -472,7 +472,8 @@ submenu.context.onModeChange?("vsCode")
 precondition(submenu.appMode=="vsCode" && submenu.hudSession && submenu.hudActive)
 precondition(submenu.controls.phases.filter{$0=="navigate"}.count==navigationStarts,"app-specific submenu must retain one navigation owner")
 let asleep=Harness();asleep.hudSession=true;asleep.resumeHUDNavigation()
-for i in 0...300 {_=asleep.deskSleep.sample(parked:true,buttons:false,now:100+Double(i))}
+for i in 0...600 {_=asleep.deskSleep.sample(parked:true,buttons:false,now:100+Double(i))}
+precondition(asleep.deskSleep.sleeping)
 asleep.hudLastUpdate=Date.distantPast;settle(1)
 precondition(asleep.hudSession && asleep.hudActive,"sleep stops NAV heartbeat without closing the HUD")
 asleep.deskSleep.reset();asleep.closeHUD(reason:"test done")

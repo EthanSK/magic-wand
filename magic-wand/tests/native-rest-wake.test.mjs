@@ -41,7 +41,7 @@ final class Harness {
  var clickFollowChoice:(following:Bool,paused:Bool,restore:Bool?,rest:WandRestFollowMemory)?
  var restFollow=WandRestFollowMemory()
  var motionFilter=Filter();let dwell=WandDwellClick(),restDetection=Rest(),controls=Controls(),recording=Recording()
- var deskSleep=WandDeskSleep()
+ var deskSleep=WandDeskSleep(),clock=0.0
  var powerPolicyReady=false,standbyResume:Bool?,selectedReviewMode:String?
  var pointerRouter=WandPointerRouter(),deliveryPoint:CGPoint?
  var probeTimer:Timer?,queued:[String]=[],entered=0
@@ -57,7 +57,39 @@ final class Harness {
  func bottomChoice(follow:Bool){manualPointerDuringRecording();dwell.follow(follow)}
  func rest(putDown:Bool){restDetection.script=[(true,putDown ? [.putDown]:[])];handleIMU("0,0,8192,0,0,0,0")}
  func pickup(){restDetection.script=[(false,[.pickedUp])];handleIMU("0,0,8192,0,0,0,0")}
- ${['handleIMU','recordingChanged','manualPointerDuringRecording'].map(method).join('\n')}
+ ${['handleIMU','recordingChanged','manualPointerDuringRecording'].map(name => name === 'handleIMU'
+   ? method(name).replace('ProcessInfo.processInfo.systemUptime','clock') : method(name)).join('\n')}
+}
+
+// Drive the actual IMU handler across the old deadline and through the
+// warning request. A protected session never turns an idle Wand off.
+for owner in ["none","recording","hud","review","pickup"] {
+ let h=Harness()
+ h.powerPolicyReady=true
+ h.recording.isRecording=owner=="recording"
+ h.hudSession=owner=="hud"
+ h.selectedReviewMode=owner=="review" ? "changes":nil
+ h.dwell.follow(true)
+ for second in 0..<600 {
+  h.clock=Double(second)
+  h.rest(putDown:second==0 && owner=="pickup")
+  precondition(!h.deskSleep.sleeping && h.standbyResume == nil)
+  if owner=="pickup" && second==496 { break }
+ }
+ precondition(!h.queued.contains { $0.contains("wandEnterDeepStandby") })
+ if owner=="pickup" {
+  h.clock=496.1; h.pickup()
+  precondition(h.dwell.following && h.mouseOnRequests==1 && !h.deskSleep.sleeping)
+  continue
+ }
+ h.clock=600; h.rest(putDown:false)
+ precondition(h.deskSleep.sleeping && (h.standbyResume != nil) == (owner=="none"))
+ precondition(h.recording.isRecording == (owner=="recording") && h.controls.speechEvents==0)
+ precondition(h.hudSession == (owner=="hud") && (h.selectedReviewMode != nil) == (owner=="review"))
+ h.recording.isRecording=false; h.hudSession=false; h.selectedReviewMode=nil
+ h.clock=601; h.rest(putDown:false)
+ h.clock=602; h.rest(putDown:false)
+ precondition(h.queued.filter{$0.contains("wandEnterDeepStandby")}.count==1)
 }
 
 // Pure memory contract.

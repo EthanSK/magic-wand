@@ -184,7 +184,7 @@
     ],
     [
       "Resting on the desk",
-      "After 5 minutes, the lights flash twice and the Wand sleeps. Press a grip button to wake it."
+      "While connected, pick up the Wand to use it. After 10 minutes, the lights flash twice and the Wand sleeps. Press a grip button to wake it."
     ],
     [
       "Recording, using the HUD or reviewing",
@@ -237,7 +237,7 @@
     {
       "mode": "sleep",
       "name": "Sleeping",
-      "detail": "Off after five minutes on the desk. Press a grip button to wake the Wand.",
+      "detail": "Lights off. Press a grip button to wake the Wand from deep sleep.",
       "display": "#4a4268"
     }
   ]

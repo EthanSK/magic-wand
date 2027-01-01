@@ -215,7 +215,7 @@ function describeEvent(item) {
     case "DISCONNECTED": title = "Disconnected"; key = true; break;
     case "CONNECTION_TIMEOUT": title = "Couldn’t reach the wand; retrying"; key = true; break;
     case "DEEP_STANDBY_REQUESTED":
-      title = "Deep sleep requested"; text = "Five minutes resting. A grip button wakes it; pickup alone can’t."; key = true; break;
+      title = "Deep sleep requested"; text = "Press a grip button to wake the Wand. Picking it up alone won’t wake it."; key = true; break;
     case "DEEP_STANDBY_RESUMED": title = "Woke from deep sleep"; key = true; break;
     case "POWER_POLICY_READY": title = "Sleep rules loaded on the wand"; break;
     case "DESK_SLEEP": title = "Desk idle: lights off"; text = "Still connected. Picking it up wakes it."; key = true; break;

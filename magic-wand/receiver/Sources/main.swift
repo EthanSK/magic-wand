@@ -4163,7 +4163,8 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         if !wasParked && restDetection.parked {
             // Remember the choice rest is about to hide, before put-down acts.
             restFollow.cameToRest(following:dwell.following)
-            log("TABLE_REST_CONFIRMED", "reference",restDetection.hasReference,"follow",dwell.following)
+            log("TABLE_REST_CONFIRMED", "reference",restDetection.hasReference,"follow",dwell.following,
+                "sleepSeconds",Int(WandDeskSleep.seconds))
         }
         for event in events {
             switch event {
@@ -4192,7 +4193,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
             queue("if(typeof setWandDeskSleeping==='function')setWandDeskSleeping("+(sleeping ? "true":"false")+");")
             log(sleeping ? "DESK_SLEEP":"DESK_WAKE")
         }
-        // Five-minute standby is button-wake only. Keep an explicit HUD,
+        // Deep standby is button-wake only. Keep an explicit HUD,
         // review selection and dictation connected; sleep never owns those lanes.
         if deskSleep.deepSleeping,powerPolicyReady,standbyResume==nil,
            !hudSession,selectedReviewMode==nil,!recording.isRecording,!scrollActive,!screenshot.ownsPointer,held==0,buttons==0 {

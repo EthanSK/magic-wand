@@ -145,8 +145,8 @@ through their build/check commands; never claim an illustration is physical veri
 
 ## Current contextual hold and sleep behaviour
 
-- After five minutes of confirmed rest, use deeper button-wake sleep: switch off Bluetooth, motion sensing and lights, then wake on any of the three custom grip buttons. Pickup alone does not wake this deeper state. Preserve the prior mouse-follow choice; newer manual choices win; recording preserves follow. Keep the known calibration in the Mac app per physical wand and restore it automatically after reconnect or power loss, without requiring another manual setup. User-requested — 2026-10-24.
-- Just before that deep sleep, flash all three LED colours together twice as an “I'm going to sleep” cue. A grip-button press cancels the warning and pending sleep. Use the same five minutes of confirmed rest for connected lights-off and deep sleep. Keep early pointer parking, and defer disconnecting during recording, HUD use, review and transfers. User-requested — 2026-10-24, updated 2026-12-31.
+- While connected, let the Wand sleep after ten minutes of confirmed rest. Until then, keep it ready to pick up. In deep sleep, switch off Bluetooth, motion sensing and lights, then wake on any of the three custom grip buttons. Pickup alone does not wake this deeper state. Preserve the prior mouse-follow choice; newer manual choices win; recording preserves follow. Keep the known calibration in the Mac app per physical wand and restore it automatically after reconnect or power loss, without requiring another manual setup. User-requested — 2026-10-24.
+- Just before that deep sleep, flash all three LED colours together twice as an “I'm going to sleep” cue. A grip-button press cancels the warning and pending sleep. Use the same rest deadline for connected lights-off and deep sleep. Preserve the separate five-minute offline timer. Keep early pointer parking, and defer disconnecting during recording, HUD use, review and transfers. User-requested — 2026-10-24, updated 2027-01-01.
 - mouse-button hold scrolls over a scroll area and drags a confirmed draggable target.
   Unknown or late target detection must never turn scrolling into a surprise
   drag; release and lost telemetry cancel pending target results. Preserve the
@@ -159,7 +159,7 @@ through their build/check commands; never claim an illustration is physical veri
 
 - Before any wand HUD, navigation, interaction or HUD wording work, read and follow the complete [HUD interaction contract](../.agents/skills/magic-wand-dev/references/hud-interaction.md). This is the existing detailed guidance, moved to avoid instruction truncation; its requirements remain in force.
 
-- Pressing all three custom grip buttons together toggles manual deep standby. Any one grip button wakes both manual standby and automatic five-minute standby. Consume the chord until all buttons are released so it does not also trigger mouse/HUD/recording actions. User-requested — 2026-10-24.
+- Pressing all three custom grip buttons together toggles manual deep standby. Any one grip button wakes both manual standby and automatic standby. Consume the chord until all buttons are released so it does not also trigger mouse/HUD/recording actions. User-requested — 2026-10-24.
 
 - Call the pending reviewed/staging group the “selection” everywhere in current user-facing wording. Ethan previously called it a “set” or “bucket”; keep those aliases beside the owning code for future lookup. The current label is “Hold to stage selection”; the former “Commit selection” label meant staging and did not create a Git commit. User-requested — 2026-10-25.
 

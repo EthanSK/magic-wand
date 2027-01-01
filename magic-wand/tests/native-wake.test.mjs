@@ -47,23 +47,23 @@ final class Harness {
  ${extract('WandReceiverActions.swift','    func physicalSwitchActivity','    func finishButtonCheck')}
  func park(){
   restDetection.parked=true
-  for i in 0...301 {_=deskSleep.sample(parked:true,buttons:false,now:Double(i))}
+  for i in 0...601 {_=deskSleep.sample(parked:true,buttons:false,now:Double(i))}
   precondition(deskSleep.sleeping)
  }
 }
 for pin in ["D0","D2","D6","D8","D9","D4","D7","D5"] {
  let h=Harness()
  h.observeButtonCheck("in "+pin+"=1:2",at:0);h.park()
- h.observeButtonCheck("in "+pin+"=1:2",at:302)
+ h.observeButtonCheck("in "+pin+"=1:2",at:602)
  precondition(h.deskSleep.sleeping && h.commands.isEmpty)
- h.observeButtonCheck("in "+pin+"=1:4",at:303)
+ h.observeButtonCheck("in "+pin+"=1:4",at:603)
  let physical = !(["D4","D7","D5"].contains(pin))
  precondition(h.deskSleep.sleeping != physical)
- h.observeButtonCheck("in "+pin+"=0:5",at:304)
+ h.observeButtonCheck("in "+pin+"=0:5",at:604)
  precondition(h.commands.count==(physical ? 1:0))
  precondition(!h.deskInputsAtRest && h.checksCancelled>0 && h.parkedInterrupt==true)
  h.restDetection.parked=false
- h.observeButtonCheck("in "+pin+"=1:6",at:305)
+ h.observeButtonCheck("in "+pin+"=1:6",at:605)
  precondition(h.parkedInterrupt==false)
 }
 for pin in ["D0","D1","D4","D10","D7"] {
@@ -75,7 +75,7 @@ for pin in ["D0","D1","D4","D10","D7"] {
  rig.observeButtonCheck(idle,at:1);precondition(rig.deskInputsAtRest)
  rig.park()
  let rest=["D0","D1"].contains(pin) ? 1:0
- rig.observeButtonCheck(idle.replacingOccurrences(of:pin+"="+String(rest)+":0",with:pin+"="+String(1-rest)+":1"),at:303)
+ rig.observeButtonCheck(idle.replacingOccurrences(of:pin+"="+String(rest)+":0",with:pin+"="+String(1-rest)+":1"),at:603)
  precondition(rig.deskSleep.sleeping == (pin=="D10" || pin=="D7"))
  precondition(rig.deskInputsAtRest == (pin=="D7"))
 }
@@ -84,9 +84,9 @@ let current="in D2=0:0 D0=0:0 D8=1:0 D6=1:0 D7=1:0 D9=1:0 t0=0"
 for input in WandSenseControlRoles.checkInputs(firmware:28) {
  let rig=Harness();rig.senseInfo?.update.firmwareNumber=28
  rig.observeButtonCheck(current,at:0);precondition(rig.deskInputsAtRest)
- rig.park();rig.observeButtonCheck(current,at:302);precondition(rig.deskSleep.sleeping)
+ rig.park();rig.observeButtonCheck(current,at:602);precondition(rig.deskSleep.sleeping)
  let down=current.replacingOccurrences(of:input.pin+"="+String(input.rest)+":0",with:input.pin+"="+String(1-input.rest)+":1")
- rig.observeButtonCheck(down,at:303)
+ rig.observeButtonCheck(down,at:603)
  precondition(!rig.deskInputsAtRest && rig.deskSleep.sleeping == (input.pin=="D0"))
 }
 let idle="in D0=1:0 D4=0:0 D6=1:0 D8=1:0 D9=1:0 D2=1:0"
@@ -110,8 +110,8 @@ let legacy=Harness();legacy.senseInfo?.update.firmwareNumber=26
 legacy.observeButtonCheck(idle+" D7=1:0",at:0);precondition(!legacy.deskInputsAtRest)
 legacy.observeButtonCheck(idle+" D7=0:1",at:1);precondition(legacy.deskInputsAtRest)
 let h=Harness();h.park();h.senseInfo?.update.firmwareNumber=19
-h.observeButtonCheck("in D6=0:1",at:302);precondition(h.deskSleep.sleeping)
-h.observeButtonCheck("in D5=0:1",at:303);precondition(!h.deskSleep.sleeping)
+h.observeButtonCheck("in D6=0:1",at:602);precondition(h.deskSleep.sleeping)
+h.observeButtonCheck("in D5=0:1",at:603);precondition(!h.deskSleep.sleeping)
 precondition(!WandButtonCheck.wakeActivity("in D6=1:0",previous:"in D6=1:76",switches:["D6"]))
 precondition(WandButtonCheck.wakeActivity("in D6=1:0",previous:"in D6=1:4294967294",switches:["D6"]))
 `;

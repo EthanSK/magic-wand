@@ -632,11 +632,11 @@ final class WandRestDetection {
     }
 }
 
-/// Ethan wants a five-minute break before the Wand appears asleep. Start
-/// both kinds of sleep at the same deadline. The rest detector can still park
-/// the pointer immediately, and protected sessions can still defer radio-off.
+/// Ethan wants to put the Wand down for a few minutes and just pick it up.
+/// Only count confirmed, connected rest. The gyro can park sooner, protected
+/// sessions defer radio shutdown and the board owns its separate offline timer.
 struct WandDeskSleep {
-    static let seconds = 300.0
+    static let seconds = 600.0
     private(set) var sleeping = false
     private(set) var deepSleeping = false
     private var restSince:Double?,lastSeen:Double?

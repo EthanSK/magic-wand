@@ -136,6 +136,28 @@ test("desk accelerometer sensing uses real gravity at the requested low rate", (
   assert(imu[0].startsWith("@IMU 100,-200,8100,0,0,0,0"), imu[0]);
 });
 
+test("pickup in the longer break starts the gyro on the first touch without a reconnect", () => {
+  const s = createSense({ zero: '{"x":0,"y":0,"z":0}' });
+  s.api.repl("global.WAND_UPDATING=false;setMouseFollow(true);");
+  s.frames(3, 0);
+  s.api.repl("setMouseFollow(false);");
+  // FW31 reports every eighth reading at 12.5 Hz.
+  for (let i = 0; i < 775; i++) {
+    s.advance(0.64);
+    s.api.deliver(s.now, 0, [0, 0, 8192], null);
+  }
+  assert.equal(s.imu.at(-1), 1);
+  assert.equal(s.sleeps, 0);
+  s.lines.length = 0;
+  // Same command as the Receiver's touch-follow transition.
+  s.api.repl("setMouseFollow(true);");
+  assert.equal(s.imu.at(-1), 2, "no wait for the next desk report");
+  assert.equal(s.lines.some(l => l.startsWith("@RAW ")), false, "no off-pad travel");
+  s.frames(20, 0, [0, 0, -134 * 30]);
+  assert(s.lines.some(l => l.startsWith("@RAW ")), "fresh motion after the existing gyro start");
+  assert.equal(s.sleeps, 0);
+});
+
 test("all three buttons start the canonical warning, then ask the firmware for button-wake sleep", () => {
   const s = createSense({ zero: '{"x":0,"y":0,"z":0}' });
   s.api.repl("global.WAND_UPDATING=false;updateLights();");

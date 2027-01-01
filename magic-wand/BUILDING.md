@@ -352,7 +352,7 @@ When finished, set the expiry to zero and verify `updateWork.active` and
 
 The lease survives receiver replacement, keeps normal dark idle and all input
 unchanged, and prevents automatic deep standby. Expiry or explicit end starts a
-fresh five-minute deep-standby grace period. The three-button manual shutdown
+fresh connected rest period before deep standby. The three-button manual shutdown
 still wins. This cannot remotely wake a radio that was already powered off.
 The physical Sense board retains its independent five-minute offline shutdown
 if the Mac disappears; the lease is not a promise to stay awake out of range.
