@@ -181,7 +181,7 @@ enum WandSetting: String, CaseIterable {
         .autoClickVersion: (.tapToClick, ["Fixed pause", "Recognise a brisk stop", "Check settled aim"]),
         .smoothPageVersion: (.smoothPageScroll, ["Page pixels", "Earlier wheel handoff", "Keep swipe navigation"]),
         .resizeVersion: (.singleHoldResize, ["Accessibility API only", "Resize arrow and Accessibility API"]),
-        .notificationVersion: (.notificationDrag, ["Drag the banner", "Drag with reversed pointer", "Swipe in place", "Short flick in the old direction", "Short flick in the opposite direction", "Drag with one press"]),
+        .notificationVersion: (.notificationDrag, ["Drag the banner", "Drag with reversed pointer", "Swipe in place", "Short flick in the old direction", "Short flick in the opposite direction", "Drag with one press", "Return the pointer after dragging"]),
         .finePageVersion: (.finePageScroll, ["Full first line", "Fine first step"]),
         .controlDragVersion: (.controlDrag, ["Control at the pointer", "Check the whole slider track"]),
         .shortcutVersion: (.heldShortcuts, ["While the mouse is held", "Mouse first within 80 ms", "Until scrolling or dragging starts", "Hold either button until both are up"]),

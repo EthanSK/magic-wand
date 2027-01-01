@@ -32,7 +32,21 @@ final class Event {
  func getIntegerValueField(_ f:CGEventField)->Int64 {1}
 }
 final class CGEvent {static var system=CGPoint.zero;var location:CGPoint {CGEvent.system};init?(source:Int?){}}
+// An inert visibility lease. The real balanced hide, failure and timeout
+// paths are exercised separately by the screenshot cursor tests.
+final class WandInkCursor {
+ static var hidden=0
+ init(visible:Bool){precondition(!visible && Self.hidden==0);Self.hidden+=1}
+ func finish(){Self.hidden-=1;precondition(Self.hidden==0)}
+ func releaseIfStalled(notify:@escaping ()->Void) {}
+}
 final class Harness {
+ var bannerCursor:WandInkCursor?
+ var invalidations=0
+ func invalidatePointerMotion(){
+  invalidations+=1;cancelPointerCatchup();cancelPointerInterpolation()
+ }
+ ${method('bannerPointer')}
  ${circlingGate}
  struct Capture {var isRecording=false}
  struct Router {var mouseButtonHeld=false}
@@ -88,6 +102,65 @@ final class Harness {
  func move(_ dx:Int,_ dy:Int){deliveryPoint=postPointerMove(dx:dx,dy:dy,from:deliveryPoint!)}
 }
 func p(_ x:Double,_ y:Double)->CGPoint {CGPoint(x:x,y:y)}
+// Use the real drag, click, coalescing, visibility, return and origin
+// code. Only event creation and the cursor itself are inert.
+for version in [0,6,7] {
+ for scenario in ["left","right","edge","other","cancel","display","foreign","turn","queued","repeat","still","reset","interrupted","tap"] {
+  let w=Harness(),c=w.heldScroll
+  w.pointerDisplays=[CGRect(x:-1200,y:-200,width:1200,height:900)]
+  c.onBannerPointer={ [weak w] in w?.bannerPointer($0) }
+  var expected=0
+  for _ in 0..<(scenario=="repeat" ? 3:1) {
+   let start=p(scenario=="edge" ? -3:-550,-42)
+   CGEvent.system=start;Harness.posted=[]
+   c.notificationVersion=version
+   c.begin(now:10,scrollable:false,hasContextualMouseHold:true)
+   if scenario=="interrupted" {c.interruptBanner(at:10.1)}
+   if scenario != "other" {c.claimBanner()}
+   c.interruptBanner(at:9.9) // delayed observation predating the press
+   if scenario=="tap" || scenario=="still" || c.lostBannerPointer {
+    c.finishBanner(at:start,released:true);c.end(now:10.4)
+    precondition(Harness.posted.isEmpty && WandInkCursor.hidden==0)
+    continue
+   }
+   precondition(c.startDrag(now:10.3))
+   let returning=version != 6 && scenario != "other"
+   w.turn {
+    w.transition(to:1,at:start)
+    if scenario=="queued" {
+     w.isSense=true;w.pointerCatchup.begin()
+     w.pointerCatchupSampleTime=ProcessInfo.processInfo.systemUptime-0.1
+    }
+    let step=c.dragStep(dx:scenario=="left" ? -12:12,dy:0)
+    w.move(step.x,step.y)
+    if scenario=="turn" {w.move(c.dragStep(dx:-12,dy:0).x,0)}
+    if scenario != "queued" {precondition(WandInkCursor.hidden==(returning ? 1:0))}
+    if scenario=="foreign" {c.interruptBanner(at:10.31)}
+    if scenario=="display" {w.pointerDisplays=[CGRect(x:0,y:0,width:800,height:600)]}
+    if scenario=="reset" {c.reset()}
+    w.transition(to:0,at:w.deliveryPoint!)
+    c.finishBanner(at:start,released:scenario != "cancel")
+    c.finishBanner(at:start,released:true)
+    if scenario=="queued" {_=w.pointerCatchup.end();w.flushPointerCatchup()}
+    let shouldReturn=returning && ["left","right","edge","queued","repeat"].contains(scenario)
+    let kinds=Harness.posted.map{$0.kind}
+    precondition(kinds==["down","drag"]+(scenario=="turn" ? ["drag"]:[])+["up"]+(shouldReturn ? ["move"]:[]))
+    let up=Harness.posted.first{$0.kind=="up"}!
+    precondition(up.at==Harness.posted.last{$0.kind=="drag"}!.at)
+    if shouldReturn {
+     expected+=1
+     let last=Harness.posted.last!
+     precondition(last.at==start && last.dx==0 && last.dy==0 && w.deliveryPoint==start)
+     CGEvent.system=up.at
+     precondition(w.currentPointerOrigin()==start,"late endpoint displaced the return")
+     precondition(up.at.x==(scenario=="edge" ? -1:start.x+(scenario=="left" ? -28:28)))
+    }
+    precondition(w.invalidations==expected && w.buttons==0 && WandInkCursor.hidden==0)
+    c.end(now:10.4)
+   }
+  }
+ }
+}
 // 1. A burst retains every accepted step, instead of a single large jump.
 let h=Harness();CGEvent.system=p(100,100)
 h.turn {for (dx,dy) in [(5,1),(7,2),(9,2),(6,1),(3,0),(1,0)] {h.move(dx,dy)}}

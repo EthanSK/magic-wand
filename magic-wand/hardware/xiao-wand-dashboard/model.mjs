@@ -400,7 +400,7 @@ export function trailStatus(view,settings){
 }
 // Show each revised control once, then respect any new order Ethan picks.
 const revisionKeys = {
-  'page-ramp':'ramp',
+  'notification-drag':'banner','page-ramp':'ramp',
   'on-pad-double':'pad','early-scroll':'start','held-shortcuts':'pair','pulse-speed':'light','pointer-trail':'trail',
   'upward-aim':'ceiling','better-taps':'taps','relative-brake':'brake','nature-trail':'ivy','hud-backgrounds':'pictures',
   'wand-animations':'power','hud-right-click':'switchApps',
@@ -438,6 +438,7 @@ const ageUnits=[[365.25*86400,'year'],[365.25*7200,'month'],[604800,'week'],[864
 // Record the most recent change a person can feel or use. A build,
 // reordered pin or copy edit alone is not a new version of a feature.
 const updatedAt=new Map([
+  [1798807429,'notification-drag','After you flick a banner away, the pointer returns to where you pressed.'],
   [1798769960,'page-ramp','A fresh flick starts with normal wheel steps. Smaller steps make it easier to speed up again after slowing down.'],
   [1798745083,'early-scroll','A steady tilt could start with a jump. The first wheel step now matches the speed of your tilt.'],
   [1798744264,'better-taps','Tap twice to centre the pointer. Only two deliberate sideways sweeps in the same direction keep it moving.'],
@@ -954,6 +955,7 @@ const decisionHistory=Object.freeze({
     "23 Dec 2026 · Kept on. One hold worked well for dragging a slider inside a page."
   ],
   "notification-drag": [
+    "1 Jan 2027 · You wanted to dismiss a notification without having to move the pointer back. V6 left it at the end of the drag.",
     "29 Dec 2026 · You could dismiss a banner after a double press. One press now uses the same kind of drag and keeps the short flick.",
     "27 Dec 2026 · The speed felt right in V4, but the direction felt backwards. V5 reverses the swipe at the same speed.",
     "27 Dec 2026 · The direction felt right. You wanted a short flick to move the banner further.",
@@ -1456,6 +1458,10 @@ export function receiverFeatures(actions,ageMs=0){
       settings.unavailable?.[menu.key]||'Release the buttons to try a version.';
     row.version={key:menu.key,labels:menu.labels,value,choice,current,allowed,blocked,
       summary:value?'Previewing '+choice+' · '+current:'Latest · '+current};
+    if(row.id==='notification-drag'&&menu.labels.length>=7&&!value){
+      row.processingPath+=' The pointer briefly hides during the drag. It returns to where you pressed when you let go, unless you use another mouse or trackpad, switch apps or change displays.';
+      row.experiment='Send a test notification. Flick it away with one press. Compare where the pointer ends up with V6.';
+    }
     if(row.id==='page-ramp'&&!value){
       row.processingPath+=' A fresh flick uses normal wheel steps. Start gently or slow down to use smaller steps. Release the button to start fresh.';
       row.experiment='Flick to start. Slow down, then push again without letting go. Compare the first flick with V1.';
@@ -1478,6 +1484,11 @@ export function receiverFeatures(actions,ageMs=0){
     // Do not pass off Latest's prediction or delay as a legacy result.
     row.note=choice+' preview · '+current+'. '+(row.state==='on'?'':'Applies when active.');
     row.processingPath='This comparison lasts until you choose Latest, reset overrides or restart the Receiver. The On/Off switch is independent.';
+    if(row.id==='notification-drag'){
+      row.processingPath=value===6?'V6 uses the same short drag and leaves the pointer where you let go.':
+        value<=2?'V'+value+' drags the pointer '+(value===1?'with your hand.':'in the opposite direction.'):
+        'V'+value+' sends a swipe without moving the pointer. Notification Centre can ignore it.';
+    }
     if(row.id==='page-ramp'&&value===1){
       row.processingPath='V1 uses small steps even on a moderate first flick. At 50 lines per second it switches to normal wheel steps.';
       row.experiment='Compare a moderate first flick with Latest. Then slow down and speed up again.';
@@ -1608,7 +1619,7 @@ export function receiverFeatures(actions,ageMs=0){
     // cards. Keep a manual ordering of the other pins intact.
     if(flag.large){
       const since=addedAt.get(flag.id);
-      if(revisedPins.has(flag.id)||['notification-drag','spell-stats','cinematic-spells','free-aim','ink-exit','ink-reader'].includes(flag.id))return -updatedAt.get(flag.id).time;
+      if(revisedPins.has(flag.id)||['spell-stats','cinematic-spells','free-aim','ink-exit','ink-reader'].includes(flag.id))return -updatedAt.get(flag.id).time;
       if(since>=addedAt.get('landing-aim'))return -since;
       if(['held-shortcuts','live-voice','voice-notice','ink-screenshot','ink-history'].includes(flag.id))
         return -since;

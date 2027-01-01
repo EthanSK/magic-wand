@@ -4777,11 +4777,56 @@ final class WandHeldScroll {
     var resizeVersion=0
     var usesResizeCursor:Bool {resizeVersion != 1}
     var notificationVersion=0
-    private enum BannerMotion { case drag, reversedDrag, original, shortV4, short, fastDrag }
+    private enum BannerMotion { case drag, reversedDrag, original, shortV4, short, fastDrag, returningDrag }
     private var bannerMotion: BannerMotion?
     var reversesBanner:Bool {bannerMotion == .reversedDrag}
     var bannerSwipe:Bool {bannerMotion == .original || bannerMotion == .shortV4 || bannerMotion == .short}
-    var fastBannerDrag:Bool {bannerMotion == .fastDrag}
+    var fastBannerDrag:Bool {bannerMotion == .fastDrag || bannerMotion == .returningDrag}
+
+    // Ethan wants to dismiss a notification without having to bring the
+    // pointer back. V7 keeps the real V6 drag. Only a posted down, actual
+    // sideways travel and a matching up can return to this press.
+    enum BannerPointer { case hide, restore(from:CGPoint,to:CGPoint), show }
+    var onBannerPointer:((BannerPointer)->Void)?
+    private var bannerInterrupted=false
+    private var bannerDown:CGPoint?
+    private var bannerEndpoint:CGPoint?
+    private var bannerUp=false
+    var lostBannerPointer:Bool {bannerMotion == .returningDrag && bannerInterrupted}
+
+    func bannerButton(down:Bool,at point:CGPoint,posted:Bool) {
+        guard bannerMotion == .returningDrag,!bannerInterrupted else{return}
+        guard posted,active,dragging,hasContextualMouseHold,!hasNativeMouseDrag,!bannerUp else {
+            interruptBanner();return
+        }
+        if down && bannerDown == nil {bannerDown=point}
+        else if !down && bannerEndpoint == point {bannerUp=true}
+        else {interruptBanner()}
+    }
+
+    func bannerMovement(from start:CGPoint,to end:CGPoint) {
+        guard bannerMotion == .returningDrag,!bannerInterrupted else{return}
+        guard !bannerUp,(bannerEndpoint ?? bannerDown)==start else{interruptBanner();return}
+        guard end != start else{return}
+        if bannerEndpoint == nil {onBannerPointer?(.hide)}
+        bannerEndpoint=end
+    }
+
+    // A handover before the async hit test returns also belongs to this hold.
+    func interruptBanner(at time:Double?=nil) {
+        guard active, time.map({$0 >= started}) ?? true else{return}
+        bannerInterrupted=true
+        if bannerEndpoint != nil {onBannerPointer?(.show)}
+        bannerDown=nil;bannerEndpoint=nil;bannerUp=false
+    }
+
+    func finishBanner(at anchor:CGPoint?,released:Bool) {
+        guard bannerMotion == .returningDrag else{return}
+        if released,bannerUp,let anchor,anchor==bannerDown,let end=bannerEndpoint,end != anchor {
+            onBannerPointer?(.restore(from:end,to:anchor))
+        }
+        interruptBanner()
+    }
     private var bannerTravel:Int64=0
     func claimBanner() {
         guard !dragging else{return}
@@ -4791,6 +4836,7 @@ final class WandHeldScroll {
         case 3: bannerMotion = .original
         case 4: bannerMotion = .shortV4
         case 5: bannerMotion = .short
+        case 0,7: bannerMotion = .returningDrag
         default: bannerMotion = .fastDrag
         }
         bannerTravel=0
@@ -4963,6 +5009,8 @@ final class WandHeldScroll {
         circle=WandCircularScroll(tuning:tuning)
     }
     func reset(){
+        interruptBanner()
+        bannerInterrupted=false
         cancelEditorHistory()
         panelGrip=nil
         lastPage=nil;recentPageSign=0;wheelTicks=0
@@ -5085,6 +5133,7 @@ final class WandHeldScroll {
     @discardableResult
     func end(now:Double)->Bool {
         guard active else{return false}
+        interruptBanner()
         editorPress=nil
         panelGrip=nil
         hasContextualMouseHold=false;hasNativeMouseDrag=false;hasExplicitMouseScroll=false;active=false;dragging=false;bannerMotion=nil;bannerTravel=0;sustained.reset();dropClick=moved || hasEarlyScroll || now-started>=holdSeconds

@@ -203,7 +203,10 @@ your pointer until you restore the saved choice or restart the Receiver.
 Turn on Magic Trail and select Latest to see your choice on the pointer.
 
 **Drag notifications** uses a single press and a short sideways drag.
-V5 keeps the earlier swipe that left the pointer in place.
+Latest briefly hides the pointer during the drag and returns it to the press
+point on release. Using another mouse, switching apps or changing the display
+layout cancels the return. V6 leaves the pointer where you let go. V5 sends a
+swipe in place, which Notification Centre can ignore.
 
 **It’s your bedtime** is a Visual trial in Main and a saved switch in Settings
 under Magic Trail. It starts on. The trail gradually dims over the two hours

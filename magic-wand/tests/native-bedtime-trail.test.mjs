@@ -71,7 +71,7 @@ test('bedtime mode stays with the Magic Trail controls in Main and keeps the cho
   // Exact Main order is covered in xiao-wand-dashboard. This check owns
   // bedtime's place among the pointer controls, even when new cards arrive.
   assert(recent.includes('pointer-trail'));
-  assert.deepEqual(recent.slice(-3),['notification-drag','spell-stats',id]);
+  assert.deepEqual(recent.slice(-2),['spell-stats',id]);
   const prior=pins().slice(recent.length).reverse();
   assert.deepEqual(pinnedOrder(pins(),prior),[...recent,...prior]);
   assert.deepEqual(card().impact,['Visual']);

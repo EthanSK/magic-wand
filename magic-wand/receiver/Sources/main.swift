@@ -184,6 +184,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
     var manualClickExperiment=false
     var scrollFollowBefore=false
     var heldScrollAnchor:CGPoint?
+    private var bannerCursor:WandInkCursor?
     var heldTargetToken=UUID()
     var heldSafetyTimer:Timer?
     var controlVersion:WandControlVersion = .pointerV1
@@ -450,6 +451,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         super.init()
         startPointerObservation()
         configureEditorHistory()
+        heldScroll.onBannerPointer = { [weak self] action in self?.bannerPointer(action) }
         nativeScroll.onCompletedHorizontal = { [weak self] delta, point in
             self?.heldScroll.editorStrokeEnded(delta:delta,point:point)
             // Ethan wants the app's native swipe feedback alone. A completed
@@ -570,6 +572,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
             WandInputLane.shared.async { [weak self] in
                 guard let self, self.lastActivePID != pid else { return }
                 self.lastActivePID = pid
+                self.heldScroll.interruptBanner()
                 self.heldScroll.cancelEditorHistory()
                 // "Back two apps" was counted from the app he was in.
                 self.cancelHUDAppTaps()
@@ -3275,6 +3278,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         senseVirtual?.discardPendingPointerMotion()
     }
     func refreshPointerDisplays() {
+        heldScroll.interruptBanner()
         stopWriting()
         var ids=[CGDirectDisplayID](repeating:0,count:32),count:UInt32=0
         if CGGetActiveDisplayList(UInt32(ids.count),&ids ,&count) == .success {
@@ -3509,6 +3513,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         let now=ProcessInfo.processInfo.systemUptime
         // A late callback from before the Wand stroke must not erase it.
         let time = event.timestamp > 0 && event.timestamp <= now ? event.timestamp : now
+        heldScroll.interruptBanner(at:time)
         if let pending=nativeClicks.pending,time>=pending.time {nativeClicks.cancel()}
         (WandPointerEffects.sink as? WandPointerTrail)?.externalPointer(at:time)
         // A stationary click or wheel takes the light away but does not
@@ -3530,6 +3535,34 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
             guard let self else{return}
             if let monitor=self.pointerGlobalMonitor {NSEvent.removeMonitor(monitor);self.pointerGlobalMonitor=nil}
             if let monitor=self.pointerLocalMonitor {NSEvent.removeMonitor(monitor);self.pointerLocalMonitor=nil}
+        }
+    }
+    func bannerPointer(_ action:WandHeldScroll.BannerPointer) {
+        switch action {
+        case .hide:
+            // Use the same balanced hide as screenshot ink. A long hold
+            // or a stalled input lane must never strand an invisible cursor.
+            let cursor=WandInkCursor(visible:false)
+            cursor.releaseIfStalled { }
+            bannerCursor=cursor
+        case .show:
+            bannerCursor?.finish()
+            bannerCursor=nil
+        case .restore(let end,let press):
+            guard ready,!restoring,!actionPause.paused,!recordingPointerPaused,
+                  buttons==0,!screenshot.ownsPointer,!scrollActive,
+                  pointerDisplays.contains(where:{$0.contains(press)}),
+                  currentPointerOrigin()==end,pointerOrigin.latest==end,
+                  let event=Self.mouseMovementEvent(buttons:0,from:press,to:press) else{return}
+            // Same queue as the native drag and up, zero relative travel.
+            // A separate synchronous warp can lose to an earlier queued drag.
+            let receiving=deliveryPoint != nil
+            invalidatePointerMotion()
+            motionFilter.reset()
+            event.post(tap:.cghidEventTap)
+            pointerOrigin.moved(from:end,to:press,now:ProcessInfo.processInfo.systemUptime)
+            if receiving {deliveryPoint=press}
+            log("NOTIFICATION_POINTER_RETURN")
         }
     }
     func postPointerMove(dx:Int,dy:Int,from point:CGPoint)->CGPoint {
@@ -3609,6 +3642,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         // steps may share one net event; optional interpolation divides only a
         // current step. Record actual posts, never an unposted click target. — GPT-6.1 Sol
         if let event=Self.mouseMovementEvent(buttons:buttons,from:point,to:newPoint) {
+            if buttons==1 {heldScroll.bannerMovement(from:point,to:newPoint)}
             let start=ProcessInfo.processInfo.systemUptime
             event.post(tap:.cghidEventTap)
             // The ordinary movement average excludes drags and pen strokes.
@@ -3737,6 +3771,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         if pointerInputPolicy.hasNativeMouseDrag && !released {recenterGesture.cancel()}
         // Ethan: dragging is only while holding the mouse button. Release an orphaned
         // native down too, even if another path already cleared the hold.
+        let releasingLeft=buttons & 1 != 0
         if buttons & 1 != 0 {transition(to:buttons & ~1,at:deliveryPoint ?? currentPointerOrigin())}
         if heldScroll.hasNativeMouseDrag {
             _=heldScroll.end(now:now);heldScrollAnchor=nil;setCircleLight(false)
@@ -3762,6 +3797,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         }
         let earlyScroll=heldScroll.hasEarlyScroll
         let physicalTap=(physicalDuration.map{$0<heldScroll.holdSeconds} ?? false) && !earlyScroll
+        heldScroll.finishBanner(at:heldScrollAnchor,released:released && releasingLeft && !physicalTap)
         if physicalTap {log("BOTTOM_PHYSICAL_TAP",Int((physicalDuration ?? 0)*1000))}
         let completedScroll=heldScroll.scrollable && !heldScroll.dragging && (heldScroll.qualified(now:now) || earlyScroll) && !physicalTap
         let hadScrollGesture=heldScroll.hasScrollGesture
@@ -3975,7 +4011,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
                 // the press, without accumulating blocked or off-pad travel.
                 let banner=heldScroll.fastBannerDrag
                 if banner {
-                    guard sample.x != 0, !actionPause.paused, !recordingPointerPaused,
+                    guard !heldScroll.lostBannerPointer,sample.x != 0, !actionPause.paused, !recordingPointerPaused,
                           pointerInputPolicy.allowsPointer(at:now),
                           pointerInputPolicy.permitsPointer(hudOpen:hudSession,operating:hudButtonHeld || hudEntryPress || pointerInHUD,allowHeldPointer:hasPointerDuringHUD) else{return}
                 }
@@ -4208,6 +4244,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         let event=Self.mouseButtonEvent(button:button,down:down,at:point,clickCount:count)
         if event==nil {nativeClicks.cancel()}
         event?.post(tap:.cghidEventTap)
+        if button == .left {heldScroll.bannerButton(down:down,at:point,posted:event != nil)}
         // Ethan wants to see a double click while the second press
         // is still down. The number already sent to macOS is the only
         // authority. Never infer a count from motion or pending taps.

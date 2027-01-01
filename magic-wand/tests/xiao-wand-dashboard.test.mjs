@@ -17,7 +17,7 @@ test('feature flags separate output smoothing, filtering, effective options and 
  const tuned=receiverFeatures({...actions,pointerPath:'tuned'});assert.equal(tuned.flags.find(f=>f.id==='smoothing').state,'inactive');assert.equal(tuned.flags.find(f=>f.id==='filtering').state,'on');
  const zero=receiverFeatures({...actions,features:{...actions.features,rates:{sensorHz:416,reportsPerSecond:0,pointerEventsPerSecond:0}}});assert.match(zero.rates,/Motion reports: 0 \/s/,'resting is not labelled 416 motion reports per second');
  const pins=view.flags.filter(f=>f.large);
- assert.deepEqual(pins.slice(0,28).map(f=>f.id),['page-ramp','early-scroll','better-taps','editor-history','upward-aim','pause-hud','pause-review','hud-transitions','hud-right-click','relative-brake','on-pad-double','wand-animations','pointer-trail','nature-trail','hud-backgrounds','pulse-speed','app-gestures','held-shortcuts','debug-shortcut','calibration-notice','calm-hud','flow-circling','header-drag','move-hud','cinematic-spells','recording-preview','notification-drag','spell-stats']);
+ assert.deepEqual(pins.slice(0,28).map(f=>f.id),['notification-drag','page-ramp','early-scroll','better-taps','editor-history','upward-aim','pause-hud','pause-review','hud-transitions','hud-right-click','relative-brake','on-pad-double','wand-animations','pointer-trail','nature-trail','hud-backgrounds','pulse-speed','app-gestures','held-shortcuts','debug-shortcut','calibration-notice','calm-hud','flow-circling','header-drag','move-hud','cinematic-spells','recording-preview','spell-stats']);
  for(const id of ['outer-levels','cinematic-spells','nature-trail','trail-transitions','landing-aim'])
    assert(pins.slice(0,36).some(f=>f.id===id&&f.experiment),id);
  for(const id of ['drop-guard','direct-scroll','stillness'])assert(view.flags.find(f=>f.id===id)?.large,id);
@@ -739,7 +739,7 @@ test('New pins keep their slots above the earlier default-on order, independent 
  const actions={available:true,ready:true,connected:true,features:{device:'sense',controlVersion:3,settings}};
  const rows=()=>receiverFeatures(actions).flags;
  const flags=rows();
- const recent=['page-ramp','early-scroll','better-taps','editor-history','upward-aim','pause-hud','pause-review','hud-transitions','hud-right-click','relative-brake','on-pad-double','wand-animations','pointer-trail','nature-trail','hud-backgrounds','pulse-speed','app-gestures','held-shortcuts','debug-shortcut','calibration-notice','calm-hud','flow-circling','header-drag','move-hud','cinematic-spells','recording-preview','notification-drag','spell-stats','bedtime-trail','free-aim','ink-reader','ink-exit','nearest-hud','outer-levels','trail-transitions','landing-aim','live-voice','voice-notice','ink-screenshot','ink-history'];
+ const recent=['notification-drag','page-ramp','early-scroll','better-taps','editor-history','upward-aim','pause-hud','pause-review','hud-transitions','hud-right-click','relative-brake','on-pad-double','wand-animations','pointer-trail','nature-trail','hud-backgrounds','pulse-speed','app-gestures','held-shortcuts','debug-shortcut','calibration-notice','calm-hud','flow-circling','header-drag','move-hud','cinematic-spells','recording-preview','spell-stats','bedtime-trail','free-aim','ink-reader','ink-exit','nearest-hud','outer-levels','trail-transitions','landing-aim','live-voice','voice-notice','ink-screenshot','ink-history'];
  const pins=flags.filter(f=>f.large).map(f=>f.id);
  assert.deepEqual(pins.slice(0,recent.length),recent);
  const saved=pins.slice(recent.length).reverse();
@@ -1352,7 +1352,7 @@ test('The saved Home pictures and close-ups are independent of ivy, movement and
  const features={device:'sense',controlVersion:3,settings,supportsHUDBackgrounds:true,supportsCalmHUDScenes:true};
  const cards=()=>receiverFeatures({available:true,ready:true,connected:true,features}).flags.filter(f=>f.large);
  const row=()=>cards().find(f=>f.id==='hud-backgrounds');
- assert.equal(cards()[14].id,'hud-backgrounds');
+ assert.equal(cards()[15].id,'hud-backgrounds');
  assert.ok(row().experiment && row().canToggle && row().defaultValue===false);
  assert.match(featureHint(row()).join(' '),/Realivy mode/);
  assert.match(switchHint(row()).join(' '),/Settings.*31 Dec/);
@@ -1375,13 +1375,13 @@ test('Home close-ups are a separate visual trial and never change the saved ivy 
  const actions={available:true,ready:true,connected:true,features};
  const cards=()=>receiverFeatures(actions).flags.filter(f=>f.large);
  const card=()=>cards().find(f=>f.id==='calm-hud');
- assert.equal(cards()[20].id,'calm-hud');
+ assert.equal(cards()[21].id,'calm-hud');
  assert.equal(card().state,'on');
  assert.ok(card().experiment && card().canToggle && card().defaultValue);
  assert.match(featureHint(card()).join(' '),/HUD backgrounds.*full scene/);
  assert.match(switchHint(card()).join(' '),/29 Dec.*full pictures/);
- const pins=cards().map(c=>c.id),saved=pins.slice(21).reverse();
- assert.deepEqual(pinnedOrder(pins,saved),['page-ramp','early-scroll','better-taps','editor-history','upward-aim','pause-hud','pause-review','hud-transitions','hud-right-click','relative-brake','on-pad-double','wand-animations','pointer-trail','nature-trail','hud-backgrounds','pulse-speed','app-gestures','held-shortcuts','debug-shortcut','calibration-notice','calm-hud',...saved]);
+ const pins=cards().map(c=>c.id),saved=pins.slice(22).reverse();
+ assert.deepEqual(pinnedOrder(pins,saved),['notification-drag','page-ramp','early-scroll','better-taps','editor-history','upward-aim','pause-hud','pause-review','hud-transitions','hud-right-click','relative-brake','on-pad-double','wand-animations','pointer-trail','nature-trail','hud-backgrounds','pulse-speed','app-gestures','held-shortcuts','debug-shortcut','calibration-notice','calm-hud',...saved]);
  const manual=movePin(pins,pins.indexOf('pulse-speed'),pins.length-1);
  assert.deepEqual(pinnedOrder(pins,restorePins(manual)),pins);
  assert.deepEqual(pinnedOrder(pins,restorePins({order:manual})),pins);
@@ -1730,7 +1730,7 @@ test('circling once and casting with changes of direction are independent, inclu
  const rows=()=>receiverFeatures(actions).flags;
  const flag=id=>rows().find(f=>f.id===id);
  const pins=rows().filter(f=>f.large).map(f=>f.id);
- const revised=['page-ramp','early-scroll','better-taps','editor-history','upward-aim','pause-hud','pause-review','hud-transitions','hud-right-click','relative-brake','on-pad-double','wand-animations','pointer-trail','nature-trail','hud-backgrounds','pulse-speed','app-gestures','held-shortcuts','debug-shortcut','calibration-notice','calm-hud','flow-circling','header-drag','move-hud'];
+ const revised=['notification-drag','page-ramp','early-scroll','better-taps','editor-history','upward-aim','pause-hud','pause-review','hud-transitions','hud-right-click','relative-brake','on-pad-double','wand-animations','pointer-trail','nature-trail','hud-backgrounds','pulse-speed','app-gestures','held-shortcuts','debug-shortcut','calibration-notice','calm-hud','flow-circling','header-drag','move-hud'];
  const oldOrder=pins.filter(id=>!['editor-history','pause-hud','pause-review','hud-transitions'].includes(id)&&id!=='page-ramp'&&id!=='app-gestures'&&id!=='hud-backgrounds'&&id!=='debug-shortcut'&&id!=='on-pad-double'&&id!=='calibration-notice'&&id!=='move-hud'&&id!=='calm-hud'&&id!=='wand-animations').reverse();
  assert.deepEqual(pinnedOrder(pins,oldOrder),[...revised,...oldOrder.filter(id=>!revised.includes(id))]);
  const changed=movePin(pins,0,7);
@@ -1876,6 +1876,24 @@ test('version menus stay readable when offline or stale, only a current Receiver
  assert.equal(version().value,4);
  values.notificationVersion=0;
  assert.equal(version().current,'Reversed short flick');
+ const banner=()=>receiverFeatures(actions).flags.find(row=>row.setting==='notificationDrag');
+ menu.labels.push('Drag with one press');
+ assert.doesNotMatch(banner().processingPath,/returns to where/);
+ menu.labels.push('Return the pointer after dragging');
+ for(let v=1;v<=6;v++){
+   values.notificationVersion=v;
+   assert.equal(banner().version.current,menu.labels[v-1]);
+   assert.doesNotMatch(banner().processingPath,/returns to where/);
+ }
+ assert.match(banner().processingPath,/leaves the pointer/);
+ values.notificationVersion=0;
+ assert.match(banner().processingPath,/returns to where/);
+ const pins=receiverFeatures(actions).flags.filter(f=>f.large).map(f=>f.id);
+ const custom=pins.slice().reverse(),before=savePins(custom);
+ assert.equal(pins[0],'notification-drag');
+ assert.deepEqual(pinnedOrder(pins,restorePins(before)),custom);
+ delete before.banner;
+ assert.deepEqual(pinnedOrder(pins,restorePins(before)),['notification-drag',...custom.slice(0,-1)]);
  assert.equal(values.notificationDrag,true);
 });
 
@@ -1978,14 +1996,14 @@ test('the lower pair is a separate Debug shortcut at the top of Main',()=>{
   const actions={available:true,ready:true,connected:true,features:{device:'sense',controlVersion:3,settings}};
   const cards=()=>receiverFeatures(actions).flags.filter(f=>f.large);
   const card=()=>cards().find(f=>f.id==='debug-shortcut');
-  assert.equal(cards()[18].id,'debug-shortcut');
+  assert.equal(cards()[19].id,'debug-shortcut');
   assert.ok(card().experiment && !card().diagnostic && card().canToggle && card().defaultValue);
   assert.deepEqual(card().impact,['Behaviour']);
   assert.equal(card().state,'on');
   assert.match(card().processingPath,/80 ms.*half second/);
   assert.match(card().note,/middle.*Settings/);
   const pins=cards().map(f=>f.id);
-  assert.deepEqual(pinnedOrder(pins,pins.filter(id=>id!=='debug-shortcut').reverse())[18],'debug-shortcut');
+  assert.deepEqual(pinnedOrder(pins,pins.filter(id=>id!=='debug-shortcut').reverse())[19],'debug-shortcut');
   settings.values.debugShortcut=false;
   assert.equal(card().state,'off');
   assert.equal(cards().find(f=>f.id==='held-shortcuts').state,'on');
@@ -2003,21 +2021,22 @@ test('held pair and second-press versions describe the actual release and pickup
  const features={device:'sense',controlVersion:3,nativeMouseDrag:true,hasContextualMouseHold:true,settings};
  const rows=()=>receiverFeatures({available:true,ready:true,connected:true,features}).flags.filter(f=>f.large);
  const pins=rows().map(f=>f.id);
- assert.deepEqual(pins.slice(0,11),['page-ramp','early-scroll','better-taps','editor-history','upward-aim','pause-hud','pause-review','hud-transitions','hud-right-click','relative-brake','on-pad-double']);
+ assert.deepEqual(pins.slice(0,12),['notification-drag','page-ramp','early-scroll','better-taps','editor-history','upward-aim','pause-hud','pause-review','hud-transitions','hud-right-click','relative-brake','on-pad-double']);
  const custom=pins.slice().reverse(),saved=savePins(custom);
  assert.deepEqual(pinnedOrder(pins,restorePins(saved)),custom);
  delete saved.pad;delete saved.start;
- assert.deepEqual(pinnedOrder(pins,restorePins(saved)),[custom[0],pins[1],...custom.slice(1,9),pins[10],...custom.slice(9,-11),...pins.slice(2,10).reverse(),pins[0]]);
+ assert.deepEqual(pinnedOrder(pins,restorePins(saved)),custom.filter(id=>!['early-scroll','on-pad-double'].includes(id))
+   .toSpliced(2,0,'early-scroll').toSpliced(11,0,'on-pad-double'));
  const pick=id=>rows().find(f=>f.id===id);
  const click=pick('on-pad-double'),pair=pick('held-shortcuts');
  assert.match(pick('early-scroll').processingPath,/sooner than 180 ms.*first step matches/);
  assert.equal(pick('early-scroll').version.current,'One step');
  const oldRamp=savePins(custom);
  delete oldRamp.ramp;
- assert.deepEqual(pinnedOrder(pins,restorePins(oldRamp)),[pins[0],...custom.slice(0,-1)]);
+ assert.deepEqual(pinnedOrder(pins,restorePins(oldRamp)),custom.filter(id=>id!=='page-ramp').toSpliced(1,0,'page-ramp'));
  const oldStart=savePins(custom);
  oldStart.start=1798727347000;
- assert.deepEqual(pinnedOrder(pins,restorePins(oldStart)),[custom[0],pins[1],...custom.slice(1,-2),pins[0]]);
+ assert.deepEqual(pinnedOrder(pins,restorePins(oldStart)),custom.filter(id=>id!=='early-scroll').toSpliced(2,0,'early-scroll'));
  values.earlyScrollVersion=3;
  assert.match(pick('early-scroll').processingPath,/sooner than 180 ms.*50 ms of movement/);
  assert.equal(pick('early-scroll').selected,true);
@@ -2051,13 +2070,13 @@ test('Current app gestures have a separate Main switch and a live button example
  const features={device:'sense',controlVersion:3,settings,supportsAppGestures:true};
  const rows=()=>receiverFeatures({available:true,ready:true,connected:true,features}).flags.filter(f=>f.large);
  const first=()=>rows().find(row=>row.id==='app-gestures');
- assert.equal(rows()[16].id,'app-gestures');
+ assert.equal(rows()[17].id,'app-gestures');
  assert.ok(first().experiment && first().defaultValue && first().canToggle);
  assert.equal(first().state,'on');
  assert.match(featureHint(first()).join(' '),/Each stroke.*one forward cycle.*either button/);
  assert.match(switchHint(first()).join(' '),/31 Dec/);
  const ids=rows().map(row=>row.id), prior=ids.filter(id=>id!=='app-gestures').reverse();
- assert.deepEqual(pinnedOrder(ids,prior),prior.toSpliced(16,0,'app-gestures'));
+ assert.deepEqual(pinnedOrder(ids,prior),prior.toSpliced(17,0,'app-gestures'));
  values.appGestures=false;
  assert.equal(first().state,'off');
  assert.equal(rows().find(row=>row.id==='held-shortcuts').state,'on');

@@ -1,5 +1,14 @@
 # Verified lessons
 
+## 2027-01-01 — Finish a banner drag before returning the pointer
+
+The native left button goes up near the start of finishMouseButtonHold.
+Keep the actual up at the drag endpoint. Only then can the same event queue
+take the pointer back to the original press, with zero relative movement.
+Include the last catch-up step and late reports of the endpoint in tests.
+A different mouse can cross an earlier Wand position. Its observed input
+must cancel the return even when the coordinates look familiar.
+
 ## 2027-01-01 — Check a fresh flick and a second push separately
 
 The same held speed can mean two different things. In Codex and Chrome a fresh 25 lines/s flick in Receiver 359 produced nine precise pixels on the first tick. An ordinary wheel step is one line. Check the event unit as well as the first callback time, then brake, push again, release and repeat. The return flag clears on a boost, so the page needs its own memory of this hold. A gentle first step should count only when delivered. The hand can pass through low speeds before a flick qualifies.
