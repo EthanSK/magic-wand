@@ -55,7 +55,7 @@ void status(const char* text){Outbound message;const int n=std::strlen(text);mes
  messages.push_back(message);if(message.beforeMotion)++controlsWaiting;
 }
 `+sketch.slice(start,end)+String.raw`
-unsigned lastBatteryAt=0;bool probesDirty=false,mapDirty=false;
+unsigned lastBatteryAt=0;bool probesDirty=false,mapDirty=false,reportPower=false;
 unsigned wandElapsed(unsigned now,unsigned before){return now-before;}
 void readBattery(){}
 void sendBattery(){status("\nVbattery");}
@@ -71,11 +71,15 @@ int main(){
  assert(events.size()==7&&events[0]=="motion"&&events[1]=="\nVbattery"&&events[2]=="motion"&&events[3]=="\nElink interval=12"&&events[4]=="motion"&&events[5]=="\nEradio init=1"&&events[6]=="motion");
  // The real 10-second producer order: input heartbeat first, then telemetry.
  events.clear();merged.count=1;keepMotion=true;
- periodic(10000);
+ periodic(10000);assert(reportPower);
  assert(sendBluetoothTurn());assert(events.size()==1&&events[0].find("\nEin ")==0);
  assert(sendBluetoothTurn());assert(events[1]=="motion"&&events[2]=="\nVbattery");
  assert(sendBluetoothTurn());assert(events[3]=="motion"&&events[4]=="\nElink interval=12");
  assert(sendBluetoothTurn());assert(!sendBluetoothTurn());
+ // Power changes are telemetry. They must yield to a pending motion report too.
+ events.clear();keepMotion=false;merged.count=1;status("\nEvbus 1\n");
+ assert(controlsWaiting==0);assert(sendBluetoothTurn());
+ assert(events.size()==2&&events[0]=="motion"&&events[1]=="\nEvbus 1\n");
  // Control behind telemetry must not be overtaken by motion: D4 release
  // stops follow and D6 release stops speech on the host.
  events.clear();keepMotion=false;merged.count=1;

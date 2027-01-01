@@ -97,6 +97,8 @@ test('malformed and disconnected command input cannot turn its suffix into sleep
  run(`
  enum Transport:uint8_t{NONE,USB_LINK,BLE_LINK};Transport session=NONE;
  uint32_t hostAt=0,bleGeneration=0,commandBleGeneration=0,lastBatteryAt=0;
+ bool manualSleepRequested=false,reportPower=false;
+ int watches=0;void watchRest(uint32_t){watches++;}void stopRestProbe(){}
  bool stateDirty=false,sleepRequested=false,localDark=false,bootSweep=false,loadingBlink=false,verifyBlink=false;
  bool probesDirty=false; // Firmware 14: a new host session also owes an R58 input report.
  uint8_t chordPhase=0,usbLength=0,bleLength=0;char usbLine[112],bleLine[112];
@@ -114,7 +116,11 @@ test('malformed and disconnected command input cannot turn its suffix into sleep
  int main(){
  Serial.feed(std::string(112,'x')+"Z\\nH\\n");readCommands();assert(!sleepRequested&&session==USB_LINK);
  Serial.feed("Z?\\nHX\\nLffffffx\\nM20\\n");readCommands();assert(!sleepRequested);
- Serial.feed("Z\\n");readCommands();assert(sleepRequested);sleepRequested=false;
+ uart.feed("WD\\nZM\\n");readCommands();assert(session==USB_LINK&&!sleepRequested&&!watches);
+ Serial.feed("WD1\\nWD\\n");readCommands();assert(watches==1);
+ Serial.feed("ZM?\\nZMx\\n");readCommands();assert(!sleepRequested);
+ Serial.feed("ZM\\n");readCommands();assert(sleepRequested&&manualSleepRequested);sleepRequested=false;
+ Serial.feed("Z\\n");readCommands();assert(sleepRequested&&!manualSleepRequested);sleepRequested=false;
  uart.feed("Z");readCommands();assert(bleLength==1);
  Bluefruit.online=false;readCommands();assert(bleLength==0);
  Bluefruit.online=true;bleGeneration++;readCommands();uart.feed("?\\n");readCommands();assert(!sleepRequested&&identities==1);
@@ -159,11 +165,11 @@ test('USB recovery drive entry uses UF2 mode and refuses Bluetooth or an unprovi
 });
 
 test('offline standby flashes twice, and a button cancels its pending sleep',()=>{
- const start=firmware.lastIndexOf('  if (session == NONE) {');assert(start>=0);
+ const start=firmware.lastIndexOf('  observeUSBPower(now);');assert(start>=0);
  const end=firmware.indexOf('powerOff();',start)+'powerOff();'.length;
  const policy=firmware.slice(start,end);
  run(`
- enum Transport:uint8_t{NONE,USB_LINK};Transport session=NONE;
+ enum Transport:uint8_t{NONE,USB_LINK,BLE_LINK};Transport session=NONE;
  uint32_t offlineSince=0,chordAt=0,loadingSince=0,verifySince=0,notReadySince=0;
  constexpr uint32_t OFFLINE_DARK_MS=60000,OFFLINE_SLEEP_MS=300000;
  bool stateDirty=false,localDark=false,bootSweep=false,loadingBlink=false,verifyBlink=false,sleepRequested=false;
@@ -171,6 +177,17 @@ test('offline standby flashes twice, and a button cancels its pending sleep',()=
  uint8_t chordPhase=0,mask=0;int sleeps=0;WandRgb shown={0,0,0};
  bool learning=false;uint8_t physicalButtonMask(){return mask;}bool anyPhysical(){return mask!=0;}
  void setLight(uint8_t r,uint8_t g,uint8_t b){shown={r,g,b};}void powerOff(){sleeps++;}
+ uint32_t powerCheckedAt=0;
+ constexpr uint32_t POWER_USBREGSTATUS_VBUSDETECT_Msk=1,NRF_SUCCESS=0;
+ bool manualSleepRequested=false,usbPowered=false,reportPower=true,bleReady=true,allow=true;
+ struct Power{uint32_t USBREGSTATUS=0;} fake;auto NRF_POWER=&fake;
+ uint32_t sd_power_usbregstatus_get(uint32_t *value){*value=fake.USBREGSTATUS;return 0;}
+ std::string received;
+ bool writeTo(Transport from,const char *line,int count){
+   assert(from==session&&from!=NONE);if(allow)received.assign(line,count);return allow;
+ }
+ ${blockAt('static bool hasUSBPower()')}
+ ${blockAt('static void observeUSBPower(')}
  void tick(uint32_t now){${policy}}
  int main(){
  bootSweep=true;tick(0);assert(shown.r==255&&shown.g==0&&shown.b==0);
@@ -185,6 +202,26 @@ test('offline standby flashes twice, and a button cancels its pending sleep',()=
  sleeps=0;chordPhase=0;offlineSince=0;tick(300000);mask=1;stateDirty=true;
  tick(300100);assert(chordPhase==0&&sleeps==0&&offlineSince==300100);
  mask=0;tick(300500);assert(sleeps==0);
+ // A full cell and no serial monitor. No warning, light or radio loss.
+ fake.USBREGSTATUS=1;tick(600100);tick(900000);assert(!sleeps&&!chordPhase&&localDark);
+ fake.USBREGSTATUS=2;tick(901000);assert(offlineSince==901000);
+ tick(1200999);assert(!chordPhase);tick(1201000);assert(chordPhase==2);
+ fake.USBREGSTATUS=1;tick(1201399);tick(1201400);assert(!chordPhase&&!sleeps&&!shown.r);
+ // The state must be sent over both links, even with a busy output queue.
+ for(auto link:{USB_LINK,BLE_LINK}){
+  session=link;reportPower=true;allow=false;tick(1300000);assert(reportPower);
+  allow=true;tick(1300001);assert(!reportPower&&received=="\\nEvbus 1\\n");
+  sleepRequested=true;tick(1300010);assert(!sleepRequested&&!sleeps);
+  fake.USBREGSTATUS=0;tick(1300200);assert(received=="\\nEvbus 0\\n"&&!usbPowered&&!sleeps);
+  sleepRequested=true;fake.USBREGSTATUS=1;tick(1300201);assert(!sleepRequested&&!sleeps);
+  manualSleepRequested=sleepRequested=true;mask=1;tick(1300202);assert(sleeps==0);
+  mask=0;tick(1300203);assert(sleeps==1);sleeps=0;manualSleepRequested=sleepRequested=false;
+ }
+ // Manual offline chord stays available on USB. Detached automatic standby still works.
+ session=NONE;mask=13;tick(1400000);tick(1400450);assert(chordPhase==1&&!sleeps);
+ mask=0;tick(1400451);assert(sleeps==1);sleeps=0;chordPhase=0;
+ bleReady=false;fake.USBREGSTATUS=0;tick(1400600);assert(!usbPowered);
+ session=BLE_LINK;sleepRequested=true;tick(1400601);assert(sleeps==1);
  }`);
 });
 
@@ -300,7 +337,7 @@ test('firmware lights stay in their own colour families and stop like every boar
  assert(loop.indexOf('OFFLINE_DARK_MS')<loop.indexOf('else if (verifyBlink)'),'the offline dark still wins');
  assert(loop.indexOf('else if (loadingBlink)')<loop.indexOf('else if (!localDark)'),'installation colours take priority over ordinary not-ready pulses');
  assert.match(firmware,/bootSweep = !wokeFromOff && !verifyBlink/);
- assert.match(firmware,/bootSweep = false;\s*if \(learning\) restoreWiring\(\);\s*mapDirty=true;\s*session = from;/);
+ assert.match(firmware,/bootSweep = false;\s*if \(learning\) restoreWiring\(\);\s*mapDirty=true;\s*reportPower = true; sleepRequested = manualSleepRequested = false;\s*session = from;/);
  assert.match(firmware,/bootSweep = false;\s*loadingBlink = restarting;/);
  assert(loop.indexOf('else if (loadingBlink)')<loop.indexOf('else if (bootSweep && !localDark)'));
  assert.match(loop,/wandNotReadyColour\(now, notReadySince\)/);
@@ -366,6 +403,29 @@ test('the flexible loom reports eleven real inputs with active-high click and to
   sendProbes(490);assert(sent.find(" D4=1:1 ")!=std::string::npos);
   levels[D4]=HIGH;probes[D4].update(500);probesDirty=probes[D4].update(510);
   sendProbes(540);assert(sent.find(" D4=0:2 ")!=std::string::npos);
+  auto measure=[](uint32_t t){
+    beginRestSample(t);
+    if(watchingRest) assert(modes[D2]==INPUT_PULLUP);
+    for(auto &b:buttons)b.update(t);
+    for(auto &p:probes)if(p.pin!=retiredPin&&p.update(t))probesDirty=true;
+    finishRestSample(t);
+    assert(modes[D2]==0);sendProbes(t);
+  };
+  // Exercise all four combinations. A broken lead, two open contacts or
+  // unequal edges cannot be manufactured by inverting the active one.
+  levels[D2]=LOW;watchRest(600);measure(600);
+  assert(sent.find(" D2=0:0 ")!=std::string::npos&&sent.find(" D4=0:2 ")!=std::string::npos);
+  levels[D2]=HIGH;measure(620);measure(630);
+  assert(sent.find(" D2=1:1 ")!=std::string::npos&&!buttonMask()&&!anyPhysical());
+  levels[D4]=LOW;measure(669);measure(680);
+  assert(sent.find(" D2=1:1 ")!=std::string::npos&&sent.find(" D4=1:3 ")!=std::string::npos&&buttonMask()==1);
+  levels[D2]=LOW;measure(719);measure(730);
+  assert(sent.find(" D2=0:2 ")!=std::string::npos&&buttonMask()==1&&buttons[0].presses==1);
+  watchRest(800);measure(3799);assert(restSampled);
+  measure(3800);assert(!watchingRest&&!restSampled&&sent.find(" D2=")==std::string::npos);
+  watchRest(3900);measure(3900);stopRestProbe();measure(3950);
+  assert(sent.find(" D2=")==std::string::npos&&!watchingRest);
+  retiredPin=WandWiring::none;watchRest(4100);assert(!watchingRest);
  }`);
 });
 
@@ -374,7 +434,7 @@ test('a short click on any fitted switch wakes without inventing a wire action',
  const sample=firmware.slice(firmware.indexOf('  bool buttonChanged = false;'),firmware.indexOf('  usbOutput.drain(Serial); // Also'));
  const off=blockAt('static void powerOff()');
  assert(off.indexOf('armWakePins();')>0 && off.indexOf('armWakePins();')<off.indexOf('delay(20)'));
- assert.match(off,/delay\(20\)[\s\S]*if \(pressedDuringShutdown\(\)\) NVIC_SystemReset\(\);\s*sd_power_system_off\(\)/);
+ assert.match(off,/delay\(20\)[\s\S]*if \(pressedDuringShutdown\(\) \|\| \(!manual && hasUSBPower\(\)\)\) NVIC_SystemReset\(\);\s*sd_power_system_off\(\)/);
  const map=JSON.parse(readFileSync(new URL('../hardware/xiao-wand-dashboard/replacement-keys.json',import.meta.url)));
  const keys=[map.directWired.mouse,...Object.values(map.twoKeyGrip.positions)];
  run(`
@@ -476,7 +536,7 @@ test('update replies never send a truncated line length to the transport',()=>{
 
 test('the firmware exposes no open updater and keeps the key off Bluetooth',()=>{
  assert.doesNotMatch(firmware,/^\s*BLEDfu\s+\w+\s*;|\.begin\(\);?\s*\/\/\s*dfu|bledfu\.begin|addService\(bledfu\)/m,'no open DFU control point is declared or started');
- assert.match(firmware,/static const char FIRMWARE\[\] = "wand-sense-32";\nstatic const uint32_t FIRMWARE_NUMBER = 32;/);
+ assert.match(firmware,/static const char FIRMWARE\[\] = "wand-sense-33";\nstatic const uint32_t FIRMWARE_NUMBER = 33;/);
  const number=firmware.match(/static const uint32_t FIRMWARE_NUMBER = (\d+);/)[1];
  assert.equal(firmware.match(/static const char FIRMWARE\[\] = "wand-sense-(\d+)";/)[1],number,'the name and number agree');
  assert.match(firmware,new RegExp(`static const char WAND_IMAGE_MARKER\\[\\] = "WANDIMG1;xiao-nrf52840-sense;${number}";`),'the image marker carries the same number');
@@ -486,7 +546,7 @@ test('the firmware exposes no open updater and keeps the key off Bluetooth',()=>
  assert.match(update,/if \(line\[0\] == 'K'\) \{\n    if \(from != USB_LINK\) \{ sendUpdate\(from, "NO transport"\); return; \}/);
  assert.match(update,/nonceValid = false; \/\/ Single use, success or not\.\n  if \(result != WAND_UPDATE_OK\)/);
  assert(update.indexOf('wandAuthorizeUpdate(')<update.indexOf('enterUpdater('),'authorize before any handoff');
- assert.match(firmware,/static void endSession\(bool restarting\) \{\n  if \(session == NONE\) return;\n  if \(learning\) restoreWiring\(\);\n  nonceValid = false;/);
+ assert.match(firmware,/static void endSession\(bool restarting\) \{\n  if \(session == NONE\) return;\n  stopRestProbe\(\);\n  if \(learning\) restoreWiring\(\);\n  nonceValid = false;/);
  assert.match(firmware,/char usbLine\[112\], bleLine\[112\];/);
  // The extracted handoff keeps the library's exact peer-data layout and magic.
  const handoff=firmware.slice(firmware.indexOf('static const char *enterUpdater('),firmware.indexOf('static void updateCommand('));

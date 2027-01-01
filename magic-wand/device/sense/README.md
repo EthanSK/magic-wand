@@ -3,10 +3,20 @@
 A separate hardware profile for the **original Seeed XIAO nRF52840 Sense** wand. The Puck.js
 profile, its firmware and its installed program are unchanged and remain the default.
 
+## USB power from firmware 33
+
+A powered USB lead keeps the Wand available, including when the battery is
+full, Bluetooth is selected or no app has opened the USB connection. The board
+checks VBUS and reports `Evbus 1` or `Evbus 0` on connection, on change and
+with regular telemetry. A dark light and a parked gyro still save power.
+Unplugging starts a fresh wait on battery. The manual sleep chord remains
+available. Applying USB power to a sleeping nRF52840 wakes it on the rising
+[VBUS signal](https://docs.nordicsemi.com/r/bundle/ps_nrf52840/page/power.html).
+
 ## Optional second click contact from firmware 32
 
-A three-wire changeover switch can use its normally open contact for the
-centre click. The default wiring and the saved six positions stay unchanged.
+Prefer the normally open contact on compatible builds once the switch
+has been verified. It only closes on a press, saving current at rest. The default wiring and the saved six positions stay unchanged.
 Only use this option after observing both opposite transitions on the same
 switch. A high level on a spare input alone proves nothing.
 
@@ -17,8 +27,13 @@ click. Both choices survive restart. Learning a new layout starts with the
 original switch. Firmware 31 continues to read the original layout.
 
 When enabled, `Emap` shows the new mouse pin. `Eno` gives the normally open
-pin and the disconnected pin in that order. The latter has no pull resistor,
-input sampling or wake function. The new pin wakes on low. Protocol 2 still
+pin and the former click pin in that order. The former pin has no action
+or wake assignment. By default its input buffer and pull resistor are off.
+From firmware 33 a live Button activity view can renew `WD` to read this
+pin independently. The weak pull is connected only during the existing
+input scan. Unplugging the host, switching sessions or three seconds
+without a renewal ends the diagnostic. The counter begins at the first
+sample of each viewing interval. Firmware 32 leaves this pin unsampled. The new pin wakes on low. Protocol 2 still
 reports a press as 1 in `Ein` and in the mouse channel. The physical level
 on the normally open pin is the inverse of that bit. Timing stays the same.
 The switch must travel far enough to close the second contact.
@@ -231,9 +246,10 @@ On the historical firmware 14 layout the levels are raw, not "pressed". A closed
 - Asks macOS for the Puck's 15 ms connection interval after connecting and reports the
   negotiated interval, MTU, PHY and merged-frame counts as `Elink …` every 10 s.
 - Takes light (`L`), sensor (`M0` off, `M1` accelerometer about 1.6 Hz, `M2` both at 104 Hz),
-  heartbeat (`H`), standby (`Z`) and end (`X`) commands; identity on `?`.
-- Without a host: pulsing white, dark after one minute, button-wake power-off after five minutes;
-  all three buttons flash every colour twice and power off. With the receiver, its canonical
+  heartbeat (`H`), automatic standby (`Z`), deliberate standby (`ZM` from firmware 33)
+  and end (`X`) commands. Use `?` for identity.
+- Without a host: pulsing white, dark after one minute, button-wake power-off after five minutes on battery.
+  The sleep chord flashes every colour twice and powers off. With the receiver, its canonical
   power policy owns the same choices. Power-off waits until every button is released; any
   one button wakes the board, and a button held at start-up is reported released until let go.
 - Advertises `Magic Wand Sense` with the board ID in its scan response.

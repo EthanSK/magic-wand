@@ -50,7 +50,7 @@
 //            a change and with the 10 s link report. The installed receiver logs E
 //            lines as SENSE_EVENT and needs no change. The S frame is unchanged:
 //            receivers before firmware 14 reject a mask above 7 or extra fields.
-//   host:  ? identity  H heartbeat  Lrrggbb light  M0/M1/M2 sensor  Z sleep  X end
+//   host:  ? identity  H heartbeat  Lrrggbb light  M0/M1/M2 sensor  Z automatic sleep  ZM manual sleep  X end
 //          XU end because the receiver is restarting: cycle the loading colours until the next host
 //          UC update challenge  UA<version>,<size>,<crc16>,<hmac> authorized handoff  UV confirm update
 //          UR<running>,<target> acknowledge one failed update (explicit host request)
@@ -93,12 +93,12 @@ using namespace Adafruit_LittleFS_Namespace;
 // 22: use the core OTA reset for0.11.0; keep its flash protection out of DFU.
 // 24: use its peer-data service instead of assuming the old RAM/CRC order.
 // The separately prepared firmware-16 early-aim experiment is not included.
-static const char FIRMWARE[] = "wand-sense-32";
-static const uint32_t FIRMWARE_NUMBER = 32;
+static const char FIRMWARE[] = "wand-sense-33";
+static const uint32_t FIRMWARE_NUMBER = 33;
 // The image's own statement of its board and number. The receiver refuses a
 // package without exactly one, or for another board or number. Change the
 // number with FIRMWARE_NUMBER.
-static const char WAND_IMAGE_MARKER[] = "WANDIMG1;xiao-nrf52840-sense;32";
+static const char WAND_IMAGE_MARKER[] = "WANDIMG1;xiao-nrf52840-sense;33";
 static const uint32_t DEBOUNCE_MS = 10;            // Same as the checked diagnostic sketch.
 static const uint32_t HOST_TIMEOUT_MS = 2000;      // Host heartbeat is every 500 ms.
 static const uint32_t HEARTBEAT_FRAME_MS = 250;    // Liveness while the sensor is quiet.
@@ -122,7 +122,10 @@ static uint8_t intervalRequests = 0;
 enum Transport : uint8_t { NONE = 0, USB_LINK = 1, BLE_LINK = 2 };
 static Transport session = NONE;
 static uint32_t hostAt = 0, offlineSince = 0, lastFrameAt = 0, lastBatteryAt = 0, sequence = 0;
-static bool stateDirty = false, sleepRequested = false, localDark = false; // sleepRequested: host Z only.
+static bool stateDirty = false, sleepRequested = false, localDark = false;
+static bool manualSleepRequested = false;
+static bool usbPowered = false, reportPower = true;
+static uint32_t powerCheckedAt = 0;
 static bool bootSweep = false; // Cold start only. Never restarts after losing the connection.
 static bool loadingBlink = false;                 // Offline after XU: the receiver is restarting; cycle the loading colours.
 static uint32_t loadingSince = 0;
@@ -217,12 +220,43 @@ struct InputProbe {
   }
 };
 static InputProbe probes[] = {WAND_PROBES};
+// Ethan wants both physical contacts in Button activity, even when only
+// one controls the mouse. A visible diagnostics panel renews this short
+// request. It never arms a wake pin or changes the logical button mask.
+static bool watchingRest = false, restSampled = false;
+static uint32_t restRequestedAt = 0;
 static bool probesDirty = false;        // A report is owed: a level changed or a session or 10 s tick began.
 static uint32_t lastProbeReportAt = 0;
 static const uint32_t PROBE_REPORT_MIN_MS = 25; // Bounds event traffic; counts keep every change.
+static void stopRestProbe() {
+  if (restSampled) probesDirty = true; // remove it from the next complete report
+  watchingRest = restSampled = false;
+}
+static void watchRest(uint32_t now) {
+  if (learning || retiredPin == WandWiring::none) return;
+  watchingRest = true;
+  restRequestedAt = now;
+}
+static void beginRestSample(uint32_t now) {
+  if (!watchingRest) return;
+  if (wandElapsed(now, restRequestedAt) >= 3000) { stopRestProbe(); return; }
+  // The weak pull settles while reading the other switches. No wait,
+  // no driven output and no standing current between passes of the loop.
+  pinMode(retiredPin, INPUT_PULLUP);
+}
+static void finishRestSample(uint32_t now) {
+  if (!watchingRest) return;
+  for (auto &p : probes) if (p.pin == retiredPin) {
+    if (!restSampled) { p.begin(now); restSampled = probesDirty = true; }
+    else if (p.update(now)) probesDirty = true;
+    break;
+  }
+  disconnectContact(retiredPin);
+}
 // First learn the actively driven pad with weak pull-downs. Then pull
 // up switch contacts (including the normally closed OP1). Never drive a pad.
 static void beginProbes(uint32_t now) {
+  stopRestProbe();
   const uint8_t touch=learning ? learningTouch : wiring.pins[WandWiring::Touch];
   for (auto &p : probes) {
     if (p.pin==retiredPin) { disconnectContact(p.pin); continue; }
@@ -336,6 +370,7 @@ static bool writeTo(Transport t, const char *text, int n) {
       // Found and fixed during primary review by GPT-6.1 Sol.
       message.beforeMotion = !(n >= 2 && text[0] == '\n' && text[1] == 'V') &&
           !(n >= 7 && memcmp(text, "\nElink ", 7) == 0) &&
+          !(n >= 7 && memcmp(text, "\nEvbus ", 7) == 0) &&
           !(n >= 8 && memcmp(text, "\nEradio ", 8) == 0);
       // Reserve control priority before publishing into FreeRTOS's queue:
       // admission may wake the sender before xQueueSend returns. Roll back a
@@ -682,7 +717,7 @@ static void sendProbes(uint32_t now) {
   int n = snprintf(text, sizeof(text), "\nEin");
   uint32_t touchAt = 0;
   for (const auto &p : probes) {
-    if (p.pin==retiredPin) continue;
+    if (p.pin==retiredPin && !restSampled) continue;
     if (n <= 0 || n >= int(sizeof(text))) return;
     // Protocol 2 always reports mouse-down as 1. Eno identifies the reversed
     // raw level to diagnostics. Setup continues to measure real levels.
@@ -697,6 +732,38 @@ static void sendProbes(uint32_t now) {
 }
 
 // ---------- Power ----------
+// Ethan: "It shouldn't be going to sleep while plugged in." A full cell
+// stops charging and a power-only lead never opens Serial. VBUS works for
+// both, including a spare with no session and a Wand controlled over BLE.
+static bool hasUSBPower() {
+  if (!bleReady) return (NRF_POWER->USBREGSTATUS & POWER_USBREGSTATUS_VBUSDETECT_Msk) != 0;
+  uint32_t status = 0;
+  // Use the SoftDevice's POWER access while it owns the peripheral.
+  return sd_power_usbregstatus_get(&status) != NRF_SUCCESS ||
+         (status & POWER_USBREGSTATUS_VBUSDETECT_Msk) != 0;
+}
+static void observeUSBPower(uint32_t now) {
+  // The offline LED can still go dark. Only unplugging starts a new
+  // offline sleep deadline. Recheck before the warning and before entry.
+  if (reportPower || sleepRequested || chordPhase == 2 ||
+      (session == NONE && !usbPowered && wandElapsed(now, offlineSince) >= OFFLINE_SLEEP_MS) ||
+      wandElapsed(now, powerCheckedAt) >= 100) {
+    powerCheckedAt = now;
+    const bool powered = hasUSBPower();
+    if (powered != usbPowered) {
+      usbPowered = powered;
+      reportPower = true;
+      if (!powered) offlineSince = now;
+      if (chordPhase == 2) { chordPhase = 0; setLight(0, 0, 0); }
+      if (!manualSleepRequested) sleepRequested = false;
+    }
+    if (powered && !manualSleepRequested) sleepRequested = false;
+    if (session != NONE && reportPower) {
+      const char *line = powered ? "\nEvbus 1\n" : "\nEvbus 0\n";
+      if (writeTo(session, line, strlen(line))) reportPower = false;
+    } else if (session == NONE) reportPower = false;
+  }
+}
 // Arm before the radio goodbye and IMU shutdown. A whole short click can
 // fit inside that interval. Keep the nRF52840 latch for each switch so a
 // release during shutdown still takes the normal boot path, without a tap.
@@ -726,7 +793,10 @@ static void powerOff() {
   if (session != NONE) { const char bye[] = "\nE off\n"; writeTo(session, bye, sizeof(bye) - 1); delay(20); }
   if (senderTask) vTaskSuspend(senderTask);
   Bluefruit.Advertising.stop();
-  if (pressedDuringShutdown()) NVIC_SystemReset();
+  // USB can arrive during the final 20 ms after we stopped the IMU.
+  // At that point restart normally, just as a late grip press does.
+  const bool manual = sleepRequested ? manualSleepRequested : chordPhase == 1;
+  if (pressedDuringShutdown() || (!manual && hasUSBPower())) NVIC_SystemReset();
   sd_power_system_off();
   NRF_POWER->SYSTEMOFF = 1; // SoftDevice absent fallback.
   while (true) {}
@@ -735,10 +805,12 @@ static void powerOff() {
 // restarting: the host sent XU (receiver update restart), so the loading colours cycle.
 static void endSession(bool restarting) {
   if (session == NONE) return;
+  stopRestProbe();
   if (learning) restoreWiring();
   nonceValid = false; // A challenge belongs to the session that asked for it.
   usbLength = bleLength = 0; usbDiscardLine = bleDiscardLine = false;
   session = NONE; offlineSince = millis(); localDark = false; chordPhase = 0;
+  sleepRequested = manualSleepRequested = false;
   bootSweep = false;
   loadingBlink = restarting; loadingSince = offlineSince; notReadySince = offlineSince;
   setIMUMode(0); clearMerged(); frameWanted = false;
@@ -950,7 +1022,12 @@ static void command(const char *line, uint8_t length, Transport from) {
   if (!length) return;
   const char c = line[0];
   if (c == '?') { if (length == 1) { sendIdentity(from); if (session == from) sendBattery(); } return; }
-  if (c == 'W') { if (session == from) wiringCommand(line,length,from); return; }
+  if (c == 'W') {
+    if (session != from) return;
+    if (length == 2 && line[1] == 'D') watchRest(millis());
+    else wiringCommand(line,length,from);
+    return;
+  }
   if (c == 'R') {
     // Only the already selected link may change the experiment. Queries never
     // restart a session, wake the sensor or change its current power mode.
@@ -963,17 +1040,27 @@ static void command(const char *line, uint8_t length, Transport from) {
   }
   if (c == 'X') { if ((length == 1 || wandEndRestarting(line, length)) && session == from) endSession(wandEndRestarting(line, length)); return; }
   if (c == 'U' || c == 'K') { if (session == from) updateCommand(line, length, from); return; }
-  if (c != 'H' && c != 'L' && c != 'M' && c != 'Z') return;
+  // A deliberate chord may sleep on USB. Never let a new sender claim
+  // the session with a sleep command, or carry a request across sessions.
+  if (c == 'Z') {
+    if (session != from || (length != 1 && !(length == 2 && line[1] == 'M'))) return;
+    manualSleepRequested = length == 2;
+    sleepRequested = true;
+    return;
+  }
+  if (c != 'H' && c != 'L' && c != 'M') return;
   // Reject a malformed whole command before it can establish or refresh a session.
-  if ((c == 'H' || c == 'Z') && length != 1) return;
+  if (c == 'H' && length != 1) return;
   if (c == 'L') { if (length != 7) return; for (uint8_t i = 1; i < 7; ++i) if (hexValue(line[i]) < 0) return; }
   if (c == 'M' && (length != 2 || line[1] < '0' || line[1] > '2')) return;
   if (session != from) {
     wiringNonce[0]=0;
     // A new host session: current state only, never queued edges or old motion.
+    stopRestProbe();
     bootSweep = false;
     if (learning) restoreWiring();
     mapDirty=true;
+    reportPower = true; sleepRequested = manualSleepRequested = false;
     session = from; clearMerged(); stateDirty = true; chordPhase = 0; localDark = false; loadingBlink = false; verifyBlink = false;
     lastBatteryAt = millis() - 10000; // Report the battery at once.
     probesDirty = true;               // And each replacement-loom input level (firmware 15).
@@ -984,7 +1071,6 @@ static void command(const char *line, uint8_t length, Transport from) {
     int v[6]; for (int i = 0; i < 6; ++i) { v[i] = hexValue(line[i + 1]); if (v[i] < 0) return; }
     setLight(v[0] * 16 + v[1], v[2] * 16 + v[3], v[4] * 16 + v[5]);
   } else if (c == 'M' && length == 2 && line[1] >= '0' && line[1] <= '2') setIMUMode(line[1] - '0');
-  else if (c == 'Z') sleepRequested = true;
 }
 static void receiveCommandByte(int c, char *line, uint8_t &length, bool &discard, Transport from) {
   if (c == '\n' || c == '\r') {
@@ -1098,12 +1184,14 @@ void loop() {
   ulTaskNotifyTake(pdTRUE, pdMS_TO_TICKS(5));
   uint32_t now = millis();
   bool buttonChanged = false;
+  beginRestSample(now);
   for (auto &b : buttons) if (b.update(now)) buttonChanged = true;
   // Offline key edges also reset idle. Live probe changes never clear queued motion.
   for (auto &p : probes) if (p.pin!=retiredPin && p.update(now)) {
     probesDirty = true;
     if (session == NONE && (extraWakeBit(p.pin) || !wiring.configured())) stateDirty = true;
   }
+  finishRestSample(now);
   // Independent of the transport and of wake-press action suppression. No wait
   // for Bluetooth or host processing, and no extra motion/input timers.
   if (buttonLightFeedback.observe(physicalButtonMask(), now)) refreshLight(now);
@@ -1159,18 +1247,19 @@ void loop() {
     if (session != NONE) {
       // The periodic input heartbeat precedes ordinary telemetry so it does
       // not force battery/link messages to drain ahead of ready motion.
-      probesDirty = true; sendProbes(now); sendBattery(); sendLink();
+      probesDirty = true; sendProbes(now); sendBattery(); sendLink(); reportPower = true;
       mapDirty=true;
     }
   }
   sendProbes(now); // Firmware 14: deferred while the status queue is busy.
 
+  observeUSBPower(now);
   if (session == NONE) {
     // The Puck power policy's offline behaviour, kept on the board itself.
     // Any grip edge re-arms the offline timers and shows the disconnected light again.
     if (stateDirty) { stateDirty = false; offlineSince = now; if (chordPhase == 2) chordPhase = 0; if (localDark && !chordPhase) { localDark = false; notReadySince = now; setLight(WAND_NOT_READY_WHITE.r, WAND_NOT_READY_WHITE.g, WAND_NOT_READY_WHITE.b); } }
     if (!chordPhase && (physicalButtonMask() & 13) == 13) { chordPhase = 1; chordAt = now; loadingBlink = false; verifyBlink = false; bootSweep = false; }
-    if (!chordPhase && wandElapsed(now, offlineSince) >= OFFLINE_SLEEP_MS && !anyPhysical()) {
+    if (!usbPowered && !chordPhase && wandElapsed(now, offlineSince) >= OFFLINE_SLEEP_MS && !anyPhysical()) {
       chordPhase = 2; chordAt = now; loadingBlink = false; verifyBlink = false;
     }
     if (chordPhase) {
@@ -1195,7 +1284,7 @@ void loop() {
       }
     } else if (!localDark) {
       // Neutral not-ready indication: plain X, lost link or host timeout.
-      // The existing one-minute dark, five-minute sleep and all input timing win.
+      // The one-minute dark timer is independent of the battery-only sleep timer.
       const WandRgb colour = wandNotReadyColour(now, notReadySince);
       setLight(colour.r, colour.g, colour.b);
     }
