@@ -1,5 +1,15 @@
 # Verified lessons
 
+## 2027-01-01 — Check effective Power Mode during upgrades
+
+Two saved switches could leave Power Mode on with no trail. The old
+effective state was the intersection of both switches. Test all four
+combinations and installs with only one choice. Check temporary overrides
+separately from disk, then toggle once from either Debug surface and
+reopen Settings. A legacy request needs its original receipt key, even
+though the catalogue has only one owner. Keep trail version numbers and
+per-mode styles separate from the switch.
+
 ## 2027-01-01 — Verify review delivery at both ends
 
 Opening a URL successfully only confirms the launch request. In a replay,

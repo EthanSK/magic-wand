@@ -20,7 +20,7 @@ test("settings catalogue, validation, agent requests and saving owners", { skip:
     assert.equal(built.status, 0, built.stderr);
     const run = spawnSync(join(dir, "check"), [], { encoding: "utf8", timeout: 30000 });
     assert.equal(run.status, 0, run.stderr + run.stdout);
-    for (const part of ["current values", "validation", "request results", "request files", "device.json gain", "feature flags", "experiment Tap to click"]) {
+    for (const part of ["current values", "validation", "request results", "request files", "device.json gain", "feature flags", "experiment Tap to click", "combined power migration"]) {
       assert.match(run.stdout, new RegExp(`PASS: ${part}`));
     }
   } finally { rmSync(dir, { recursive: true, force: true }); }

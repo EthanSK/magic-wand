@@ -174,7 +174,6 @@ final class WandTrailTester: NSView {
         let trial: Bool
         let reason: String?
         let power: Bool
-        let visible: Bool
     }
     var readSelection: ((String?) -> Selection?)?
     var changeSelection: ((String, Change, Int) -> String?)?
@@ -249,8 +248,8 @@ final class WandTrailTester: NSView {
         }
         let chosen = (mode.titleOfSelectedItem ?? "") + " · " + label(state.value)
         let saved = state.trial ? " for this session. Saved · " + label(state.saved) + "." : " saved."
-        let hint = state.reason ?? (!state.power ? "Power Mode is off." : state.visible ? "Current mode · " + (active?.title ?? "Unknown") + "." :
-            "Magic Trail is off. Choose Show trail in Debug to see it.")
+        let hint = state.reason ?? (state.power ? "Current mode · " + (active?.title ?? "Unknown") + "." :
+            "Turn on Power Mode (Magic Trail) to see your trail.")
         current.stringValue = chosen + saved + " " + hint
     }
 

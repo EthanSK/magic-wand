@@ -620,9 +620,9 @@ import {lensWindow} from '../hardware/xiao-wand-dashboard/lens.mjs';
 
 test('the spatial beam follows only a real Latest selection and the Receiver’s current material',async t=>{
   const {button,send}=sky(),a=fixture(t,{control:button});
-  const values={pointerTrail:true,pointerTrailVersion:0};
+  const values={wandAnimations:true,pointerTrailVersion:0};
   const menu={key:'pointerTrailVersion',labels:Array(7).fill('older')};
-  const snapshot={settings:{values,previews:{pointerTrail:menu}},usage:{trailElement:'nature',drag:true}};
+  const snapshot={settings:{values,previews:{wandAnimations:menu}},usage:{trailElement:'nature',drag:true}};
   let samples=0;
   a.canvas.wandBeam=()=>{samples++;return snapshot;};
   await a.events.visible(true);a.frame(100);
@@ -642,8 +642,8 @@ test('the spatial beam follows only a real Latest selection and the Receiver’s
   snapshot.usage.trailElement='off';assert.equal(read(),null);
   snapshot.usage=null;assert.deepEqual(read(),{element:'electricity',selection:false});
   for(let version=1;version<=7;version++){values.pointerTrailVersion=version;assert.equal(read(),null);}
-  values.pointerTrailVersion=0;values.pointerTrail=false;assert.equal(read(),null);
-  values.pointerTrail=true;assert.equal(read().element,'electricity');
+  values.pointerTrailVersion=0;values.wandAnimations=false;assert.equal(read(),null);
+  values.wandAnimations=true;assert.equal(read().element,'electricity');
   const before=samples;
   a.media.matches=true;await a.events.change();
   a.frame(time+20);assert.equal(samples,before);assert.equal(a.active(),false);

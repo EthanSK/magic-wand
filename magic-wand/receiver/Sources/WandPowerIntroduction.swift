@@ -10,8 +10,8 @@ import QuartzCore
 // here imports that type, so the tests build this file alone. — Claude Opus 5.6
 
 enum WandPowerCopy {
-    static let name = "Power Mode effects"
-    static let detail = "Trails, spells and HUD animations"
+    static let name = "Power Mode (Magic Trail)"
+    static let detail = "Trails, spells and HUD decoration"
     static let hint = "You can change this in Settings."
     static func title(_ on: Bool) -> String { name + (on ? " on" : " off") }
 }

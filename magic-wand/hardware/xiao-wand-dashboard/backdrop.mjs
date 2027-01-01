@@ -107,9 +107,9 @@ function positionScrollDown(button){
 // The overlay reads these details separately from the world's hit test.
 export function beamTrail(snapshot){
   if(snapshot===undefined)return {element:'electricity',selection:false};
-  const settings=snapshot?.settings,menu=settings?.previews?.pointerTrail;
+  const settings=snapshot?.settings,menu=settings?.previews?.wandAnimations;
   const value=settings?.values?.[menu?.key];
-  if(!settings?.values?.pointerTrail||!(menu?.labels?.length>=8)||value!==0)return null;
+  if(!settings?.values?.wandAnimations||!(menu?.labels?.length>=8)||value!==0)return null;
   const usage=snapshot.usage;
   if(usage?.trailElement==='off')return null;
   const element=usage?.trailElement??'electricity';

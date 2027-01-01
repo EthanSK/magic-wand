@@ -147,12 +147,6 @@ export const stories = {
     ['Drag it straight away.', 'point', 'aim'],
     ['Double-click to reset this screen.', 'click', 'hud'],
   ],
-  'wand-animations': [
-    ['Move the pointer.', 'point', 'hud'],
-    ['With animations on, a trail follows.', 'slow', 'hud'],
-    ['Turn off Power Mode in Settings.', 'rest', 'hud'],
-    ['The pointer still moves.', 'point', 'hud'],
-  ],
   'pause-hud': [
     ['Open the HUD.', 'bottom-left', 'hud'],
     ['Reach out to a button.', 'point', 'hud'],

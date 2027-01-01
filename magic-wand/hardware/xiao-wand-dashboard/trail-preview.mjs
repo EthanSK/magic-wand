@@ -69,11 +69,10 @@ export function installTrailPreview({page,localMode,native,controlHint,setBlocke
   update();
   return update;
 
-  // A fresh Receiver setting gates previews even with a sleeping Wand. A
-  // deliberately hidden live trail can still be sampled. — GPT-6.3 Astra
+  // Recheck the single saved switch even with a sleeping Wand.
   function update(view){
     const power=view?.available?view.flags.find(item=>item.setting==='wandAnimations')?.selected:undefined;
-    const reason=!localMode||power===true?'':power===false?'Turn on Power Mode to try a trail.':'Waiting for Wand Receiver to confirm Power Mode.';
+    const reason=!localMode||power===true?'':power===false?'Turn on Power Mode (Magic Trail) to try a trail.':'Waiting for Wand Receiver to confirm Power Mode.';
     if(blocked!==reason){
       blocked=reason;
       if(blocked)close();
@@ -302,7 +301,6 @@ export function trailAssignment(settings,choices,setting,id){
     ?settings.unavailable?.[setting]||'This mode can’t change trails right now.':'';
   const active=modes[settings.trailTarget];
   const notice=settings.values.wandAnimations===false?'Power Mode is off.':
-    settings.values.pointerTrail===false?'Magic Trail is off. Choose Show trail to see it.':
     active?'Current mode · '+active+'.':'';
   const text=mode+' · '+name(selected)+(trial?' for this session. Saved · '+name(saved)+'.':' saved.');
   return {mode,name:name(value),value,canSet:!reason&&selected!==value,

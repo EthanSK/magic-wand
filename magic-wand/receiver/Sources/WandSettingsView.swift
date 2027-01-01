@@ -204,26 +204,11 @@ struct WandSettingsView: View {
         .background(Color(red: 0.051, green: 0.090, blue: 0.133))
     }
 
-    // Ethan wants one obvious way to quiet everything. Keep individual
-    // choices where they're customised and explain why a trail can be
-    // missing even with Power Mode on. — GPT-6.3 Astra
+    // One saved Power Mode switch. Keep the style controls below it
+    // available even when no effects are running.
     private var power: some View {
-        let paused = !model.state.flag(.wandAnimations)
-        return VStack(alignment: .leading, spacing: 12) {
-            toggle(.wandAnimations, "Power Mode",
-                   "Turn Magic Trail, spells, click effects, recording flames and HUD decorations on or off together. Choose HUD transitions and backgrounds separately in the HUD section.")
-            if hasTrail && !model.state.flag(.pointerTrail) {
-                Divider()
-                HStack(spacing: 12) {
-                    WandSettingDetail(text: paused ? "Magic Trail will stay off when you turn Power Mode back on." : "Magic Trail is off.")
-                    Spacer(minLength: 0)
-                    Button("Turn on Magic Trail") { model.set(.pointerTrail, .flag(true)) }
-                        .fixedSize()
-                        .help(paused ? "Save the trail for when Power Mode is on." : "Show your trail with the effects you chose.")
-                }
-                WandSettingNotes(reason: nil, error: model.errors[.pointerTrail], trial: trial(.pointerTrail))
-            }
-        }
+        toggle(.wandAnimations, "Power Mode (Magic Trail)",
+               "Show a trail as you move, click and scroll. This also controls spells, recording flames and HUD decoration. The HUD selector and pictures have their own settings.")
         .font(.system(size: 14))
         .padding(18)
         .background(.white.opacity(0.07), in: RoundedRectangle(cornerRadius: 16))
@@ -269,28 +254,16 @@ struct WandSettingsView: View {
         }
     }
 
-    private var trailStatus: String {
-        if !model.state.flag(.pointerTrail) {
-            return "Turn on the trail to adjust pointer effects, recording flames and spells. The HUD can still animate on its own."
-        }
-        if !model.state.flag(.wandAnimations) {
-            return "Power Mode is off. You can still set up your trail for later."
-        }
-        return facts.recordingFire
-            ? "Show a trail as you move, click and scroll. While Agent Flow records, flames can follow your pointer even without a Wand."
-            : "Show a trail as you move, click and scroll. Adjust its length and the strength of each effect below."
-    }
-
     private var trail: some View {
-        let on = model.state.flag(.pointerTrail)
-        let animated = model.state.flag(.wandAnimations)
         let name = WandTrailReading(WandTrailMix(rawValue: model.state.number(.trailMix)), base: nil).title
-        return section(.trail, "Magic Trail", icon: "sparkles",
-                       summary: !animated && on ? "Paused" : on ? "\(name) · \(model.state.number(.trailLength))% length" : "Off") {
-            toggle(.pointerTrail, "Show trail", trailStatus)
+        return section(.trail, "Trail appearance", icon: "sparkles",
+                       summary: "\(name) · \(model.state.number(.trailLength))% length") {
+            if !model.state.flag(.wandAnimations) {
+                WandSettingDetail(text: "Power Mode is off. You can still adjust your trail for later.")
+            }
             toggle(.bedtimeTrail, "It’s your bedtime",
                    "Magic Trail starts to dim two hours before the bedtime you set in Agent Flow. It reaches 30% at bedtime and returns to your usual brightness at wake-up. Without a saved bedtime, or with this off, the trail stays as you set it. Your pointer moves just the same.")
-            WandTrailRack(model: model, on: on)
+            WandTrailRack(model: model)
             if facts.isSense {
                 toggle(.spellStats, "Show spell stats",
                        "Show frame rate and timing in the corner while casting. CPU covers the whole Receiver. GPU time covers the Metal spell only.")
@@ -1140,7 +1113,6 @@ private struct WandTrailRack: View {
     private struct Edit { let base: WandTrailPreset, mix: WandTrailMix }
 
     @ObservedObject var model: WandSettingsModel
-    let on: Bool
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     // Which effect the preview shows, and a length still being dragged.
     @State private var scene: WandTrailChannel = .movement
@@ -1160,7 +1132,7 @@ private struct WandTrailRack: View {
         WandTrailReading(mix, base: edit?.mix == mix ? edit?.base : nil)
     }
     private var canAnimate: Bool {
-        on && !reduceMotion && model.state.flag(.wandAnimations)
+        !reduceMotion && model.state.flag(.wandAnimations)
     }
 
     var body: some View {
@@ -1168,7 +1140,7 @@ private struct WandTrailRack: View {
         let reason = model.state.unavailableReason(.trailMix)
         let now = reading
         VStack(alignment: .leading, spacing: 14) {
-            if !on || reason != nil || version == 1 || version == 2 {
+            if reason != nil || version == 1 || version == 2 {
                 if version == 1 || version == 2 { earlierVersion(version) }
                 WandSettingDetail(text: "Saved mix · \(now.title) · \(model.state.number(.trailLength))% length")
             } else {
@@ -1482,7 +1454,7 @@ private struct WandTrailRack: View {
             Button("Open Debug") {
                 NSApp.sendAction(#selector(WandReceiverApplication.showDiagnosticsPane), to: nil, from: nil)
             }
-            .help("Open Debug, then choose Latest in Magic Trail.")
+            .help("Open Debug, then choose Latest in Power Mode (Magic Trail).")
         }
         .padding(12)
         .background(Color(red: 0.93, green: 0.78, blue: 0.58).opacity(0.10), in: RoundedRectangle(cornerRadius: 10))

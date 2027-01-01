@@ -56,7 +56,7 @@ final class FakeOwner: WandSettingsOwner {
         case (.pointerAcceleration,.flag(let value)):settingsFacts.pointerAcceleration=value
         case (.heldScrollSmoothing,.flag(let value)):settingsFacts.heldScrollSmoothing=value
         case (.quietMouseHold,.flag(let value)):settingsFacts.quietMouseHold=value
-        case (.swapBottomKeys,.flag(let value)),(.verticalInversion,.flag(let value)),(.touchRecenter,.flag(let value)),(.touchLight,.flag(let value)),(.layeredRecording,.flag(let value)),(.hudRightClick,.flag(let value)),(.automaticCalibration,.flag(let value)),(.singleHoldResize,.flag(let value)),(.op1Aim,.flag(let value)),(.nativeTripleClick,.flag(let value)),(.screenshotTripleClick,.flag(let value)),(.nativeScrollCurve,.flag(let value)),(.scrollDirectionLock,.flag(let value)),(.pageRamp,.flag(let value)),(.smoothPageScroll,.flag(let value)),(.finePageScroll,.flag(let value)),(.pointerPlayback,.flag(let value)),(.gyroRotation,.flag(let value)),(.upwardAim,.flag(let value)),(.headerDrag,.flag(let value)),(.controlDrag,.flag(let value)),(.notificationDrag,.flag(let value)),(.debugBeamDrag,.flag(let value)),(.earlyScroll,.flag(let value)),(.elevationGain,.flag(let value)),(.appGestures,.flag(let value)),(.debugShortcut,.flag(let value)),(.onPadDoubleClick,.flag(let value)),(.padFreeDoubleClick,.flag(let value)),(.screenshotCursor,.flag(let value)),(.screenshotPreview,.flag(let value)),(.rainbowScreenshot,.flag(let value)),(.circleScreenshot,.flag(let value)),(.movableHUD,.flag(let value)), (.writingScreenshots,.flag(let value)), (.smoothHUDSelection,.flag(let value)), (.nearestHUDSelection,.flag(let value)), (.wandAnimations,.flag(let value)), (.pauseHUDOnTouch,.flag(let value)), (.pauseReviewOnTouch,.flag(let value)), (.editorHistory,.flag(let value)), (.hudTransitions,.flag(let value)), (.hudBackgrounds,.flag(let value)), (.calmHUDScenes,.flag(let value)), (.heldShortcuts,.flag(let value)), (.landingAim,.flag(let value)), (.outerLevels,.flag(let value)), (.cinematicSpells,.flag(let value)), (.natureTrail,.flag(let value)), (.trailTransitions,.flag(let value)), (.writingDoubleClickExit,.flag(let value)), (.writingHistory,.flag(let value)), (.localInkReader,.flag(let value)), (.recordingLevel,.flag(let value)), (.speechUnavailable,.flag(let value)), (.freeAimCorrections,.flag(let value)), (.slowAimRecovery,.flag(let value)), (.customHUDAim,.flag(let value)), (.keepFollowUpsOpen,.flag(let value)), (.activityPulses,.flag(let value)), (.updateRoom,.flag(let value)), (.betterDoubleTap,.flag(let value)), (.relativeScrollBrake,.flag(let value)), (.clickAtPress,.flag(let value)), (.pointerTrail,.flag(let value)), (.bedtimeTrail,.flag(let value)),(.recordingPreview,.flag(let value)),(.agentFlowCircling,.flag(let value)), (.calibrationNotice,.flag(let value)), (.spellStats,.flag(let value)), (.hudColours,.flag(let value)), (.parkedHUDTouch,.flag(let value)),(.pointerDuringHUD,.flag(let value)),(.sustainedScroll,.flag(let value)),(.fractionalPointer,.flag(let value)),(.longGapProtection,.flag(let value)),(.buttonJoltGuard,.flag(let value)), (.dropJoltGuard,.flag(let value)), (.resumeHUDSelection,.flag(let value)), (.directScrolling,.flag(let value)), (.scrollBrake,.flag(let value)):settingsFacts.controlFlags[setting]=value
+        case (.swapBottomKeys,.flag(let value)),(.verticalInversion,.flag(let value)),(.touchRecenter,.flag(let value)),(.touchLight,.flag(let value)),(.layeredRecording,.flag(let value)),(.hudRightClick,.flag(let value)),(.automaticCalibration,.flag(let value)),(.singleHoldResize,.flag(let value)),(.op1Aim,.flag(let value)),(.nativeTripleClick,.flag(let value)),(.screenshotTripleClick,.flag(let value)),(.nativeScrollCurve,.flag(let value)),(.scrollDirectionLock,.flag(let value)),(.pageRamp,.flag(let value)),(.smoothPageScroll,.flag(let value)),(.finePageScroll,.flag(let value)),(.pointerPlayback,.flag(let value)),(.gyroRotation,.flag(let value)),(.upwardAim,.flag(let value)),(.headerDrag,.flag(let value)),(.controlDrag,.flag(let value)),(.notificationDrag,.flag(let value)),(.debugBeamDrag,.flag(let value)),(.earlyScroll,.flag(let value)),(.elevationGain,.flag(let value)),(.appGestures,.flag(let value)),(.debugShortcut,.flag(let value)),(.onPadDoubleClick,.flag(let value)),(.padFreeDoubleClick,.flag(let value)),(.screenshotCursor,.flag(let value)),(.screenshotPreview,.flag(let value)),(.rainbowScreenshot,.flag(let value)),(.circleScreenshot,.flag(let value)),(.movableHUD,.flag(let value)), (.writingScreenshots,.flag(let value)), (.smoothHUDSelection,.flag(let value)), (.nearestHUDSelection,.flag(let value)), (.wandAnimations,.flag(let value)), (.pauseHUDOnTouch,.flag(let value)), (.pauseReviewOnTouch,.flag(let value)), (.editorHistory,.flag(let value)), (.hudTransitions,.flag(let value)), (.hudBackgrounds,.flag(let value)), (.calmHUDScenes,.flag(let value)), (.heldShortcuts,.flag(let value)), (.landingAim,.flag(let value)), (.outerLevels,.flag(let value)), (.cinematicSpells,.flag(let value)), (.natureTrail,.flag(let value)), (.trailTransitions,.flag(let value)), (.writingDoubleClickExit,.flag(let value)), (.writingHistory,.flag(let value)), (.localInkReader,.flag(let value)), (.recordingLevel,.flag(let value)), (.speechUnavailable,.flag(let value)), (.freeAimCorrections,.flag(let value)), (.slowAimRecovery,.flag(let value)), (.customHUDAim,.flag(let value)), (.keepFollowUpsOpen,.flag(let value)), (.activityPulses,.flag(let value)), (.updateRoom,.flag(let value)), (.betterDoubleTap,.flag(let value)), (.relativeScrollBrake,.flag(let value)), (.clickAtPress,.flag(let value)), (.bedtimeTrail,.flag(let value)),(.recordingPreview,.flag(let value)),(.agentFlowCircling,.flag(let value)), (.calibrationNotice,.flag(let value)), (.spellStats,.flag(let value)), (.hudColours,.flag(let value)), (.parkedHUDTouch,.flag(let value)),(.pointerDuringHUD,.flag(let value)),(.sustainedScroll,.flag(let value)),(.fractionalPointer,.flag(let value)),(.longGapProtection,.flag(let value)),(.buttonJoltGuard,.flag(let value)), (.dropJoltGuard,.flag(let value)), (.resumeHUDSelection,.flag(let value)), (.directScrolling,.flag(let value)), (.scrollBrake,.flag(let value)):settingsFacts.controlFlags[setting]=value
         default: fatalError("validation let a wrong type through")
         }
     }
@@ -68,7 +68,9 @@ final class FakeOwner: WandSettingsOwner {
             trials.append(setting.rawValue)
             return
         }
-        if setting == .sensorRate || WandSetting.previews[setting] != nil { trials.append(setting.rawValue);return }
+        // Keep the saved power value for reset. The controller overlays
+        // temporary effects on that value without persisting them.
+        if setting == .wandAnimations || setting == .sensorRate || WandSetting.previews[setting] != nil { trials.append(setting.rawValue);return }
         let savedBefore = saved
         try persistAndApply(setting, value)
         saved = savedBefore
@@ -189,12 +191,13 @@ for setting in [WandSetting.pointerSensitivity, .pointerFiltering, .tapToClick] 
 var fireFacts = puck.facts
 fireFacts.recordingFire = true
 let fire = WandSettingsState(facts: fireFacts)
-for setting in [WandSetting.pointerTrail, .trailMix, .trailLength, .cinematicSpells, .bedtimeTrail, .recordingPreview] {
+precondition(puck.unavailableReason(.wandAnimations) == nil && puck.sessionUnavailableReason(.wandAnimations) == nil)
+for setting in [WandSetting.trailMix, .trailLength, .cinematicSpells, .bedtimeTrail, .recordingPreview] {
     precondition(puck.unavailableReason(setting) == "Needs a Sense wand.", setting.rawValue)
     precondition(puck.sessionUnavailableReason(setting) != nil, setting.rawValue)
     precondition(fire.unavailableReason(setting) == nil, setting.rawValue)
 }
-precondition(fire.sessionUnavailableReason(.pointerTrail) == nil && fire.sessionUnavailableReason(.cinematicSpells) == nil)
+precondition(fire.sessionUnavailableReason(.wandAnimations) == nil && fire.sessionUnavailableReason(.cinematicSpells) == nil)
 for setting in [WandSetting.pointerSensitivity, .natureTrail, .trailTransitions, .recordingBrightness, .hudColours] {
     precondition(fire.unavailableReason(setting) == "Needs a Sense wand.", setting.rawValue)
 }
@@ -346,7 +349,7 @@ print("PASS: experiment Tap to click")
 // The latest compiled defaults are independent of a user's saved/session values.
 for key in [WandSetting.hudBackgrounds,.finePageScroll,.smoothHUDSelection,.slowAimRecovery,.nativeScrollCurve,.parkedHUDTouch,.hudColours,.resumeHUDSelection,.directScrolling,.pointerDuringHUD,.pointerFiltering,.pointerSmoothing,.pointerCatchup,.pointerPlayback,.pointerOutputInterpolation,.heldScrollSmoothing,.swapBottomKeys,.rainbowScreenshot,.screenshotCursor] {precondition(state.defaults[key.rawValue] as? Bool == false)}
 precondition(state.defaults[WandSetting.smoothPageScroll.rawValue] as? Bool == false)
-for key in [WandSetting.nearestHUDSelection,.wandAnimations,.calmHUDScenes,.earlyScroll,.movableHUD, .writingScreenshots, .heldShortcuts, .writingDoubleClickExit, .writingHistory, .localInkReader, .recordingLevel, .speechUnavailable, .freeAimCorrections, .customHUDAim, .keepFollowUpsOpen, .activityPulses, .updateRoom, .betterDoubleTap, .relativeScrollBrake, .clickAtPress, .pointerTrail, .scrollBrake,.holdingStillDetection,.scrollDirectionLock,.pageRamp,.touchLight,.layeredRecording,.automaticCalibration,.singleHoldResize,.nativeTripleClick,.gyroRotation,.upwardAim,.headerDrag,.controlDrag,.debugBeamDrag,.elevationGain,.debugShortcut,.appGestures,.onPadDoubleClick,.padFreeDoubleClick,.touchToMove,.fractionalPointer] {precondition(state.defaults[key.rawValue] as? Bool == true)}
+for key in [WandSetting.nearestHUDSelection,.wandAnimations,.calmHUDScenes,.earlyScroll,.movableHUD, .writingScreenshots, .heldShortcuts, .writingDoubleClickExit, .writingHistory, .localInkReader, .recordingLevel, .speechUnavailable, .freeAimCorrections, .customHUDAim, .keepFollowUpsOpen, .activityPulses, .updateRoom, .betterDoubleTap, .relativeScrollBrake, .clickAtPress, .scrollBrake,.holdingStillDetection,.scrollDirectionLock,.pageRamp,.touchLight,.layeredRecording,.automaticCalibration,.singleHoldResize,.nativeTripleClick,.gyroRotation,.upwardAim,.headerDrag,.controlDrag,.debugBeamDrag,.elevationGain,.debugShortcut,.appGestures,.onPadDoubleClick,.padFreeDoubleClick,.touchToMove,.fractionalPointer] {precondition(state.defaults[key.rawValue] as? Bool == true)}
 precondition(state.defaults["landingAim"] as? Bool == false)
 for trial in ["cinematicSpells", "natureTrail", "trailTransitions", "outerLevels"] { precondition(state.defaults[trial] as? Bool == true) }
 precondition(state.defaults["longGapProtection"] as? Bool == false)
@@ -361,7 +364,7 @@ do {
     let restored = FakeOwner(saved)
     precondition(owner.saved == ["calibrationNotice"] && WandSettingsController(owner:restored).state.flag(.calibrationNotice))
 }
-for key in [WandSetting.swapBottomKeys,.verticalInversion,.touchRecenter,.touchLight,.layeredRecording,.hudRightClick,.automaticCalibration,.singleHoldResize,.nativeTripleClick,.op1Aim,.screenshotTripleClick,.nativeScrollCurve,.scrollDirectionLock,.pageRamp,.smoothPageScroll,.finePageScroll,.pointerPlayback,.rainbowScreenshot,.gyroRotation,.upwardAim,.headerDrag,.controlDrag,.notificationDrag,.debugBeamDrag,.earlyScroll,.elevationGain,.debugShortcut,.appGestures,.onPadDoubleClick,.padFreeDoubleClick,.screenshotCursor,.screenshotPreview,.circleScreenshot,.movableHUD, .writingScreenshots, .smoothHUDSelection, .nearestHUDSelection, .wandAnimations, .pauseHUDOnTouch, .pauseReviewOnTouch, .editorHistory, .hudTransitions, .hudBackgrounds, .calmHUDScenes, .heldShortcuts, .landingAim, .outerLevels, .cinematicSpells, .natureTrail, .trailTransitions, .writingDoubleClickExit, .writingHistory, .localInkReader, .recordingLevel, .speechUnavailable, .freeAimCorrections, .slowAimRecovery, .customHUDAim, .keepFollowUpsOpen, .activityPulses, .updateRoom, .betterDoubleTap, .relativeScrollBrake, .clickAtPress, .pointerTrail, .hudColours, .parkedHUDTouch,.pointerDuringHUD,.sustainedScroll,.fractionalPointer,.longGapProtection,.buttonJoltGuard,.dropJoltGuard,.resumeHUDSelection,.directScrolling,.scrollBrake] {
+for key in [WandSetting.swapBottomKeys,.verticalInversion,.touchRecenter,.touchLight,.layeredRecording,.hudRightClick,.automaticCalibration,.singleHoldResize,.nativeTripleClick,.op1Aim,.screenshotTripleClick,.nativeScrollCurve,.scrollDirectionLock,.pageRamp,.smoothPageScroll,.finePageScroll,.pointerPlayback,.rainbowScreenshot,.gyroRotation,.upwardAim,.headerDrag,.controlDrag,.notificationDrag,.debugBeamDrag,.earlyScroll,.elevationGain,.debugShortcut,.appGestures,.onPadDoubleClick,.padFreeDoubleClick,.screenshotCursor,.screenshotPreview,.circleScreenshot,.movableHUD, .writingScreenshots, .smoothHUDSelection, .nearestHUDSelection, .wandAnimations, .pauseHUDOnTouch, .pauseReviewOnTouch, .editorHistory, .hudTransitions, .hudBackgrounds, .calmHUDScenes, .heldShortcuts, .landingAim, .outerLevels, .cinematicSpells, .natureTrail, .trailTransitions, .writingDoubleClickExit, .writingHistory, .localInkReader, .recordingLevel, .speechUnavailable, .freeAimCorrections, .slowAimRecovery, .customHUDAim, .keepFollowUpsOpen, .activityPulses, .updateRoom, .betterDoubleTap, .relativeScrollBrake, .clickAtPress, .hudColours, .parkedHUDTouch,.pointerDuringHUD,.sustainedScroll,.fractionalPointer,.longGapProtection,.buttonJoltGuard,.dropJoltGuard,.resumeHUDSelection,.directScrolling,.scrollBrake] {
  let owner=FakeOwner(current),control=WandSettingsController(owner:owner)
  for choice in [true,false,true] {try control.change(key,.flag(choice),scope:.session);precondition(control.state.flag(key)==choice)}
  precondition(owner.saved.isEmpty)
@@ -489,7 +492,7 @@ do {
     try control.change(.bedtimeTrail,.flag(false),scope:.saved)
     let restored = FakeOwner(owner.settingsFacts), saved = WandSettingsController(owner:restored)
     precondition(!saved.state.flag(.bedtimeTrail))
-    for setting in [WandSetting.trailMix,.trailLength,.pointerTrail,.recordingBrightness,.pointerSensitivity] {
+    for setting in [WandSetting.trailMix,.trailLength,.wandAnimations,.recordingBrightness,.pointerSensitivity] {
         precondition(saved.state.value(setting) == original.value(setting))
     }
     precondition(owner.saved == ["bedtimeTrail"])
@@ -498,9 +501,9 @@ do {
 do {
     let owner = FakeOwner(current), control = WandSettingsController(owner:owner)
     precondition(!control.state.flag(.spellStats))
-    let original = control.state.value(.pointerTrail)
+    let original = control.state.value(.wandAnimations)
     try control.change(.spellStats,.flag(true),scope:.saved)
-    precondition(control.state.flag(.spellStats) && control.state.value(.pointerTrail) == original)
+    precondition(control.state.flag(.spellStats) && control.state.value(.wandAnimations) == original)
     let saved = owner.settingsFacts
     try control.change(.spellStats,.flag(false),scope:.session)
     precondition(!control.state.flag(.spellStats))
@@ -512,13 +515,13 @@ do {
 do {
     let owner = FakeOwner(current), control = WandSettingsController(owner:owner)
     try control.change(.natureTrail,.flag(false),scope:.session)
-    try control.change(.pointerTrail,.flag(true),scope:.session)
+    try control.change(.wandAnimations,.flag(true),scope:.session)
     let prior = control.state
     precondition(!control.state.flag(.hudBackgrounds))
     for enabled in [true,false] {
         try control.change(.hudBackgrounds,.flag(enabled))
         precondition(control.state.flag(.hudBackgrounds) == enabled)
-        precondition(!control.state.flag(.natureTrail) && control.state.flag(.pointerTrail))
+        precondition(!control.state.flag(.natureTrail) && control.state.flag(.wandAnimations))
         precondition(control.state.flag(.calmHUDScenes) == prior.flag(.calmHUDScenes))
         let restored = FakeOwner(owner.settingsFacts)
         precondition(WandSettingsController(owner:restored).state.flag(.hudBackgrounds) == enabled)
@@ -528,7 +531,7 @@ do {
 // Saved master + independent session settings must not undo each other.
 do {
     let owner = FakeOwner(current), control = WandSettingsController(owner:owner)
-    let flags: [WandSetting] = [.pointerTrail, .bedtimeTrail, .smoothHUDSelection, .natureTrail, .spellStats, .agentFlowCircling]
+    let flags: [WandSetting] = [.bedtimeTrail, .smoothHUDSelection, .natureTrail, .spellStats, .agentFlowCircling]
     for (index,flag) in flags.enumerated() {
         try control.change(flag,.flag(index % 2 == 1),scope:.session)
     }
@@ -593,7 +596,6 @@ do {
     precondition(initial.signature != control.state.signature)
     precondition(control.state.status["trailTarget"] as? String == "hudTrailLook")
     try control.change(.wandAnimations,.flag(false),scope:.session)
-    try control.change(.pointerTrail,.flag(false),scope:.session)
     try control.change(.natureTrail,.flag(false),scope:.session)
     let otherTrials = control.sessionValues
     for (i,key) in keys.enumerated() {
@@ -709,3 +711,57 @@ for colour in WandLineColour.allCases {
 expectError(.invalid(.screenshotLineColor),{try lightControl.change(.screenshotLineColor,.number(0xff0000))},"red belongs to voice")
 try lightControl.change(.rainbowScreenshot,.flag(true))
 precondition(lightControl.state.flag(.rainbowScreenshot))
+
+// Power Mode (Magic Trail) replaces the two previous switches. Preserve
+// effective Off at upgrade, then let a single write turn everything on.
+do {
+    let file = folder.appendingPathComponent("power.json")
+    let prefs = WandUserOptions(url: file)
+    let master = WandSetting.wandAnimations.rawValue
+    precondition(master == "wandAnimations" && WandSetting(rawValue: "pointerTrail") == nil)
+    precondition(WandSetting.previews[.pointerTrailVersion]?.owner == .wandAnimations)
+    for oldPower:Bool? in [nil, false, true] {
+        for oldTrail:Bool? in [nil, false, true] {
+            let visible = (oldPower ?? true) && (oldTrail ?? true)
+            var saved: [String:Any] = ["hudBackgrounds":true, "natureTrail":false, "trailLength":160, "unknown":"keep"]
+            saved[master] = oldPower
+            saved["pointerTrail"] = oldTrail
+            let data = try JSONSerialization.data(withJSONObject:saved)
+            try data.write(to:file)
+            let read = prefs.read()
+            precondition((read[master] as? Bool ?? true) == visible && read["pointerTrail"] == nil)
+            precondition((try? Data(contentsOf:file)) == data)
+            try prefs.set(master,!visible)
+            let fresh = WandUserOptions(url:file).read()
+            precondition(fresh[master] as? Bool == !visible && fresh["pointerTrail"] == nil)
+            precondition(fresh["trailLength"] as? Int == 160 && fresh["unknown"] as? String == "keep")
+            precondition(fresh["hudBackgrounds"] as? Bool == true && fresh["natureTrail"] as? Bool == false)
+            let disk = try JSONSerialization.jsonObject(with:Data(contentsOf:file)) as! [String:Any]
+            precondition(disk["pointerTrail"] == nil && disk[master] as? Bool == !visible)
+            let host = FakeOwner(current)
+            host.settingsFacts.controlFlags[.wandAnimations] = visible
+            let ctl = WandSettingsController(owner:host)
+            func submit(_ fields:[String:Any], session:Bool=false) throws {
+                let body:[String:Any] = ["id":String(repeating:"a",count:32), "version":1, "scope":session ? "session":"saved", "settings":fields]
+                let request = WandSettingsRequest.parse(try JSONSerialization.data(withJSONObject:body))!
+                ctl.apply(request)
+                precondition(ctl.lastRequest?.errors.isEmpty == true && Set(ctl.lastRequest!.applied) == Set(fields.keys))
+            }
+            try submit(["pointerTrail":!visible],session:true)
+            precondition(ctl.state.sessionValues == [.wandAnimations:.flag(!visible)] && host.saved.isEmpty)
+            try submit([master:!visible])
+            precondition(ctl.state.sessionValues.isEmpty && ctl.state.flag(.wandAnimations) == !visible)
+            try submit([master:oldPower ?? true,"pointerTrail":oldTrail ?? true])
+            precondition(ctl.state.flag(.wandAnimations) == visible && host.saved == [master,master])
+            try submit(["pointerTrail":!visible])
+            precondition(ctl.state.flag(.wandAnimations) == !visible && host.saved.last == master)
+            let before = ctl.state
+            ctl.apply(.init(id: String(repeating:"b",count:32), settings: [("pointerTrail", "invalid"),(master,visible)]))
+            precondition(ctl.lastRequest?.errors.count == 2 && ctl.lastRequest?.applied == [] && ctl.state == before)
+            try submit([master:visible],session:true)
+            try ctl.resetSession()
+            precondition(ctl.state.flag(.wandAnimations) == !visible)
+        }
+    }
+    print("PASS: combined power migration and legacy request receipts")
+}

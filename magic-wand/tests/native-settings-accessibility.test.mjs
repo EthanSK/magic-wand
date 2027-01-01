@@ -90,34 +90,32 @@ controller.schedule = { updates.append($0) }
 var samplerUpdates = 0, setupUpdates = 0
 controller.onChangeForTrail = { samplerUpdates += 1 }
 controller.onChangeForCard = { setupUpdates += 1 }
-let power = model.flag(.wandAnimations), trail = model.flag(.pointerTrail)
+let power = model.flag(.wandAnimations)
 let pictures = model.flag(.hudBackgrounds), ivy = model.flag(.natureTrail)
-precondition(power.wrappedValue && trail.wrappedValue && !pictures.wrappedValue)
+precondition(power.wrappedValue && !pictures.wrappedValue)
 
 // Ethan wants one switch to quiet everything without forgetting which effects
 // he chose or silently saving a temporary comparison from the other pane.
-try controller.change(.pointerTrail, .flag(false), scope: .session)
+try controller.change(.wandAnimations, .flag(false), scope: .session)
 try controller.change(.natureTrail, .flag(false), scope: .session)
 precondition(updates.count == 1)
 updates.removeFirst()()
 precondition(samplerUpdates == 1 && setupUpdates == 1)
-precondition(!trail.wrappedValue && !ivy.wrappedValue && owner.changes.isEmpty)
+precondition(!power.wrappedValue && !ivy.wrappedValue && owner.changes.isEmpty && model.state.resetValues[.wandAnimations] == .flag(true))
 pictures.wrappedValue = true
 power.wrappedValue = false
 let quiet = Owner(), quietSettings = WandSettingsModel(controller: WandSettingsController(owner: quiet))
 precondition(!quietSettings.flag(.wandAnimations).wrappedValue)
 precondition(quietSettings.flag(.hudBackgrounds).wrappedValue)
-precondition(quietSettings.flag(.pointerTrail).wrappedValue && quietSettings.flag(.natureTrail).wrappedValue)
+precondition(quietSettings.flag(.natureTrail).wrappedValue)
 power.wrappedValue = true
-precondition(!trail.wrappedValue && !ivy.wrappedValue && pictures.wrappedValue)
+precondition(power.wrappedValue && !ivy.wrappedValue && pictures.wrappedValue)
 precondition(owner.changes == [.hudBackgrounds, .wandAnimations, .wandAnimations])
-precondition(model.state.resetValues[.pointerTrail] == .flag(true))
-trail.wrappedValue = true
-precondition(model.state.sessionValues[.pointerTrail] == nil && !ivy.wrappedValue)
+precondition(model.state.sessionValues[.wandAnimations] == nil && !ivy.wrappedValue)
 precondition(owner.options.read()[WandSetting.natureTrail.rawValue] == nil)
 let restarted = Owner(), reopened = WandSettingsModel(controller: WandSettingsController(owner: restarted))
 precondition(reopened.flag(.hudBackgrounds).wrappedValue)
-precondition(reopened.flag(.pointerTrail).wrappedValue && reopened.flag(.wandAnimations).wrappedValue)
+precondition(reopened.flag(.wandAnimations).wrappedValue)
 precondition(reopened.state.sessionValues.isEmpty)
 
 // Keep a drag draft across an asynchronous refresh. A keyboard step needs

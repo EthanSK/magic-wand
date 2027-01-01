@@ -1,6 +1,6 @@
 // Render raw wand telemetry and controls; display precision never filters pointer input.
 // The native receiver owns feature state and session changes; this page explains it. — GPT-6.1 Sol
-import {delayBreakdown,movePin,pinnedOrder,restorePins,savePins,thumbState,posterTurn,featureHint,impactHint,switchHint,linkedState,liveContacts,debugRefresh, sensorRateView, gyroOffsetArrow, trailStatus,receiverFeatures, firmwareUpdateView} from './model.mjs';
+import {delayBreakdown,movePin,pinnedOrder,restorePins,savePins,thumbState,posterTurn,featureHint,impactHint,switchHint,linkedState,liveContacts,debugRefresh, sensorRateView, gyroOffsetArrow, powerName, trailStatus,receiverFeatures, firmwareUpdateView} from './model.mjs';
 import {versionName,resetHint,featureAge,debugVersion,mouseContactSummary,inputColour,directWiring,physicalWiring,flexibleWiring,positionsForFirmware,sensePinRole,technicalVersionLabels,versionLabels, activityPresentation, reportedPins, connectionLabels, BUTTONS, WandState, LineFramer, motionPlotLimit, MOTION_WINDOW_MS, hasSensorAxis, firmwareNumber, buttonPin, labelFirmware, inputsForFirmware, contactsForFirmware, observedRestContact, rawGPIO, physicalLevel, activityEvents, validateKeyPositions, PinReports, PIN_REPORT_STALE_MS, TIMELINE_MS, clickState, traceSegments, batteryLive, batteryHeader, batteryCard, packLine} from './model.mjs';
 import {batteryPanel} from './battery-history.mjs';
 import {libraryKeys} from './library.mjs';
@@ -747,15 +747,14 @@ function controlHint(element,detail,info=false){
   bindFeatureHint(element,()=>[typeof detail==='function'?detail():detail],info);
 }
 const power=$('wand-power');
-const customise=$('wand-customise'),effects=$('wand-effects'),reveal=$('trail-reveal');
+const customise=$('wand-customise'),effects=$('wand-effects');
 customise.hidden=!localMode;
-controlHint(customise,'Choose the pointer trail, HUD pictures and leaf border separately.');
+controlHint(customise,'Choose the HUD pictures and leaf border separately.');
 customise.addEventListener('click',()=>{
   effects.hidden=!effects.hidden;
   customise.setAttribute('aria-expanded',String(!effects.hidden));
 });
 const visualChoices=[
-  [$('wand-trail'),'pointerTrail','Magic Trail','Show or hide the trail for this session. Your saved choice stays the same.'],
   [$('wand-backgrounds'),'hudBackgrounds','HUD backgrounds','Save the Home pictures separately from the border and trail.'],
   [$('wand-ivy'),'natureTrail','Realivy border','Try the leaf border around the HUD for this session. This leaves the HUD trail alone.']
 ];
@@ -767,17 +766,6 @@ for(const [button,setting,,hint] of visualChoices){
     if(flag?.canToggle)toggleFeature(flag);
   });
 }
-controlHint(reveal,'Show the trail for this session. Keep the other effects as they are.');
-reveal.addEventListener('click',()=>{
-  const flag=receiverFeatures(actions,performance.now()-actionsReceived).flags.find(item=>item.setting==='pointerTrail');
-  if(flag?.canToggle&&flag.selected===false)toggleFeature(flag);
-});
-controlHint(power,()=>$('power-hint').textContent);
-power.addEventListener('click',()=>{
-  if(blocked(power))return;
-  const mode=receiverFeatures(actions,performance.now()-actionsReceived).flags.find(item=>item.setting==='wandAnimations');
-  if(mode?.canToggle)toggleFeature(mode);
-});
 const updateTrailPreview=installTrailPreview({
   page:document,localMode,native:window.webkit?.messageHandlers?.tryTrail,controlHint,setBlocked,
   readSettings:()=>({settings:actions?.features?.settings,busy:featureBusy||actionsBusy,
@@ -1416,7 +1404,10 @@ function createFeatureCard(flag){
   card.className=flag.large?'feature-flag':'feature-flag feature-chip';card.dataset.feature=flag.id;
   const baseline=document.createElement('p');baseline.className='feature-default';
   const note=document.createElement('p');note.className='feature-description';note.id=`feature-description-${flag.id}`;
-  const button=document.createElement('button');button.type='button';button.className='feature-toggle';
+  // Power Mode has one switch, always available above the sections.
+  // Its pinned card keeps the live example, history and version menu.
+  const button=flag.setting==='wandAnimations'?power:document.createElement('button');
+  if(button!==power){button.type='button';button.className='feature-toggle';}
   const trial=document.createElement('span');trial.className='feature-trial';
   const reason=document.createElement('span');reason.className='feature-effective';
   if(flag.large){
@@ -1498,7 +1489,9 @@ function createFeatureCard(flag){
   if(flag.id==='notification-drag')attachBannerTest(status);
   const description=document.createElement('span');
   note.append(description);
-  card.append(label,value,button,note,status);
+  card.append(label,value);
+  if(button!==power)card.append(button);
+  card.append(note,status);
   if(flag.large)attachHandle(card,flag);
   const info=document.createElement('button'),name=document.createElement('span');
   info.type='button';info.className='flag-help';info.textContent='?';
@@ -1663,14 +1656,12 @@ function renderFeatures(now){
     if(known)button.setAttribute('aria-pressed',String(flag.selected));
     else button.removeAttribute('aria-pressed');
   }
-  reveal.hidden=!view.available||mode?.selected!==true||status.chosen!==false;
-  setBlocked(reveal,blocked($('wand-trail')));
   setLabel('trail-state',status.message);
   $('trail-state').hidden=false;
   power.hidden=false;
   setBlocked(power,!mode?.canToggle||featureBusy||featureUnknown);
   const selected=view.available?mode?.selected:undefined;
-  setLabel('wand-power',typeof selected==='boolean'?'Power Mode · '+(selected?'On':'Off'):'Power Mode');
+  setLabel('wand-power',powerName+(typeof selected==='boolean'?' · '+(selected?'On':'Off'):''));
   if(typeof selected==='boolean')power.setAttribute('aria-pressed',String(selected));
   else power.removeAttribute('aria-pressed');
   const needsWiring=view.live&&flexibleWiring(actions?.versions?.firmware)&&!actions?.features?.wiring&&!actions?.buttonCheck?.active;

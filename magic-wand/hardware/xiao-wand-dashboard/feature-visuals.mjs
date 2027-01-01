@@ -180,7 +180,6 @@ export const graphGuides={
   'ink-reader':['Check the preview','Write two words with a gap and a short pause between them. Check that both appear in order before you submit.'],
   'ink-history':['Keep a few attempts','Try a short word. Debug shows button presses and keeps the handwriting itself private.'],
   'move-hud':['Moving the menu','Drag a card with the Wand or mouse. Double-click to reset the HUD on this screen.'],
-  'wand-animations':['Power Mode','Compare the trail and the HUD while you move. Your pointer follows the same path.'],
   'pause-hud':['Touch to pause HUD aim','Touch to hold your place. Reposition your wrist, then lift to continue.'],
   'switch-wands':['Wand in use','The graph shows the active Wand. Watch for its name to change after you release a button on the other Wand.'],
   'editor-history':['Back and forward in VS Code','Swipe sideways over a short file, then try a wide one. The graph shows the movement sent to the editor.'],
@@ -384,7 +383,6 @@ function observe(id,rows,r){
     case 'ink-exit':return [taps('hudKey','HUD press','HUD presses'),'Check that Draw to Text closes after the second release.'];
     case 'ink-screenshot':return [button,'Screenshot key '+val('screenshotKey')+' · Check that the draft stays open.'];
     case 'ink-reader':case 'ink-history':return [button+' · '+touch,'Check the preview in Draw to Text.'];
-    case 'wand-animations':return [hud+' · HUD key '+val('hudKey'),'Your controls work with or without animations.'];
     case 'pause-hud':return [hud+' · '+touch,'Watch the highlighted button as you touch and lift.'];
     case 'switch-wands':return [button,'Release all controls before you switch. The next press on the new Wand works as usual.'];
     case 'editor-history':return [button+' · '+target,'Release over the editor. Check where the cursor goes in VS Code.'];

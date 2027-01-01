@@ -3266,10 +3266,23 @@ final class WandFlickScroll {
 final class WandUserOptions {
     let url:URL
     init(url:URL){self.url=url}
+    // Ethan calls the whole effect “Power Mode (Magic Trail)”. Until 365
+    // both switches had to be on. Preserve a saved Off on either, including
+    // installs with just the original trail key. Only write on an actual save.
+    static let retiredTrailKey = "pointerTrail"
+    private static let powerKey = "wandAnimations"
+    private static func unified(_ saved:[String:Any]) -> [String:Any] {
+        var values = saved
+        if let trail = values.removeValue(forKey: retiredTrailKey) as? Bool {
+            values[powerKey] = trail && (values[powerKey] as? Bool ?? true)
+        }
+        return values
+    }
+
     func read()->[String:Any] {
         guard let data=try? Data(contentsOf:url),data.count<4096,
               let value=try? JSONSerialization.jsonObject(with:data) as? [String:Any] else{return [:]}
-        return value
+        return Self.unified(value)
     }
     func enabled(_ key:String)->Bool {(read()[key] as? Bool)==true}
     func set(_ key:String,_ enabled:Bool)throws {try setValue(key,enabled)}
@@ -3284,9 +3297,9 @@ final class WandUserOptions {
             guard data.count<4096,let saved=(try? JSONSerialization.jsonObject(with:data)) as? [String:Any] else{
                 throw CocoaError(.fileReadCorruptFile,userInfo:[NSFilePathErrorKey:url.path])
             }
-            value=saved
+            value=Self.unified(saved)
         }
-        value[key]=setting
+        value[key == Self.retiredTrailKey ? Self.powerKey : key]=setting
         let data=try JSONSerialization.data(withJSONObject:value,options:[.sortedKeys])
         try data.write(to:url,options:.atomic)
     }

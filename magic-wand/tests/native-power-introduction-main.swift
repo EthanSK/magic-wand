@@ -77,14 +77,21 @@ let card = WandPowerCard(isOn: { effective }, change: { on in
     if failure == nil { effective = on }
     return failure
 }, close: { closed += 1 }, allowsMotion: { motion })
-precondition(card.titleText == "Power Mode effects on" && card.toggle.isOn && card.art.isLit)
+precondition(card.titleText == "Power Mode (Magic Trail) on" && card.toggle.isOn && card.art.isLit)
+func checkPowerHeading() {
+    let field = card.subviews.compactMap { $0 as? NSTextField }.first { $0.stringValue == card.titleText }!
+    precondition(field.intrinsicContentSize.width <= field.frame.width, "The complete Power Mode name and state fit")
+    precondition(field.frame.maxX <= card.toggle.frame.minX, "Keep the switch clear")
+}
+checkPowerHeading()
 precondition(asked.isEmpty, "showing the card changes nothing")
 card.toggle.press()
-precondition(asked == [false] && card.titleText == "Power Mode effects off" && !card.toggle.isOn && !card.art.isLit)
+checkPowerHeading()
+precondition(asked == [false] && card.titleText == "Power Mode (Magic Trail) off" && !card.toggle.isOn && !card.art.isLit)
 precondition(card.toggle.accessibilityPerformPress() && asked == [false, true] && card.toggle.isOn, "usable while off")
 failure = "Couldn’t save."
 card.toggle.press()
-precondition(card.toggle.isOn && card.titleText == "Power Mode effects on" && card.noteText == failure, "a failed save springs back")
+precondition(card.toggle.isOn && card.titleText == "Power Mode (Magic Trail) on" && card.noteText == failure, "a failed save springs back")
 card.refresh()
 precondition(card.noteText == failure, "unrelated news keeps the error")
 effective = false

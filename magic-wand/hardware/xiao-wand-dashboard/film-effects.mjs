@@ -470,15 +470,6 @@ function controls(c,effect,t,id,action){
     }
     return;
   }
-  if(id==='wand-animations'){
-    const x=66+340*u,y=210+56*Math.sin(5*u);
-    if(action==='slow')for(let i=1;i<=15;i++){
-      const t=Math.max(0,u-i*.018);
-      dot(c,66+340*t,210+56*Math.sin(5*t),8-i*.46,'#67dcff');
-    }
-    dot(c,x,y,10,white);
-    return;
-  }
   if(id==='hud-backgrounds'||id==='calm-hud'){
     // The viewfinder crops the landscape only. The labels never move.
     const transition=action==='slow'?u:action==='rest'?1:0;

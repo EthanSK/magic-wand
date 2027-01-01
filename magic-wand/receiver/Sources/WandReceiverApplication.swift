@@ -207,7 +207,7 @@ final class WandReceiverApplication: NSObject, NSApplicationDelegate, NSWindowDe
             else { saved = current }
             return WandTrailTester.Selection(active:state.facts.trailTarget.rawValue,
                 value:current,saved:saved,trial:state.sessionValues[key] != nil,
-                reason:state.unavailableReason(key),power:state.flag(.wandAnimations),visible:state.flag(.pointerTrail))
+                reason:state.unavailableReason(key),power:state.flag(.wandAnimations))
         }
         preview.changeSelection = { [weak settings] target, action, value in
             guard let settings, let key = WandSetting(rawValue:target), key.trailLook != nil
@@ -460,7 +460,7 @@ final class WandDiagnosticsView: NSView, WKNavigationDelegate, WKDownloadDelegat
                   let source = message.frameInfo.request.url,
                   WandHoldTargetProbe.isDebugBeamPage(source,dashboard:WandReceiverDashboard.url)
             else { return replyHandler(nil,"Open the local Debug View to try a trail.") }
-            guard page.animationsEnabled else { return replyHandler(nil,"Turn on Power Mode to try a trail.") }
+            guard page.animationsEnabled else { return replyHandler(nil,"Turn on Power Mode (Magic Trail) to try a trail.") }
             guard page.canProbe, let window = page.window, window.isKeyWindow, window.isVisible,
                   !window.isMiniaturized, window.attachedSheet == nil, window.contentView === page
             else { return replyHandler(nil,"Return to the Debug window and try again when it’s ready.") }

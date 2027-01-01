@@ -16,7 +16,7 @@ const manifest='./trail-samples.noindex/manifest.json';
 
 const modeSettings=()=>({
   trailLooks:choices,trailTarget:'recordingTrailLook',
-  values:{mouseTrailLook:0,recordingTrailLook:1,hudTrailLook:2,wandAnimations:true,pointerTrail:true,natureTrail:false},
+  values:{mouseTrailLook:0,recordingTrailLook:1,hudTrailLook:2,wandAnimations:true,natureTrail:false},
   sessionSelectable:['mouseTrailLook','recordingTrailLook','hudTrailLook'],sessionOnly:['natureTrail'],resetValues:{natureTrail:true}
 });
 
@@ -71,8 +71,9 @@ test('cycling only previews, explicit writes keep the selected mode across a liv
 
 test('a changed catalogue, hidden effects, unavailable version and unconfirmed settings explain their state',()=>{
   const settings=modeSettings(),look=()=>trailAssignment(settings,choices,'mouseTrailLook','nature');
+  // An old unrecognised flag must never be a second gate.
   settings.values.pointerTrail=false;
-  assert.match(look().message,/Show trail/);
+  assert.doesNotMatch(look().message,/Show trail/);
   settings.values.wandAnimations=false;
   assert.match(look().message,/Power Mode is off/);
   assert.doesNotMatch(look().message,/Show trail/);

@@ -63,7 +63,7 @@ precondition(monitor.load()==nil)
 
 test('bedtime mode stays with the Magic Trail controls in Main and keeps the choice with no schedule',()=>{
   const key='bedtimeTrail',id='bedtime-trail';
-  const settings={values:{pointerTrail:true,bedtimeTrail:true},defaults:{bedtimeTrail:true},sessionSupported:[key],sessionSelectable:[key]};
+  const settings={values:{wandAnimations:true,bedtimeTrail:true},defaults:{bedtimeTrail:true},sessionSupported:[key],sessionSelectable:[key]};
   const actions={available:true,ready:true,connected:true,features:{device:'sense',controlVersion:3,settings,bedtimeTrailPercent:65}};
   const pins=()=>receiverFeatures(actions).flags.filter(f=>f.large).map(f=>f.id);
   const card=()=>receiverFeatures(actions).flags.find(f=>f.id===id);
@@ -89,7 +89,7 @@ test('bedtime mode stays with the Magic Trail controls in Main and keeps the cho
   assert.equal(card().state,'inactive');
   assert.match(card().reason,/Agent Flow/);
   actions.features.bedtimeTrailPercent=30;
-  settings.values.pointerTrail=false;
+  settings.values.wandAnimations=false;
   assert.match(card().reason,/Magic Trail/);
   assert.equal(settings.values.bedtimeTrail,true);
   const window=readFileSync(source('WandSettingsView'),'utf8');

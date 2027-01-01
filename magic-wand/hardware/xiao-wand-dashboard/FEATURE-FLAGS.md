@@ -36,12 +36,12 @@ signed rates in board axes. The arrow points along the offset subtracted from
 the raw gyro readings. Its length is normalised. Zero view resets only the
 illustration. The chart and the calibration stay unchanged.
 
-**Power Mode** starts on. The first time you finish setting up a Wand, a
-small card shows the effects switch. You can also find it at the top of
-Settings and Debug. If the trail is off too, use the shortcut beside Power
-Mode to show it. To hide just the pointer effects, open **Magic Trail** in
-Settings and turn off **Show trail**.
-Turning Power Mode off pauses decorative effects and keeps your individual choices.
+**Power Mode (Magic Trail)** starts on. You can change it during first
+setup, at the top of Settings or in Debug. The same switch controls the
+trail, spells, click and scroll effects, recording flames and HUD decoration.
+If either of the old switches was off, effects stay off until you turn them on.
+Your trail styles and mix stay saved. Use **Try a trail** to choose a look
+for each mode or **Trail appearance** in Settings to adjust the strength.
 
 **HUD transitions** lets the selected item lift and the outer buttons open
 smoothly, even with Power Mode off. Turn off HUD transitions or use Reduce

@@ -762,7 +762,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         let oldActivity=debugControlFlags[.activityPulses]
         let oldCircle=debugControlFlags[.circleScreenshot]
         for setting:WandSetting in [.swapBottomKeys,.verticalInversion,.touchRecenter,.touchLight,.layeredRecording,.hudRightClick,
-            .screenshotTripleClick,.nativeScrollCurve,.scrollDirectionLock,.pageRamp,.smoothPageScroll,.finePageScroll,.circleScreenshot,.movableHUD, .writingScreenshots, .smoothHUDSelection, .nearestHUDSelection, .wandAnimations, .pauseHUDOnTouch, .pauseReviewOnTouch, .editorHistory, .autoSwitchWands, .hudTransitions, .hudBackgrounds, .calmHUDScenes, .debugShortcut, .appGestures, .heldShortcuts, .landingAim, .outerLevels, .cinematicSpells, .bedtimeTrail, .recordingPreview, .agentFlowCircling, .calibrationNotice, .spellStats, .natureTrail, .trailTransitions, .writingDoubleClickExit, .writingHistory, .localInkReader, .recordingLevel, .speechUnavailable, .freeAimCorrections, .slowAimRecovery, .customHUDAim, .keepFollowUpsOpen, .activityPulses, .updateRoom, .betterDoubleTap, .relativeScrollBrake, .clickAtPress, .pointerTrail, .hudColours,.parkedHUDTouch,.pointerDuringHUD,.sustainedScroll,.fractionalPointer,.longGapProtection,.buttonJoltGuard,.dropJoltGuard,.resumeHUDSelection] {
+            .screenshotTripleClick,.nativeScrollCurve,.scrollDirectionLock,.pageRamp,.smoothPageScroll,.finePageScroll,.circleScreenshot,.movableHUD, .writingScreenshots, .smoothHUDSelection, .nearestHUDSelection, .wandAnimations, .pauseHUDOnTouch, .pauseReviewOnTouch, .editorHistory, .autoSwitchWands, .hudTransitions, .hudBackgrounds, .calmHUDScenes, .debugShortcut, .appGestures, .heldShortcuts, .landingAim, .outerLevels, .cinematicSpells, .bedtimeTrail, .recordingPreview, .agentFlowCircling, .calibrationNotice, .spellStats, .natureTrail, .trailTransitions, .writingDoubleClickExit, .writingHistory, .localInkReader, .recordingLevel, .speechUnavailable, .freeAimCorrections, .slowAimRecovery, .customHUDAim, .keepFollowUpsOpen, .activityPulses, .updateRoom, .betterDoubleTap, .relativeScrollBrake, .clickAtPress, .hudColours,.parkedHUDTouch,.pointerDuringHUD,.sustainedScroll,.fractionalPointer,.longGapProtection,.buttonJoltGuard,.dropJoltGuard,.resumeHUDSelection] {
             debugControlFlags[setting]=settings.sessionFlag(setting,otherwise:saved[setting.rawValue] as? Bool ?? setting.defaultFlag)
         }
         if oldMotion != debugControlFlags[.wandAnimations] {
@@ -1141,12 +1141,12 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
     /// asleep, away or missing makes no difference. Every other rule still counts, and
     /// Magic Trail's own settings still decide how it looks. — Claude Opus 5.6
     private var desktopFire: Bool {
-        animationsEnabled && recordingFire.burning && debugControlFlags[.pointerTrail] == true && !actionPause.paused && !screenshotActive && !screenshot.ownsPointer
+        animationsEnabled && recordingFire.burning && !actionPause.paused && !screenshotActive && !screenshot.ownsPointer
     }
     /// What Agent Flow's settings say when the fire can't show. The two oldest preview
     /// trails never had a recording fire.
     private var fireStatus: WandRecordingFire.Status {
-        guard animationsEnabled, debugControlFlags[.pointerTrail] == true,
+        guard animationsEnabled,
               ![1, 2].contains(settings.sessionNumber(.pointerTrailVersion, otherwise: 0)) else { return .trailOff }
         if trailMix.recording == 0 { return .fireOff }
         return actionPause.paused ? .paused : .ready
@@ -1160,10 +1160,10 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
 
     func refreshTrail() {
         refreshRecordingPreview()
-        let enabled = isSense && debugControlFlags[.pointerTrail] == true
+        let enabled = isSense && animationsEnabled
         let preview = settings.sessionNumber(.pointerTrailVersion, otherwise: 0)
         // Previews 1 and 2 have no recording fire, so Agent Flow has no use for them.
-        let shows = animationsEnabled && (enabled || (recordingFire.enabled && debugControlFlags[.pointerTrail] == true && preview != 1 && preview != 2))
+        let shows = enabled || (animationsEnabled && recordingFire.enabled && preview != 1 && preview != 2)
         controls.hudPreferences(aim: debugControlFlags[.customHUDAim] == true ? hudAimSensitivity : 100,
                                 followUps: debugControlFlags[.keepFollowUpsOpen] == true,
                                 colours: debugControlFlags[.hudColours] == true,
@@ -1176,7 +1176,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
                                 backgrounds: isSense && debugControlFlags[.hudBackgrounds] == true,
                                 calmScenes: isSense && debugControlFlags[.calmHUDScenes] == true,
                                 natureTrail: debugControlFlags[.natureTrail] == true &&
-                                    (preview == 0 ? isSense && animationsEnabled : enabled && trailMix.hud > 0 && preview >= 10))
+                                    enabled && (preview == 0 || (trailMix.hud > 0 && preview >= 10)))
         let selected: WandPointerTrail? = shows ? (preview == 1 ? singleTrail : preview == 2 ? travellingTrail : preview == 3 ? anchoredTrail : preview == 4 ? figureTrail : preview == 5 ? lapTrail : preview == 6 ? trail : preview == 7 ? elementTrail : preview == 8 ? selectionTrail : preview == 9 ? previousStoryTrail : storyTrail) : nil
         if WandPointerEffects.sink !== selected {
             WandPointerEffects.sink?.reset()
