@@ -37,11 +37,19 @@ For wand HUD controls, navigation, presentation, wording or lifecycle, read [the
    and the project [private installer interface](references/receiver-installation.md).
    The repository build command only builds/signs; historical inline swap commands and
    retained rollback paths are installation evidence, not reusable installation starters.
-   Before any private installation, follow the Agent Flow recording/processing gate in the
+   For Receiver installs and updates sharing a live controller, follow the Agent Flow recording/processing gate in the
    shared development-workflow local-installation reference. Do not restart while Ethan is
    using Agent Flow. Check its authoritative idle probe automatically; do not ask Ethan
    to declare idle when the app can report it. Recheck after the warning and leave Agent
    Flow itself running. A recording=false file alone is not the authoritative probe.
+   Firmware waits are per Wand. A recording on the other Wand need not delay an
+   authorised, isolated USB flash of an inactive Wand. Verify both identities and
+   independent transports, keep input and automatic selection off the target,
+   and recheck target release, exclusive access, power and recovery before reset.
+   Never restart Receiver or interrupt the other Wand under this exception.
+   If isolation breaks, stop before transfer. After transfer check identity,
+   firmware and saved controls in a fresh session before considering a retry.
+   User-requested — 2027-01-01.
    Table-rest detection must not stop dictation or dismiss an explicitly open HUD.
    Ethan: “in the future just auto update.” For checked Wand application firmware
    in authorised development, use the existing private receiver updater automatically

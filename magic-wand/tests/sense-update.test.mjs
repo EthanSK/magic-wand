@@ -316,6 +316,7 @@ test('the flexible loom reports eleven real inputs with active-high click and to
  int digitalRead(int pin){return levels[pin];}
  const uint32_t DEBOUNCE_MS=10;
  bool sleepRequested=false,stateDirty=false;uint8_t chordPhase=0;
+ void disconnectContact(uint8_t p){modes[p]=0;}
  ${inputs}
  enum Transport{NONE,USB_LINK,BLE_LINK};Transport session=USB_LINK;
  void *outbound=nullptr;int uxQueueSpacesAvailable(void*){return 4;}
@@ -356,6 +357,15 @@ test('the flexible loom reports eleven real inputs with active-high click and to
   for(const char *pin:{"D0","D6","D7","D8","D9","D2"})assert(sent.find(std::string(" ")+pin+"=")!=std::string::npos);
   assert(sent.find(" D2=0:4294967295")!=std::string::npos&&sent.find(" D10=1:4294967295")!=std::string::npos);
   assert(sent.size()==196&&sent.back()=='\\n'&&!probesDirty);
+  // Eno describes the inversion for raw diagnostics. The stable protocol
+  // remains down=1 for both click and hold, with no fake D2 reports.
+  wiring.pins[0]=matePin=D4;retiredPin=D2;levels[D4]=HIGH;
+  beginProbes(400);mapDirty=false;sendProbes(450);
+  assert(sent.find(" D2=")==std::string::npos&&sent.find(" D4=0:0 ")!=std::string::npos);
+  levels[D4]=LOW;probes[D4].update(460);probesDirty=probes[D4].update(470);
+  sendProbes(490);assert(sent.find(" D4=1:1 ")!=std::string::npos);
+  levels[D4]=HIGH;probes[D4].update(500);probesDirty=probes[D4].update(510);
+  sendProbes(540);assert(sent.find(" D4=0:2 ")!=std::string::npos);
  }`);
 });
 
@@ -374,6 +384,7 @@ test('a short click on any fitted switch wakes without inventing a wire action',
  int digitalRead(int pin){return levels[pin];}
  const uint32_t DEBOUNCE_MS=10;
  bool sleepRequested=false,stateDirty=false;uint8_t chordPhase=0;
+ void disconnectContact(uint8_t p){modes[p]=0;}
  ${inputs}
  const uint32_t g_ADigitalPinMap[]={24,3,11,5,6,7,39,40,41,42,43};
  bool armed[64]={},latch[64]={};
@@ -424,6 +435,28 @@ test('a short click on any fitted switch wakes without inventing a wire action',
   assert(!anyPhysical()&&!stateDirty&&!physicalButtonMask());
   levels[D6]=LOW;tick(330);levels[D6]=HIGH;tick(335);tick(345);
   assert(!anyPhysical()&&!stateDirty&&!physicalButtonMask());
+  // The original grip's second centre contact closes to ground. No changes
+  // on the disconnected input can affect wake, drag or the sleep interlock.
+  for(auto &v:levels)v=HIGH;
+  levels[D0]=levels[D2]=LOW;
+  wiring.pins[0]=matePin=D4;retiredPin=D2;beginProbes(400);
+  assert(modes[D2]==0&&!anyPhysical());
+  for(int pin:{D4,D6,D7,D8,D9}) {
+    armWakePins();assert(armed[g_ADigitalPinMap[pin]]&&!armed[g_ADigitalPinMap[D2]]);
+    latch[g_ADigitalPinMap[pin]]=true;assert(pressedDuringShutdown());
+  }
+  armWakePins();latch[g_ADigitalPinMap[D2]]=true;assert(!pressedDuringShutdown());
+  levels[D2]=HIGH;tick(402);tick(417);assert(!buttonMask()&&!anyPhysical());
+  levels[D4]=LOW;tick(420);tick(429);assert(!buttonMask()&&anyPhysical());
+  tick(430);tick(1300);assert(buttonMask()==1&&buttons[0].presses==1);
+  levels[D4]=HIGH;tick(1301);tick(1311);assert(!buttonMask()&&!anyPhysical());
+  for(int i=0;i<12;i++){
+    auto t=1400+i*50;levels[D4]=LOW;tick(t);tick(t+11);assert(buttonMask()==1);
+    levels[D4]=HIGH;tick(t+20);tick(t+31);assert(!buttonMask());
+  }
+  assert(buttons[0].presses==13);
+  levels[D4]=LOW;beginProbes(2200);tick(2250);assert(!buttonMask()&&anyPhysical());
+  levels[D4]=HIGH;tick(2260);tick(2280);assert(!buttonMask()&&!anyPhysical()&&!buttons[0].presses);
  }`);
 });
 
@@ -443,7 +476,7 @@ test('update replies never send a truncated line length to the transport',()=>{
 
 test('the firmware exposes no open updater and keeps the key off Bluetooth',()=>{
  assert.doesNotMatch(firmware,/^\s*BLEDfu\s+\w+\s*;|\.begin\(\);?\s*\/\/\s*dfu|bledfu\.begin|addService\(bledfu\)/m,'no open DFU control point is declared or started');
- assert.match(firmware,/static const char FIRMWARE\[\] = "wand-sense-31";\nstatic const uint32_t FIRMWARE_NUMBER = 31;/);
+ assert.match(firmware,/static const char FIRMWARE\[\] = "wand-sense-32";\nstatic const uint32_t FIRMWARE_NUMBER = 32;/);
  const number=firmware.match(/static const uint32_t FIRMWARE_NUMBER = (\d+);/)[1];
  assert.equal(firmware.match(/static const char FIRMWARE\[\] = "wand-sense-(\d+)";/)[1],number,'the name and number agree');
  assert.match(firmware,new RegExp(`static const char WAND_IMAGE_MARKER\\[\\] = "WANDIMG1;xiao-nrf52840-sense;${number}";`),'the image marker carries the same number');
@@ -599,14 +632,15 @@ test('the board learns only on weak inputs and confirms a saved layout across US
  int digitalRead(int pin){return levels[pin];}
  const uint32_t DEBOUNCE_MS=10;
  bool stateDirty=false,sleepRequested=false;uint8_t chordPhase=0;
+ void disconnectContact(uint8_t p){modes[p]=0;}
  ${inputs}
- std::string stored,temp,sent;bool fail=false;
+ std::string stored,contact,temp,sent;bool fail=false;
  bool readFile(const char *path,uint8_t *data,size_t n){
-  auto &src=strstr(path,".tmp")?temp:stored;
+  auto &src=strstr(path,".tmp")?temp:strstr(path,"click")?contact:stored;
   if(src.size()!=n)return false;memcpy(data,src.data(),n);return true;
  }
  bool writeFile(const char*,const uint8_t *data,size_t n){temp.assign((const char*)data,n);return true;}
- struct Files{bool rename(const char*,const char*){if(fail)return false;stored=temp;return true;}} InternalFS;
+ struct Files{bool rename(const char*,const char*path){if(fail)return false;(strstr(path,"click")?contact:stored)=temp;return true;}} InternalFS;
  bool writeTo(Transport,const char* text,int n){sent.assign(text,n);return true;}
  uint32_t clockMs=0;uint32_t millis(){return clockMs;}
  void clearMerged(){}void boardIdText(char *b){strcpy(b,"${board}");}
@@ -634,5 +668,28 @@ test('the board learns only on weak inputs and confirms a saved layout across US
   savedWiring=WandWiring{};loadWiring();sendWiring();assert(sent=="\\nEmap 24a7-1\\n");
   assert(buttons[1].pin==255&&buttons[2].pin==10&&extraWakeBit(1)==16);
   levels[0]=0;for(auto &p:probes){p.update(2);p.update(20);}assert(!anyPhysical());
+  // A spare contact is never inferred from an idle high signal, even
+  // after a firmware update. Only this board and exact layout can opt in.
+  stored="209768";levels[D4]=HIGH;loadWiring();
+  cmd("WN2097684");assert(contact.empty()&&buttons[0].pin==D2);
+  session=USB_LINK;
+  for(auto bad:{"WN2097682","WN2097680","WN2097687","WN209768b","WN20976-4","WN20976844"}){
+    cmd(bad);assert(contact.empty()&&buttons[0].pin==D2);
+  }
+  levels[D4]=0;cmd("WN2097684");assert(contact.empty());
+  levels[D4]=1;levels[D2]=1;cmd("WN2097684");assert(contact.empty());levels[D2]=0;
+  fail=true;cmd("WN2097684");assert(contact.empty());fail=false;
+  cmd("WN2097684");assert(stored=="209768"&&contact.size()==8);
+  assert(sent=="\\nEmap 409768\\nEno 4 2\\n"&&modes[D2]==0&&modes[D4]==INPUT_PULLUP);
+  cmd("WL");assert(learning);cmd("WR");assert(buttons[0].pin==D4&&modes[D2]==0);
+  matePin=retiredPin=WandWiring::none;loadWiring();
+  assert(buttons[0].pin==D4&&modes[D2]==0&&!activeHigh(D4)&&!wakePin(D2));
+  stored="2794--";loadWiring();assert(buttons[0].pin==D2&&activeHigh(D2)&&wakePin(D4));
+  stored="209768";contact[7]^=1;loadWiring();assert(buttons[0].pin==D2);
+  contact[7]^=1;loadWiring();assert(buttons[0].pin==D4);
+  session=BLE_LINK;cmd("WN-");assert(buttons[0].pin==D4);
+  session=USB_LINK;cmd("WN-");loadWiring();
+  assert(activeHigh(D2)&&buttons[0].pin==D2&&modes[D2]==INPUT_PULLUP);
+
  }`);
 });

@@ -3,6 +3,26 @@
 A separate hardware profile for the **original Seeed XIAO nRF52840 Sense** wand. The Puck.js
 profile, its firmware and its installed program are unchanged and remain the default.
 
+## Optional second click contact from firmware 32
+
+A three-wire changeover switch can use its normally open contact for the
+centre click. The default wiring and the saved six positions stay unchanged.
+Only use this option after observing both opposite transitions on the same
+switch. A high level on a spare input alone proves nothing.
+
+On the isolated USB bench, with the controls released, `WN` followed by the
+saved six-character layout and the spare pin digit selects that contact on
+this board. The spare must be outside the layout. `WN-` restores the original
+click. Both choices survive restart. Learning a new layout starts with the
+original switch. Firmware 31 continues to read the original layout.
+
+When enabled, `Emap` shows the new mouse pin. `Eno` gives the normally open
+pin and the disconnected pin in that order. The latter has no pull resistor,
+input sampling or wake function. The new pin wakes on low. Protocol 2 still
+reports a press as 1 in `Ein` and in the mouse channel. The physical level
+on the normally open pin is the inverse of that bit. Timing stays the same.
+The switch must travel far enough to close the second contact.
+
 ## Flexible wiring from firmware 31
 
 Use Receiver 1.3.119 or later with the original XIAO nRF52840 Sense.
