@@ -153,6 +153,24 @@ test("sanitising removes identities, home paths and calibration values", () => {
   assert.deepEqual(parsed[2].slice(1), ["WAND_CALIBRATED", ""]);
 });
 
+test("the review timeline distinguishes a request from staging on either Receiver", () => {
+  const rows = pythonCases(`
+model = monitor.LogModel()
+for event in json.load(sys.stdin):
+    model.feed("2027-01-01T12:00:00Z " + event)
+print(json.dumps(list(model.timeline)))
+`, [
+    "VSCODE_REVIEW_SENT step next changes",
+    "VSCODE_REVIEW_QUEUED step previous files seq=28",
+    "WAND_REVIEW_COMMIT files continue",
+    "VSCODE_REVIEW_FAILED stream lost received=27/28",
+  ]);
+  assert.deepEqual(rows.slice(0,3).map(row => row.summary),
+    ["Queued for VS Code", "Queued for VS Code", "Requested staging"]);
+  assert.equal(rows[1].detail, "step previous files seq=28");
+  assert.equal(rows[3].event, "VSCODE_REVIEW_FAILED");
+});
+
 test("unchanged status with a live receiver stays connected; quiet is not lost", async () => {
   const dir = folder();
   const receiver = idleProcess();

@@ -406,9 +406,11 @@ class LogModel:
             self._set("review", {"mode": None, "active": False}, t)
             add(t, event, "review", "Review exited", sanitize(a, 40) or None)
         elif event == "WAND_REVIEW_COMMIT":
-            add(t, event, "review", "Review set staged", REVIEW_MODES.get(parts[0], None) if parts else None)
-        elif event == "VSCODE_REVIEW_SENT":
-            add(t, event, "review", "Sent to VS Code", sanitize(a, 60) or None)
+            # Receiver asks Better Git to stage the set. Only Git knows the result.
+            add(t, event, "review", "Requested staging", REVIEW_MODES.get(parts[0], None) if parts else None)
+        elif event in ("VSCODE_REVIEW_SENT", "VSCODE_REVIEW_QUEUED"):
+            # Older Receivers logged SENT as soon as they requested a URL open.
+            add(t, event, "review", "Queued for VS Code", sanitize(a, 60) or None)
         elif event == "VSCODE_REVIEW_MODE":
             add(t, event, "review", "VS Code review mode", sanitize(a, 40) or None)
         elif event == "RAW_DELIVERY":
