@@ -502,7 +502,7 @@ do {
    expect(start(app,sign*150,0).1.first==sign*120,"fast start can still send three lines")
   }
   for app in ["com.openai.codex","com.google.Chrome"] {
-   expect(start(app,sign*49.9,0).1.first==sign*39 && start(app,sign*50.1,0).1.first==sign*40,"one pixel difference at handover")
+   expect(start(app,sign*49.9,0).1.first==sign*40 && start(app,sign*50.1,0).1.first==sign*40,"one wheel line on either side of handover")
    expect(start(app,sign*4,0).1==start(app,sign*4,3).1,"crawl unchanged")
   }
  }
@@ -528,12 +528,13 @@ for app in ["com.openai.codex","com.google.Chrome"] {
 // Use the real V3 button, brake, timer and CGEvent path. The same sample
 // series must keep its hand speed and start time regardless of output units.
 func pageRun(_ sign:Double,_ app:String?,_ enabled:Bool,_ brake:Double,_ boost:Double=0,
-             start:Double=22,confirmed:Bool=true)->(speed:Double,first:Int,travel:Double,precise:Bool) {
+             start:Double=22,confirmed:Bool=true,ramp:Int=0)->(speed:Double,first:Int,travel:Double,precise:Bool) {
  let h=Harness(),c=h.heldScroll
- c.hasPageRamp=enabled;c.hasEarlyRecognition=true;c.hasScrollBrake=true
+ c.hasPageRamp=enabled;c.pageRampVersion=ramp;c.hasEarlyRecognition=true;c.hasScrollBrake=true
  c.hasRelativeBrake=true;c.hasScrollDirectionLock=true;c.sustained.hasSmoothing=false
  c.begin(now:0,sustain:true,resolving:true,hasContextualMouseHold:true)
  precondition(c.setTarget(scrollable:true,now:0.01,confirmedPage:confirmed,bundleIdentifier:app))
+ c.pageRampVersion=ramp==1 ? 0:1
  c.hasPageRamp = !enabled // A settings change can't switch units during this hold.
  var first=0
  for i in 1...1300 {
@@ -561,6 +562,11 @@ for sign in [-1.0,1] {
   expect(above.speed==old.speed && above.first==old.first,"no input wait or brake change")
   let push=pageRun(sign,app,true,17.74363,4)
   expect(push.precise && abs(push.speed-8.485)<0.01 && abs(push.travel-84.85)<0.3,"small push after braking to three stays precise")
+  expect(pageRun(sign,app,true,0,4)==pageRun(sign,app,false,0,4),"an unbraked second flick stays on the wheel")
+  let light=pageRun(sign,app,true,1.5)
+  expect(light.precise && light.travel>light.speed*39,"a light brake avoids a sudden drop in scale")
+  let again=pageRun(sign,app,true,17.74363,12)
+  expect(again.speed>10 && again.speed<50 && again.precise && again==pageRun(sign,app,true,17.74363,12,ramp:1),"return through moderate speeds stays gradual")
   let uncertain=pageRun(sign,app,true,11.14113,confirmed:false)
   // A failed role lookup uses the normal fallback recognition timing.
   let fallback=pageRun(sign,app,false,11.14113,confirmed:false)
@@ -569,14 +575,22 @@ for sign in [-1.0,1] {
   expect(uncertain.precise && abs(uncertain.travel-uncertain.speed*(10+30*u*u*(3-2*u)))<0.25,"known window, unavailable role "+String(describing:uncertain))
   let fast=pageRun(sign,app,true,0,start:80)
   expect(!fast.precise && fast==pageRun(sign,app,false,0,start:80),"fast wheels are unchanged")
-  for target in [15.0,25,35,45,49.9,50.1] {
+  for target in [4.0,9.9,10,10.1,15,25,35,45,49.9,50.1] {
    var lo=0.0,hi=80.0
-   for _ in 0..<25 {
+   // Resolve the target more precisely than the rounding tolerance at 10.
+   for _ in 0..<48 {
     let mid=(lo+hi)/2
     if WandSustainedScroll().linesPerSecond(peak:mid)<target {lo=mid}else{hi=mid}
    }
-   let run=pageRun(sign,app,true,0,start:hi)
-   let u=min(1,(target-10)/40),distance=target*(10+30*u*u*(3-2*u))
+   let fresh=pageRun(sign,app,true,0,start:hi)
+   let run=pageRun(sign,app,true,0,start:hi,ramp:1)
+   expect(fresh.first==run.first && fresh.speed==run.speed,"unchanged first response and actual speed")
+   if target<=10 {
+    expect(fresh==run && fresh.precise,"a fresh crawl stays precise")
+   } else {
+    expect(fresh==pageRun(sign,app,false,0,start:hi) && !fresh.precise,"ordinary wheel on a fresh flick")
+   }
+   let u=max(0,min(1,(target-10)/40)),distance=target*(10+30*u*u*(3-2*u))
    expect(abs(run.speed-target)<0.001 && run.precise==(target<50),"expected speed and handover at "+String(target)+" got "+String(run.speed))
    expect(abs(run.travel-distance)<(run.precise ? 0.25:8.01),"held travel within one delivered unit")
   }
@@ -588,6 +602,12 @@ for sign in [-1.0,1] {
   let step=c.finishPage(now:0.231,duration:0.231)
   expect(step==Int32(sign) && c.lastStepWasFine,"one precise pixel when releasing before the first tick")
   expect(c.finishPage(now:0.232,duration:0.232)==0,"no release tail")
+  _=c.end(now:0.233)
+  c.begin(now:0.5,sustain:true,resolving:true,hasContextualMouseHold:true)
+  precondition(c.setTarget(scrollable:true,now:0.51,confirmedPage:true,bundleIdentifier:app))
+  for i in 1...23 {h.sample(x:0,y:i<=12 ? sign*12:0,now:0.5+Double(i)/100)}
+  expect(c.finishPage(now:0.731,duration:0.231)==Int32(sign) && !c.lastStepWasFine,"a fresh short flick releases one normal line")
+  expect(c.finishPage(now:0.732,duration:0.232)==0,"normal line paid once")
   c.begin(now:1,sustain:true,resolving:true,hasContextualMouseHold:true)
   expect(!c.sustained.hasChromiumWheel && !c.setTarget(scrollable:true,now:1.3,confirmedPage:true,bundleIdentifier:app),"no stale or late target")
  }

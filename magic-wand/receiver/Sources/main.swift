@@ -861,6 +861,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         // Ethan wants smaller steps in Codex without switching to Smooth
         // scrolling, which would also disable his brake. — GPT-6.3 Astra
         heldScroll.editorHistoryEnabled=senseRoleRouter.hasReplacementKeys && debugControlFlags[.editorHistory] == true
+        heldScroll.pageRampVersion=settings.sessionNumber(.pageRampVersion,otherwise:0)
         heldScroll.hasPageRamp=senseRoleRouter.hasReplacementKeys && debugControlFlags[.pageRamp] == true
         heldScroll.hasFinePageScroll=senseRoleRouter.hasReplacementKeys && debugControlFlags[.finePageScroll] == true
         if screenshot.isTracing && debugControlFlags[.circleScreenshot] != true {

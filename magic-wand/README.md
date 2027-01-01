@@ -79,7 +79,7 @@ Building a Mac app? [Mark your existing header for one-press dragging](WINDOW_DR
 | Triple tap | Start screenshot selection; hold the mouse button and move to select the area, then release to capture |
 
 - In Control V3, a clear sideways flick can start before the usual 220 ms hold. On the touch wand, tilt steadily up or down over a page. As you pick up speed, the page can start scrolling sooner. Tap, then hold to drag as usual.
-- In Codex and Chrome, hold the mouse button and tilt slowly. The steps get bigger as you speed up and smaller as you ease back. Turn off Gradual scrolling in Codex and Chrome to compare the earlier wheel steps. With the default settings, another flick in the same direction adds speed straight away.
+- In Codex and Chrome, hold the mouse button and flick to start with normal wheel steps. Tilt gently for a crawl. Once you slow down, a small push speeds the page up gradually. Release and flick again for normal wheel steps. In Debug, choose V1 under Gradual scrolling in Codex and Chrome to compare the smaller first steps.
 - A plain hold scrolls a scroll area or drags a confirmed draggable target. Unknown targets keep scrolling. Tap, then hold the second press to drag explicitly. The pointer stays fixed while scrolling until release.
 - The HUD button switches to the HUD. The pointer stays within real display edges.
 - Releasing a completed scroll restores the mouse-follow choice from before scrolling. On stays on; off stays off. Recording preserves the current follow choice.
@@ -213,6 +213,7 @@ Tiny starting nudges and reversals need to cross the angular tolerance; Ethan co
 ## Status
 
 <!-- wand:status -->
+- Receiver 1.3.149 (360) · In Codex and Chrome, a flick starts with normal wheel steps. Slow down and speed up again while holding the button to feel the smaller steps grow gradually.
 - Receiver 1.3.148 (359) · Start scrolling at the speed you chose. A quick tilt can still move the page fast without an extra jump at the start.
 - Receiver 1.3.147 (358) · Tap twice to centre the pointer. Two sideways sweeps in the same direction keep it moving. In a VS Code editor with short lines, hold the mouse button and swipe sideways. Release to go back or forward. Wider files keep sideways scrolling. Requires Agentic Mouse 565 and the updated VS Code extension.
 - Receiver 1.3.146 (357) · A big knock can still count when you tap twice to centre the pointer. Lift between sweeps to keep moving.
@@ -475,7 +476,7 @@ Tiny starting nudges and reversals need to cross the angular tolerance; Ethan co
 - HIGH dwell, held rough circles and VS Code review pass automated checks; physical acceptance is pending.
 - End-to-end latency, accuracy and battery life haven’t been measured.
 
-Receiver 1.3.148 (359) · device code `wand-7e734a872bfe` · bridge `f35a27bd` · updated 31 December 2026.
+Receiver 1.3.149 (360) · device code `wand-7e734a872bfe` · bridge `f35a27bd` · updated 1 January 2027.
 <!-- /wand:status -->
 
 Check [GitHub Releases](https://github.com/EthanSK/magic-wand/releases) for signed Apple silicon builds. See [Receiver updates](RECEIVER_UPDATES.md) for the first install and update settings. [BUILDING.md](BUILDING.md) explains building the receiver and loading the device code.

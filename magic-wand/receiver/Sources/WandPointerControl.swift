@@ -3467,15 +3467,33 @@ final class WandSustainedScroll {
     // a jump of speed". Precise steps are 10 px a line, but those apps draw a
     // wheel line as 40 px, so passing 10 lines/s was a fourfold jump. Stay in
     // pixels until a normal tick is a whole wheel line, growing 10 to 40 px on
-    // the way. Only page speed decides, so starts, brakes, boosts and turns
-    // all share one curve. Speed itself, timing and the fast wheel are
-    // unchanged. Set by WandHeldScroll.begin only. — Claude Opus 5.6
+    // the way. V1 uses this curve for every stroke. — Claude Opus 5.6
     var hasPageRamp=false
+    var pageRampVersion=0
+
+    // Ethan: "if I start scrolling with a flick ... normal scroll events".
+    // A new hold starts on the wheel unless it's a crawl. Ease into the
+    // pixel curve over the first halving of actual page speed. A tiny brake
+    // mustn't change 40 px/line to 10 at once. Keep the blend on a boost,
+    // unlike preciseReturn, which ends when a new stroke takes over.
+    private var rampProgress=0.0
+    private func notePageBrake(from speed:Double,to next:Double) {
+        guard hasPageRamp,hasChromiumWheel,pageRampVersion != 1,
+              hasPaidFirstLine,rampProgress<1,next<speed else{return}
+        // Above the handover both curves already agree. Measure slowing
+        // by ratio so neither report rate nor time spent still matters.
+        if speed>=1/Self.wheelInterval || next<=speed/2 {rampProgress=1}
+        else {rampProgress=min(1,rampProgress+log2(speed/next))}
+    }
     /// Pixels per line while the ramp owns this step. Nil leaves the old units.
     var pageRampScale:Double? {
         guard hasPageRamp,hasChromiumWheel,velocityX==0,velocityY != 0,
               abs(velocityY)<1/Self.wheelInterval else{return nil}
-        return pixelScale(rate:abs(velocityY))
+        let rate=abs(velocityY)
+        if pageRampVersion==1 || rampProgress>=1 {return pixelScale(rate:rate)}
+        if rampProgress==0 {return rate<=Self.fineRate+1e-9 ? Self.pagePixelsPerLine:nil}
+        let blend=rampProgress*rampProgress*(3-2*rampProgress)
+        return Self.chromiumPixelsPerLine+(pixelScale(rate:rate)-Self.chromiumPixelsPerLine)*blend
     }
     // Scale of the last ramp step (nil after a wheel step), and whole-line
     // travel in pixels that the wheel had not sent when the ramp took over.
@@ -4117,6 +4135,7 @@ final class WandSustainedScroll {
             }
             preciseReturn=true
         }
+        notePageBrake(from:current,to:next)
         velocityY=velocityY<0 ? -next:next
         rise=nil
     }
@@ -4155,7 +4174,7 @@ final class WandSustainedScroll {
     }
     func reset(now:Double=0){
         bindPage(nil)
-        smallPage=SmallPage();usedSmallPage=false;rampScale=nil;rampDebt=0
+        smallPage=SmallPage();usedSmallPage=false;rampScale=nil;rampDebt=0;rampProgress=0
         velocityX=0;velocityY=0;summary=Summary();fractionX=0;fractionY=0;initialX=0;initialY=0;lastTick=now;horizontalBoundary=nil
         lastPageSpeed=0;rise=nil;sentPixels=false;stillSeconds=0;quietPage=0;gentleCandidate=false;endBrake();hasChromiumWheel=false
         rateX=0;rateY=0;latestInputX=0;latestInputY=0;averaging=false;clock=0;lastArrival=nil
@@ -4432,6 +4451,7 @@ final class WandSustainedScroll {
                 isBraking=true
                 let current=rise != nil && lastPageSpeed>0 ? min(velocity,lastPageSpeed):velocity
                 let next=max(min(current,linesPerSecond(peak:1)),current*exp2(-abs(y)*dt/4))
+                notePageBrake(from:current,to:next)
                 velocityY=copysign(next,velocityY);rise=nil
             }
             return
@@ -4587,6 +4607,9 @@ final class WandSustainedScroll {
             initialY=(vy/dominant)*step
         }
         if ramp != nil && initialY != 0 {
+            // Only commit a crawl when we actually pay the first pixel.
+            // A rising flick can pass through slow speeds before the tick.
+            if rampProgress==0 {rampProgress=1}
             // Start or turn with one ordinary step at this speed, at least a
             // pixel so it still moves at once. Never add the time spent
             // deciding, or it jumps and then goes slow. — Claude Opus 5.6
@@ -4717,9 +4740,10 @@ final class WandHeldScroll {
     var hasSmoothPageScroll=false
     var timerInterval:Double {sustained.hasSmoothPageScroll ? WandSustainedScroll.smoothInterval:WandSustainedScroll.wheelInterval}
     private(set) var lastStepWasFine=false
-    /// Grow Codex and Chrome page steps smoothly from pixels to wheel lines.
+    /// Grow small steps smoothly after slowing down in Codex and Chrome.
     /// Independent of Fine. Set before each hold; `begin` alone captures it.
     var hasPageRamp=false
+    var pageRampVersion=0
     // At 10 lines/s or below a whole-line wheel can pause for 100 ms or more.
     // V1 kept the first line. Latest uses pixels from the first vertical step.
     // Sideways swipes, diagonals and the large wheel keep their existing units.
@@ -4913,7 +4937,7 @@ final class WandHeldScroll {
               sustained.velocityY != 0,!sustained.hasPaidFirstLine else{return 0}
         earlyVertical=repeating;moved=true;wheelTicks+=1
         // A short press can finish just before the first timer tick. A
-        // single missing step is one pixel here too. — GPT-6.3 Astra
+        // single missing step uses the same units as the timer.
         lastStepWasFine=sustained.pageRampScale != nil || fineVerticalStep
         return sustained.velocityY<0 ? -1:1
     }
@@ -4966,6 +4990,7 @@ final class WandHeldScroll {
         // Smooth, Direct, the native curve and an explicitly chosen Fine V1
         // keep their own units, so each trial still shows what it did before.
         // — Claude Opus 5.6
+        sustained.pageRampVersion=pageRampVersion
         sustained.hasPageRamp=hasPageRamp && hasContextualMouseHold && sustain && scrollable && !directPage &&
             !sustained.hasSmoothPageScroll && !sustained.hasNativeScrollCurve &&
             !(hasFinePageScroll && finePageVersion==1)

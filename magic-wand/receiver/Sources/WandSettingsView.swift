@@ -518,7 +518,10 @@ struct WandSettingsView: View {
         if model.state.flag(.finePageScroll) && model.state.number(.finePageVersion) == 1 {
             return "Choose Latest for Fine scroll steps in Debug to use this."
         }
-        return "Start with small steps. As you speed up, the steps grow until normal wheel scrolling takes over. Fast flicks stay the same."
+        if model.state.number(.pageRampVersion) == 1 {
+            return "V1 starts with small steps even on a moderate flick. Fast flicks use normal wheel steps."
+        }
+        return "Flick for normal wheel steps. Start gently or slow down for smaller steps that grow as you speed up again."
     }
 
     private func toggle(_ setting: WandSetting, _ title: String, _ detail: String) -> some View {

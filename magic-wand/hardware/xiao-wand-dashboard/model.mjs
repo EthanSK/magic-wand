@@ -400,6 +400,7 @@ export function trailStatus(view,settings){
 }
 // Show each revised control once, then respect any new order Ethan picks.
 const revisionKeys = {
+  'page-ramp':'ramp',
   'on-pad-double':'pad','early-scroll':'start','held-shortcuts':'pair','pulse-speed':'light','pointer-trail':'trail',
   'upward-aim':'ceiling','better-taps':'taps','relative-brake':'brake','nature-trail':'ivy','hud-backgrounds':'pictures',
   'wand-animations':'power','hud-right-click':'switchApps',
@@ -437,6 +438,7 @@ const ageUnits=[[365.25*86400,'year'],[365.25*7200,'month'],[604800,'week'],[864
 // Record the most recent change a person can feel or use. A build,
 // reordered pin or copy edit alone is not a new version of a feature.
 const updatedAt=new Map([
+  [1798769960,'page-ramp','A fresh flick starts with normal wheel steps. Smaller steps make it easier to speed up again after slowing down.'],
   [1798745083,'early-scroll','A steady tilt could start with a jump. The first wheel step now matches the speed of your tilt.'],
   [1798744264,'better-taps','Tap twice to centre the pointer. Only two deliberate sideways sweeps in the same direction keep it moving.'],
   [1798742100,'editor-history','Go back or forward in a VS Code editor with a sideways swipe. Text that extends off the side keeps scrolling.'],
@@ -832,7 +834,9 @@ const decisionHistory=Object.freeze({
   "drop-guard": [
     "24 Dec 2026 · Starts on to catch a brief bump up when you let go or down when you press."
   ],
-  "page-ramp": ["31 Dec 2026 · You noticed a jump between the two slowest speeds. You wanted smaller steps for longer, with the same fast flicks and braking."],
+  "page-ramp": [
+    "1 Jan 2027 · You wanted normal wheel steps when you flick to start. The smaller steps help when you slow down and speed up again in one hold. V1 used them on moderate first flicks too.",
+    "31 Dec 2026 · You noticed a jump between the two slowest speeds. You wanted smaller steps for longer, with the same fast flicks and braking."],
   "fine-page": [
     "27 Dec 2026 · Kept on. You liked slow scrolling and wanted the first step to stop jumping.",
     "12 Dec 2026 · Started on to make slow scrolling feel less jerky.",
@@ -1331,7 +1335,7 @@ export function receiverFeatures(actions,ageMs=0){
   const flags=[
     flag('pointer-trail','Magic Trail',facts?.settings?.values?.pointerTrail,'Sweep the Wand to leave streams of light. '+castHint,!sense),
     flag('press-point','Click where I pressed',facts?.settings?.values?.clickAtPress,'A short tap clicks the spot where you pressed. It still waits for release so you can scroll or use a shortcut.',!contextual),
-    flag('page-ramp','Gradual scrolling in Codex and Chrome',facts?.settings?.values?.pageRamp,'Keep using small steps as you speed up. Fast flicks and braking stay the same.',!pageScrolling||!contextual||smooth||handScroll||facts?.settings?.values?.nativeScrollCurve===true||oldFine),
+    flag('page-ramp','Gradual scrolling in Codex and Chrome',facts?.settings?.values?.pageRamp,'After you slow down, smaller steps grow gradually as you speed up again.',!pageScrolling||!contextual||smooth||handScroll||facts?.settings?.values?.nativeScrollCurve===true||oldFine),
     flag('fine-page','Fine scroll steps',facts?.settings?.values?.finePageScroll,'Use smaller steps from the start of a slow scroll.',!pageScrolling||smooth||handScroll),
     flag('op1-aim','Mouse click accuracy',facts?.settings?.values?.op1Aim,aimNote,!contextual||actions?.paused===true),
     flag('calibration-notice','Show “Wand calibrated”',facts?.settings?.values?.calibrationNotice,'Show a brief confirmation after the Wand saves a changed desk reading. Off by default. The Wand still calibrates and warns you if it needs attention.',!sense||auto===false),
@@ -1452,6 +1456,10 @@ export function receiverFeatures(actions,ageMs=0){
       settings.unavailable?.[menu.key]||'Release the buttons to try a version.';
     row.version={key:menu.key,labels:menu.labels,value,choice,current,allowed,blocked,
       summary:value?'Previewing '+choice+' · '+current:'Latest · '+current};
+    if(row.id==='page-ramp'&&!value){
+      row.processingPath+=' A fresh flick uses normal wheel steps. Start gently or slow down to use smaller steps. Release the button to start fresh.';
+      row.experiment='Flick to start. Slow down, then push again without letting go. Compare the first flick with V1.';
+    }
     if(row.id==='on-pad-double'&&menu.labels.length>=3&&!value){
       row.processingPath='Press again within 300 ms of letting go. Up to 3 points can still count as a double-click. A sudden jump of 4–8 points gets up to 20 ms to settle. Keep moving to drag from the original spot. A quick release can double-click instead. The 220 ms limit still starts at the second press.';
       row.experiment='Click twice on a word. Then start dragging on the second press. Compare a small nudge with V2.';
@@ -1470,6 +1478,10 @@ export function receiverFeatures(actions,ageMs=0){
     // Do not pass off Latest's prediction or delay as a legacy result.
     row.note=choice+' preview · '+current+'. '+(row.state==='on'?'':'Applies when active.');
     row.processingPath='This comparison lasts until you choose Latest, reset overrides or restart the Receiver. The On/Off switch is independent.';
+    if(row.id==='page-ramp'&&value===1){
+      row.processingPath='V1 uses small steps even on a moderate first flick. At 50 lines per second it switches to normal wheel steps.';
+      row.experiment='Compare a moderate first flick with Latest. Then slow down and speed up again.';
+    }
     if(row.id==='early-scroll'){
       if(value===1)row.processingPath='A strong flick can start the scroll early. Smaller movements wait for the usual hold.';
       else if(value===2)row.processingPath='A steady, smaller movement can start a scroll after 180 ms. A strong flick can start earlier.';
