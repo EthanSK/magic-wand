@@ -457,6 +457,21 @@ class BridgeTests(unittest.TestCase):
    code,response=a.set_trail_look(key,'restore') if mismatch=='restore' else a.set_trail_look(key,'session',3)
    self.assertEqual((code,response['outcome']),(504,'unknown'))
    self.assertFalse((root/'settings.request').exists())
+ def test_version_origins_preserve_native_slots_and_manual_choice(self):
+  status=self.trial_status()
+  menu=dict(key='upwardAimVersion',labels=['First','Keep right','Past vertical','Earlier aim','Later'])
+  status['settings'].update(sessionSupported=['upwardAim','upwardAimVersion'],previews={'upwardAim':menu},
+    values=dict(upwardAim=False,upwardAimVersion=2),sessionOnly=['upwardAimVersion'],resetValues=dict(upwardAimVersion=0))
+  for origins in [None,[],{'4':2,'2':True,'3':3,'5':6,'1':0,'9':3,'03':1,'extra':'private'}]:
+   if origins is not None:menu['restores']=origins
+   _,a=self.actions(status)
+   settings=a.state()['features']['settings']
+   expected=dict(key=menu['key'],labels=menu['labels'])
+   if isinstance(origins,dict):expected['restores']={'4':2}
+   self.assertEqual(settings['previews'],{'upwardAim':expected})
+   self.assertEqual(settings['values'],{'upwardAim':False,'upwardAimVersion':2})
+   self.assertEqual(settings['resetValues'],{'upwardAimVersion':0})
+
  def test_preview_menu_from_running_controller_only(self):
   status=self.trial_status()
   keys=['pointerFiltering','filteringVersion']

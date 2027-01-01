@@ -1,7 +1,7 @@
 // Render raw wand telemetry and controls; display precision never filters pointer input.
 // The native receiver owns feature state and session changes; this page explains it. — GPT-6.1 Sol
 import {delayBreakdown,movePin,pinnedOrder,restorePins,savePins,thumbState,posterTurn,featureHint,impactHint,switchHint,linkedState,liveContacts,debugRefresh, sensorRateView, gyroOffsetArrow, trailStatus,receiverFeatures, firmwareUpdateView} from './model.mjs';
-import {resetHint,featureAge,debugVersion,mouseContactSummary,inputColour,directWiring,physicalWiring,flexibleWiring,positionsForFirmware,sensePinRole,technicalVersionLabels,versionLabels, activityPresentation, reportedPins, connectionLabels, BUTTONS, WandState, LineFramer, motionPlotLimit, MOTION_WINDOW_MS, hasSensorAxis, firmwareNumber, buttonPin, labelFirmware, inputsForFirmware, contactsForFirmware, observedRestContact, rawGPIO, activityEvents, validateKeyPositions, PinReports, PIN_REPORT_STALE_MS, TIMELINE_MS, clickState, traceSegments, batteryLive, batteryHeader, batteryCard, packLine} from './model.mjs';
+import {versionName,resetHint,featureAge,debugVersion,mouseContactSummary,inputColour,directWiring,physicalWiring,flexibleWiring,positionsForFirmware,sensePinRole,technicalVersionLabels,versionLabels, activityPresentation, reportedPins, connectionLabels, BUTTONS, WandState, LineFramer, motionPlotLimit, MOTION_WINDOW_MS, hasSensorAxis, firmwareNumber, buttonPin, labelFirmware, inputsForFirmware, contactsForFirmware, observedRestContact, rawGPIO, activityEvents, validateKeyPositions, PinReports, PIN_REPORT_STALE_MS, TIMELINE_MS, clickState, traceSegments, batteryLive, batteryHeader, batteryCard, packLine} from './model.mjs';
 import {batteryPanel} from './battery-history.mjs';
 import {libraryKeys} from './library.mjs';
 import {installTrailPreview} from './trail-preview.mjs';
@@ -1112,7 +1112,7 @@ function versionControl(container,getFlag,compact=false){
     performance.now()-actionsReceived>=3000?'Waiting for fresh Receiver status.':m.blocked;
   const describe=m=>{
     const reason=blocked(m);
-    const text=[inspection,reason,m.value?m.choice+' this session':''].filter(Boolean).join(' ');
+    const text=[inspection,reason,m.session].filter(Boolean).join(' ');
     if(detail.textContent!==text)detail.textContent=text;
     picker.setAttribute('aria-description',m.summary+'. '+(reason||'Changes this Receiver session only.'));
   };
@@ -1135,29 +1135,30 @@ function versionControl(container,getFlag,compact=false){
     if(!Number.isInteger(v)||v<0||v>=menu.labels.length)return;
     if(!menu.allowed||blocked(menu)||entry&&(!entry.writable||entry.key!==menu.key)){
       const index=(v||menu.labels.length)-1;
-      inspection='V'+(index+1)+' · '+menu.labels[index]+'. No change made.';
+      inspection=versionName(menu,v)+' · '+menu.labels[index]+'. No change made.';
       describe(menu);
       return;
     }
     inspection='';describe(menu);
-    if(v!==menu.value)toggleFeature({canToggle:true,label:flag.name+' · '+(v?'V'+v:'Latest'),parameterSetting:menu.key,parameterValue:v});
+    if(v!==menu.value)toggleFeature({canToggle:true,label:flag.name+' · '+versionName(menu,v),parameterSetting:menu.key,parameterValue:v});
   });
   bindFeatureHint(picker,()=>{
     const flag=getFlag(),m=flag?.version;
     if(!m)return [];
     return [m.summary,'Preview an earlier version without changing On or Off. All Debug windows share this choice. Reload keeps it. Reset overrides or restart the Receiver to return to Latest.',
-      ...m.labels.map((label,i)=>(i+1===m.labels.length?'Latest':'V'+(i+1))+' · '+label),
+      ...m.labels.map((label,i)=>versionName(m,i+1===m.labels.length?0:i+1)+' · '+label),
       blocked(m)].filter(Boolean);
   });
   return ()=>{
     const flag=getFlag(),m=flag?.version;
     field.hidden=!m;
+    field.classList.toggle('has-rollback',!!m?.restores);
     if(!m){inspection='';opened=undefined;return;}
-    const signature=JSON.stringify([m.key,m.labels,compact]);
+    const signature=JSON.stringify([m.key,m.labels,m.restores,compact]);
     if(picker.dataset.menu!==signature){
       const option=(i,label)=>new Option(label,String(i));
-      picker.replaceChildren(option(0,'Latest · V'+m.labels.length),
-        ...m.labels.slice(0,-1).map((label,i)=>option(i+1,'V'+(i+1)+' · '+label)));
+      picker.replaceChildren(option(0,versionName(m,0)),
+        ...m.labels.slice(0,-1).map((label,i)=>option(i+1,versionName(m,i+1)+' · '+label)));
       picker.dataset.menu=signature;
     }
     picker.setAttribute('aria-label','Version of '+flag.name);

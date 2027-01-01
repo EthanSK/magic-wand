@@ -81,6 +81,11 @@ V1 starts a drag on the first point. Off sends the second press straight away.
 open as long as you hold either button in the pair. Release both to finish.
 V3 ends the shortcut when the side button comes up.
 
+When a release brings back a complete earlier behaviour, it has its own
+version. **Latest · V4 (restores V2)** means the Receiver ships V2 aiming
+again. **V2 this session** means you picked V2 yourself. Selecting Latest
+clears just that preview. On and Off stay as you set them.
+
 **Pointing upwards V4** restores V2 aiming after a report of reversed
 movement on pickup. It follows the handle near the ceiling. Pointing past
 straight up can reverse movement. V3 tries to follow you past vertical,

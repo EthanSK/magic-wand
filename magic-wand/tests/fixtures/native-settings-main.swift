@@ -408,6 +408,12 @@ precondition(rateControl.state.sessionUnavailableReason(.sensorRate) != nil)
 // All version menus share the native overlay. Replaying a stale choice
 // as a saved setting or switching the owner must never downgrade Latest.
 precondition(WandSetting.previews[.upwardAimVersion]?.labels.count==4)
+let versionData = try JSONSerialization.data(withJSONObject: WandSetting.previewMenus)
+let menus = try JSONSerialization.jsonObject(with: versionData) as! [String:[String:Any]]
+precondition(menus["upwardAim"]?["restores"] as? [String:Int] == ["4":2])
+precondition(menus["betterDoubleTap"]?["restores"] == nil, "a partial return is not the same behaviour")
+let later = WandSetting.Preview(.upwardAim, ["A","B","C","D","E","F"], restores: [4:2,6:1])
+precondition(later.menu(key:.upwardAimVersion)["restores"] as? [String:Int] == ["4":2,"6":1])
 precondition(WandSetting.previews[.hudTapVersion]?.owner == .hudRightClick && WandSetting.previews[.hudTapVersion]?.labels == ["Switch apps instead of right-click","Right-click at the pointer"])
 precondition(WandSetting.hudTransitions.defaultFlag && WandSetting.pauseHUDOnTouch.defaultFlag && WandSetting.pauseReviewOnTouch.defaultFlag && WandSetting.editorHistory.defaultFlag)
 precondition(WandSetting.previews[.touchTapVersion]?.labels.count==7)
@@ -416,6 +422,10 @@ precondition(WandSetting.previews[.notificationVersion]?.owner == .notificationD
 precondition(WandSetting.previews[.pageRampVersion]?.owner == .pageRamp && WandSetting.previews[.pageRampVersion]?.labels.count==2)
 precondition(WandSetting.previews[.earlyScrollVersion]?.owner == .earlyScroll && WandSetting.previews[.earlyScrollVersion]?.labels.count==4)
 for (key,menu) in WandSetting.previews {
+    let exported = menus[menu.owner.rawValue]!
+    precondition(exported["key"] as? String == key.rawValue && exported["labels"] as? [String] == menu.labels)
+    let history = exported["restores"] as? [String:Int] ?? [:]
+    precondition(history.count == menu.restores.count && menu.restores.allSatisfy { history[String($0.key)] == $0.value })
     let fixture=FakeOwner(current),trial=WandSettingsController(owner:fixture)
     let normal=trial.state.value(menu.owner)
     precondition(menu.labels.count>=2 && trial.state.number(key)==0 && trial.state.defaults[key.rawValue] as? Int==0)

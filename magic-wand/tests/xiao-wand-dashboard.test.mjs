@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {featureAge,firmwareUpdateView,versionLabels,activityPresentation,connectionLabels,WandState,validatePacket,LineFramer,BUTTONS,motionPlotLimit,MOTION_WINDOW_MS,hasSensorAxis,firmwareNumber,buttonPin,labelFirmware,R58_INPUTS,R58_TRACE_ORDER,PinReports,PIN_REPORT_STALE_MS,TIMELINE_MS,clickState,traceSegments,validatePinReport,batteryLive,batteryHeader,batteryCard,packLine,REPLACEMENT_INPUTS,inputsForFirmware,contactsForFirmware,rawGPIO,activityEvents,validateKeyPositions} from '../hardware/xiao-wand-dashboard/model.mjs';
 import {openSerial,openBluetooth,UART_SERVICE,UART_TX} from '../hardware/xiao-wand-dashboard/transports.mjs';
-import {gyroOffsetArrow,receiverFeatures,pinnedOrder,restorePins,savePins,movePin,movedToMore,experimentHelp,impactHint} from '../hardware/xiao-wand-dashboard/model.mjs';
+import {versionName,gyroOffsetArrow,receiverFeatures,pinnedOrder,restorePins,savePins,movePin,movedToMore,experimentHelp,impactHint} from '../hardware/xiao-wand-dashboard/model.mjs';
 const packet=(seq=1,ms=20)=>({schema:1,sensor:'wand',seq,ms,buttons:{thumb:false,index:false,middle:false},imu:{ax:0,ay:0,az:1,gx:2,gy:3,gz:4}});
 const setup=()=>{const s=new WandState();s.connect('USB');return s;};
 test('feature flags separate output smoothing, filtering, effective options and unknown state',()=>{
@@ -1897,6 +1897,40 @@ test('version menus stay readable when offline or stale, only a current Receiver
  assert.equal(values.notificationDrag,true);
 });
 
+test('a shipped rollback keeps its own number through trials, resets and later releases',async()=>{
+ const {resetHint,featureHint}=await import('../hardware/xiao-wand-dashboard/model.mjs');
+ const menu={key:'upwardAimVersion',labels:['Twist','Keep right','Past vertical','Earlier aim'],restores:{4:2}};
+ const values={upwardAim:false,upwardAimVersion:0},keys=Object.keys(values);
+ const settings={values,defaults:{...values},sessionSelectable:keys,sessionSupported:keys,previews:{upwardAim:menu}};
+ const actions={available:true,ready:true,connected:true,features:{device:'sense',controlVersion:3,settings}};
+ const flag=()=>receiverFeatures(actions).flags.find(f=>f.setting==='upwardAim');
+ const latest='Latest · V4 (restores V2)';
+ assert.equal(versionName(menu,0),latest);
+ assert.equal(flag().version.summary,latest+' · Earlier aim');
+ assert.ok(featureHint(flag()).join(' ').includes(latest));
+ for(const on of [true,false]){
+  values.upwardAim=on;values.upwardAimVersion=2;
+  settings.sessionOnly=[menu.key];settings.resetValues={[menu.key]:0};
+  assert.equal(flag().selected,on);
+  assert.equal(flag().version.session,'V2 this session. '+latest);
+  assert.equal(flag().version.value,2);
+  assert.ok(resetHint(settings,[flag()]).includes('Pointing upwards · V2 → '+latest));
+ }
+ values.upwardAimVersion=3;
+ assert.match(flag().processingPath,/reversed after pickup/);
+ menu.labels.push('New aim');values.upwardAimVersion=4;
+ assert.equal(flag().version.choice,'V4 (restores V2)');
+ assert.equal(flag().version.current,'Earlier aim');
+ assert.equal(flag().version.session,'V4 (restores V2) this session. Latest · V5');
+ assert.ok(resetHint(settings,[flag()]).includes('Pointing upwards · V4 (restores V2) → Latest · V5'));
+ menu.restores[5]=1;values.upwardAimVersion=0;
+ assert.equal(versionName(flag().version,0),'Latest · V5 (restores V1)');
+ assert.equal(flag().version.session,'');
+ delete menu.restores;
+ assert.equal(versionName(flag().version,4),'V4','do not infer a rollback by feature, version, or label');
+ assert.equal(versionName(flag().version,0),'Latest · V5');
+});
+
 test('both version controls inspect offline and never replay a choice on reconnect',()=>{
  const app=fs.readFileSync(new URL('../hardware/xiao-wand-dashboard/app.mjs',import.meta.url),'utf8');
  const source=app.slice(app.indexOf('function versionControl('),app.indexOf('let dialogBinding;'));
@@ -1907,7 +1941,9 @@ test('both version controls inspect offline and never replay a choice on reconne
   setAttribute(k,v){this[k]=v}
   addEventListener(k,f){this.events[k]=f}
  }
- const calls=[],env={document:{createElement:()=>new Item()},Option:class{},featureBusy:false,featureUnknown:false,
+ const calls=[],env={versionName,document:{createElement:()=>new Item()},Option:class{
+  constructor(text,value){this.text=text;this.value=value}
+ },featureBusy:false,featureUnknown:false,
   actionsReceived:0,performance:{now:()=>0},hideFeatureHint(){},bindFeatureHint(){},toggleFeature:request=>calls.push(request)};
  const control=runInNewContext(source+'\nversionControl',env);
  const v={key:'activityVersion',labels:['Pulse','Follow voice'],value:0,allowed:false,blocked:'Connect the Wand.'};
@@ -1922,7 +1958,9 @@ test('both version controls inspect offline and never replay a choice on reconne
   assert.match(info.textContent,/V1 · Pulse.*No change.*Connect/);
   assert.equal(menu.value,'0');
   menu.events.pointerdown();
-  return {sync,menu,info,choose};
+  const classes=new Set();
+  card.children[0].classList.toggle=(key,on)=>on?classes.add(key):classes.delete(key);
+  return {sync,menu,info,choose,classes};
  });
  v.allowed=true;v.blocked='';
  for(const {sync,menu,info,choose} of views){
@@ -1938,6 +1976,26 @@ test('both version controls inspect offline and never replay a choice on reconne
  env.performance.now=()=>3000;
  views[1].choose(0);
  assert.equal(calls.length,2,'an expired receipt never authorises a write');
+ Object.assign(v,{value:0,labels:['First','Follow voice','Later','Earlier'],restores:{4:2}});
+ for(const {sync,menu,info,choose,classes} of views){
+  sync();
+  assert(classes.has('has-rollback'));
+  assert.equal(menu.children[0].text,'Latest · V4 (restores V2)');
+  assert.equal(menu.children[2].text,'V2 · Follow voice');
+  choose(0);assert.match(info.textContent,/Latest · V4 \(restores V2\).*No change/);
+ }
+ v.labels.push('Later still');
+ for(const {sync,menu,info,choose} of views){
+  sync();assert.equal(menu.children[0].text,'Latest · V5');
+  assert.equal(menu.children[4].text,'V4 (restores V2) · Earlier');
+  choose(4);assert.match(info.textContent,/V4 \(restores V2\).*No change/);
+ }
+ delete v.restores;
+ for(const {sync,menu,classes} of views){
+  sync();assert.equal(menu.children[4].text,'V4 · Earlier');
+  assert(!classes.has('has-rollback'),'reused demo header drops the rollback layout');
+ }
+ assert.equal(calls.length,2);
 });
 
 test('Desk confirmations have their own quiet default and depend only on automatic calibration',()=>{

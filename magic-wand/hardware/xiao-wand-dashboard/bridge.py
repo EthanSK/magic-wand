@@ -476,6 +476,17 @@ def trail_catalogue(rows):
         safe.append({'id':key,'name':name})
     return safe if len({row['id'] for row in safe})==len(safe) else []
 
+def preview_menu(menu):
+    # Keep the original slot numbers. An older Receiver still has usable
+    # labels, even if it has no history of which versions were restored.
+    result={'key':menu['key'],'labels':menu['labels']}
+    origins=menu.get('restores')
+    if isinstance(origins,dict):
+        valid={str(v):origins[str(v)] for v in range(2,len(menu['labels'])+1)
+               if type(origins.get(str(v))) is int and 0<origins[str(v)]<v}
+        if valid:result['restores']=valid
+    return result
+
 class ActionControl:
     """Ethan's debug pause, owned by Wand Receiver, not this page.
 
@@ -666,7 +677,7 @@ class ActionControl:
             # Never reconstruct a list from a browser preference or build ID.
             menus=settings.get('previews')
             if isinstance(menus,dict):
-                result['settings']['previews']={owner:{'key':menu['key'],'labels':menu['labels']}
+                result['settings']['previews']={owner:preview_menu(menu)
                     for owner,menu in menus.items() if owner in keys and isinstance(menu,dict)
                     and menu.get('key') in keys and menu['key'].endswith('Version')
                     and isinstance(menu.get('labels'),list) and 2<=len(menu['labels'])<=32

@@ -163,37 +163,62 @@ enum WandSetting: String, CaseIterable {
     // This overlay is process-local and cannot be written to preferences.
     // — GPT-6.3 Astra
     case stillnessVersion, freeAimVersion, filteringVersion, upwardAimVersion, releaseVersion, earlyScrollVersion, pageRampVersion, nativeCurveVersion, clickVersion, brakeVersion, relativeBrakeVersion, autoClickVersion, smoothPageVersion, resizeVersion, notificationVersion, finePageVersion, controlDragVersion, shortcutVersion, activityVersion, touchLightVersion, rainbowVersion, circlingVersion, touchTapVersion, hudTapVersion, padClickVersion, pointerTrailVersion, cinematicVersion
-    static let previews:[WandSetting:(owner:WandSetting,labels:[String])]=[
-        .stillnessVersion: (.holdingStillDetection, ["Straight restart", "Reject wandering", "Follow slow movement", "Start through wobble", "Follow uneven curves", "Keep tiny steps along your aim"]),
-        .freeAimVersion: (.freeAimCorrections, ["Small corrections", "Follow a slow turn", "Count small movements", "Keep slow movement going"]),
-        .filteringVersion: (.pointerFiltering, ["Original pointer filter", "Reduce sideways shake"]),
-        .upwardAimVersion: (.upwardAim, ["Track shaft twist", "Keep screen right in 3D", "Aim past straight up", "Use the earlier aim after pickup"]),
-        .releaseVersion: (.dropJoltGuard, ["Straight lift, 8 pt limit", "Angled lift, 8 pt limit", "Angled lift, no distance limit"]),
-        .earlyScrollVersion: (.earlyScroll, ["Strong flick only", "Slow strokes and short repeats", "Start sooner on a clear rising stroke", "Start at the speed of your tilt"]),
-        .pageRampVersion: (.pageRamp, ["Small steps from the start", "Normal wheel steps on a fresh flick"]),
-        .nativeCurveVersion: (.nativeScrollCurve, ["Ease boosts only", "Ease boosts and slow down"]),
-        .padClickVersion: (.onPadDoubleClick, ["Drag from the first point", "Allow a small jolt on the second press", "Let a sudden jump settle for up to 20 ms"]),
-        .hudTapVersion: (.hudRightClick, ["Switch apps instead of right-click", "Right-click at the pointer"]),
-        .touchTapVersion: (.betterDoubleTap, ["Tap timing only", "Ignore moving touches", "Allow a small tap wobble", "Check both taps together", "Allow a larger tap jolt", "Check for a deliberate sweep", "Keep moving on two sideways sweeps"]),
-        .clickVersion: (.buttonJoltGuard, ["200 ms, drag immediately", "300 ms, larger drag", "300 ms, fine drag", "200 ms, fine drag"]),
-        .brakeVersion: (.scrollBrake, ["Fast scrolls only", "Allow shorter returns", "Reverse above 45°/s", "Follow return speed"]),
-        .relativeBrakeVersion: (.relativeScrollBrake, ["Original turn through zero", "Turn sooner through zero", "Reverse sooner as you speed up", "Brake first or flick again", "Always brake on the first return", "Turn after fine control", "Easier second flick after slowing", "Reverse only at a crawl", "Flick away from the page edge"]),
-        .autoClickVersion: (.tapToClick, ["Fixed pause", "Recognise a brisk stop", "Check settled aim"]),
-        .smoothPageVersion: (.smoothPageScroll, ["Page pixels", "Earlier wheel handoff", "Keep swipe navigation"]),
-        .resizeVersion: (.singleHoldResize, ["Accessibility API only", "Resize arrow and Accessibility API"]),
-        .notificationVersion: (.notificationDrag, ["Drag the banner", "Drag with reversed pointer", "Swipe in place", "Short flick in the old direction", "Short flick in the opposite direction", "Drag with one press", "Return the pointer after dragging"]),
-        .finePageVersion: (.finePageScroll, ["Full first line", "Fine first step"]),
-        .controlDragVersion: (.controlDrag, ["Control at the pointer", "Check the whole slider track"]),
-        .shortcutVersion: (.heldShortcuts, ["While the mouse is held", "Mouse first within 80 ms", "Until scrolling or dragging starts", "Hold either button until both are up"]),
-        .activityVersion: (.activityPulses, ["Scroll and voice pulses", "Movement, HUD and voice level", "Dim red in quiet moments", "Gradual blue light", "Dim blue and pulse on selection"]),
-        .touchLightVersion: (.touchLight, ["Blue touch", "Green touch", "Cyan touch", "Dim and bright blue"]),
-        .cinematicVersion: (.cinematicSpells, ["The first universe", "Beyond the white room", "Changing worlds", "Safari at sunset"]),
-        .pointerTrailVersion: (.pointerTrail, ["Single streak", "Streams and bursts of light", "Anchored trails and recording embers", "Circles, lava and scroll limits", "Expanding circle trails", "Lift for flames", "Elemental trails", "Highlight selections", "Circle spells", "Double and triple clicks", "Figure eights and longer spells", "Fire bends with movement", "Forked lightning and a smaller flame", "Clear circles and wild spells", "A spark on touch", "Solar flares on turns", "Loop spells and forked lightning", "A glint on touch", "Spells across screens", "Drag start and calmer blue waves", "Echo Bells and Snapline Sling", "Circle in the HUD and change direction elsewhere", "Choose a trail for each mode"]),
-        .circlingVersion: (.agentFlowCircling, ["Two and a half loops", "First clear loop", "Circles and repeated sweeps", "Whole subject"]),
-        .rainbowVersion: (.rainbowScreenshot, ["Colour by point count", "Colour by distance"]),
+    // Ethan wants a shipped rollback to keep its own number, even once
+    // it leaves Latest. Zero is a selection, never a version in this history.
+    struct Preview {
+        let owner: WandSetting
+        let labels: [String]
+        let restores: [Int: Int]
+
+        init(_ owner: WandSetting, _ labels: [String], restores: [Int: Int] = [:]) {
+            precondition(restores.allSatisfy { version, source in
+                source > 0 && source < version && version <= labels.count
+            })
+            self.owner = owner
+            self.labels = labels
+            self.restores = restores
+        }
+
+        func menu(key: WandSetting) -> [String: Any] {
+            var result: [String: Any] = ["key": key.rawValue, "labels": labels]
+            if !restores.isEmpty {
+                result["restores"] = Dictionary(uniqueKeysWithValues: restores.map { (String($0.key), $0.value) })
+            }
+            return result
+        }
+    }
+
+    static let previews: [WandSetting: Preview] = [
+        .stillnessVersion: .init(.holdingStillDetection, ["Straight restart", "Reject wandering", "Follow slow movement", "Start through wobble", "Follow uneven curves", "Keep tiny steps along your aim"]),
+        .freeAimVersion: .init(.freeAimCorrections, ["Small corrections", "Follow a slow turn", "Count small movements", "Keep slow movement going"]),
+        .filteringVersion: .init(.pointerFiltering, ["Original pointer filter", "Reduce sideways shake"]),
+        .upwardAimVersion: .init(.upwardAim, ["Track shaft twist", "Keep screen right in 3D", "Aim past straight up", "Use the earlier aim after pickup"], restores: [4: 2]),
+        .releaseVersion: .init(.dropJoltGuard, ["Straight lift, 8 pt limit", "Angled lift, 8 pt limit", "Angled lift, no distance limit"]),
+        .earlyScrollVersion: .init(.earlyScroll, ["Strong flick only", "Slow strokes and short repeats", "Start sooner on a clear rising stroke", "Start at the speed of your tilt"]),
+        .pageRampVersion: .init(.pageRamp, ["Small steps from the start", "Normal wheel steps on a fresh flick"]),
+        .nativeCurveVersion: .init(.nativeScrollCurve, ["Ease boosts only", "Ease boosts and slow down"]),
+        .padClickVersion: .init(.onPadDoubleClick, ["Drag from the first point", "Allow a small jolt on the second press", "Let a sudden jump settle for up to 20 ms"]),
+        .hudTapVersion: .init(.hudRightClick, ["Switch apps instead of right-click", "Right-click at the pointer"]),
+        .touchTapVersion: .init(.betterDoubleTap, ["Tap timing only", "Ignore moving touches", "Allow a small tap wobble", "Check both taps together", "Allow a larger tap jolt", "Check for a deliberate sweep", "Keep moving on two sideways sweeps"]),
+        .clickVersion: .init(.buttonJoltGuard, ["200 ms, drag immediately", "300 ms, larger drag", "300 ms, fine drag", "200 ms, fine drag"]),
+        .brakeVersion: .init(.scrollBrake, ["Fast scrolls only", "Allow shorter returns", "Reverse above 45°/s", "Follow return speed"]),
+        .relativeBrakeVersion: .init(.relativeScrollBrake, ["Original turn through zero", "Turn sooner through zero", "Reverse sooner as you speed up", "Brake first or flick again", "Always brake on the first return", "Turn after fine control", "Easier second flick after slowing", "Reverse only at a crawl", "Flick away from the page edge"]),
+        .autoClickVersion: .init(.tapToClick, ["Fixed pause", "Recognise a brisk stop", "Check settled aim"]),
+        .smoothPageVersion: .init(.smoothPageScroll, ["Page pixels", "Earlier wheel handoff", "Keep swipe navigation"]),
+        .resizeVersion: .init(.singleHoldResize, ["Accessibility API only", "Resize arrow and Accessibility API"]),
+        .notificationVersion: .init(.notificationDrag, ["Drag the banner", "Drag with reversed pointer", "Swipe in place", "Short flick in the old direction", "Short flick in the opposite direction", "Drag with one press", "Return the pointer after dragging"]),
+        .finePageVersion: .init(.finePageScroll, ["Full first line", "Fine first step"]),
+        .controlDragVersion: .init(.controlDrag, ["Control at the pointer", "Check the whole slider track"]),
+        .shortcutVersion: .init(.heldShortcuts, ["While the mouse is held", "Mouse first within 80 ms", "Until scrolling or dragging starts", "Hold either button until both are up"]),
+        .activityVersion: .init(.activityPulses, ["Scroll and voice pulses", "Movement, HUD and voice level", "Dim red in quiet moments", "Gradual blue light", "Dim blue and pulse on selection"]),
+        .touchLightVersion: .init(.touchLight, ["Blue touch", "Green touch", "Cyan touch", "Dim and bright blue"]),
+        .cinematicVersion: .init(.cinematicSpells, ["The first universe", "Beyond the white room", "Changing worlds", "Safari at sunset"]),
+        .pointerTrailVersion: .init(.pointerTrail, ["Single streak", "Streams and bursts of light", "Anchored trails and recording embers", "Circles, lava and scroll limits", "Expanding circle trails", "Lift for flames", "Elemental trails", "Highlight selections", "Circle spells", "Double and triple clicks", "Figure eights and longer spells", "Fire bends with movement", "Forked lightning and a smaller flame", "Clear circles and wild spells", "A spark on touch", "Solar flares on turns", "Loop spells and forked lightning", "A glint on touch", "Spells across screens", "Drag start and calmer blue waves", "Echo Bells and Snapline Sling", "Circle in the HUD and change direction elsewhere", "Choose a trail for each mode"]),
+        .circlingVersion: .init(.agentFlowCircling, ["Two and a half loops", "First clear loop", "Circles and repeated sweeps", "Whole subject"]),
+        .rainbowVersion: .init(.rainbowScreenshot, ["Colour by point count", "Colour by distance"]),
     ]
-    static let previewMenus:[String:Any]=Dictionary(uniqueKeysWithValues:previews.map { key,preview in
-        (preview.owner.rawValue,["key":key.rawValue, "labels":preview.labels] as [String:Any])
+    static let previewMenus: [String: Any] = Dictionary(uniqueKeysWithValues: previews.map { key, preview in
+        (preview.owner.rawValue, preview.menu(key: key))
     })
 
     /// Compiled defaults. The Receiver also saves Power Mode and HUD backgrounds

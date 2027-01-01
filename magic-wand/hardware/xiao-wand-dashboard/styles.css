@@ -397,6 +397,10 @@ details>.card-head,.motion-head>.section-head { justify-content:flex-start }
 .compact-version [role=status] { max-width:24ch }
 .compact-version select {max-width:clamp(80px,14vw,185px)}
 .compact-version span {display:none}
+/* Keep the restored version visible beside the preview, even in the smaller demo header. */
+.compact-version.has-rollback:not([hidden]) { flex:1 1 194px }
+.compact-version.has-rollback select { max-width:min(100%,20rem) }
+.compact-version.has-rollback [role=status]:not(:empty) { display:block; max-width:100%; text-wrap:balance }
 .feature-parameter input[type=number] { max-width:72px; margin-left:6px; padding:4px 8px }
 .feature-processing { color:var(--sub); font-size:14px }
 .feature-processing ul { padding:10px 20px 0; max-width:85ch; line-height:1.6 }
@@ -964,7 +968,14 @@ dialog:is(.feature-film,.instrument-stage) button.dialog-switch[aria-pressed=tru
   font:inherit;font-size:12px;font-weight:650;line-height:1.35;cursor:help
 }
 button.contradiction-badge:is(:hover,:focus-visible,[data-pinned]) {outline:2px solid currentColor;outline-offset:2px}
-:is(.live-heading,.feature-film header):has(.contradiction-badge) {flex-wrap:wrap;row-gap:6px}
+:is(.live-heading,.feature-film header):has(.contradiction-badge,.compact-version.has-rollback) {flex-wrap:wrap;row-gap:6px}
+.feature-film header:has(.compact-version.has-rollback) h2 { flex-basis:100% }
+@media (max-width:880px) {
+  .live-heading:has(.compact-version.has-rollback) h2 { flex-basis:100% }
+}
+@media (max-width:420px) {
+  .compact-version.has-rollback:not([hidden]) { flex-basis:100% }
+}
 .trial-badge{border:1px solid #d9a1ff;border-radius:99px;padding:.18em .68em;background:#402158;color:#f2dfff;font-weight:650;cursor:help}
 
 .feature-status .flag-updated {color:#a8e6ed}

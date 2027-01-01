@@ -980,6 +980,14 @@ const decisionHistory=Object.freeze({
     "24 Dec 2026 · Kept on and moved to More."
   ]
 });
+// A shipped return to V2 and a manual preview of V2 are distinct choices.
+// Every view uses the Receiver's history, including when a later build ships.
+export function versionName(menu,value){
+  const version=value||menu.labels.length,source=menu.restores?.[version];
+  const restored=Number.isInteger(source)&&source>0&&source<version;
+  return (value?'':'Latest · ')+'V'+version+(restored?' (restores V'+source+')':'');
+}
+
 // A reset goes back to the saved settings on this Receiver. Never infer
 // its result from factory defaults or from the state of an inactive card.
 export function resetHint(settings,flags){
@@ -987,15 +995,17 @@ export function resetHint(settings,flags){
   if(!Array.isArray(keys))return ['Waiting for the Receiver’s session choices.'];
   const rows=new Map(flags.filter(f=>f.setting).map(f=>[f.setting,f]));
   const names={layeredRecording:'Independent recording light',sensorRate:'Sensor rate',maximumPointerStepMilliseconds:'Long-gap limit'};
-  const revisions=new Map(Object.entries(settings?.previews??{}).map(([owner,menu])=>[menu.key,rows.get(owner)?.name??owner]));
+  const revisions=new Map(Object.entries(settings?.previews??{}).map(([owner,menu])=>[menu.key,{name:rows.get(owner)?.name??owner,menu}]));
   const display=(key,value)=>{
-    if(revisions.has(key))return value>0?'V'+value:'Latest';
+    const revision=revisions.get(key);
+    if(revision)return Number.isInteger(value)&&value>=0&&value<revision.menu.labels.length?
+      versionName(revision.menu,value):'Unknown version';
     if(typeof value==='boolean')return (rows.get(key)?.inverted?!value:value)?'On':'Off';
     if(Number.isInteger(value))return String(value)+(key==='sensorRate'?' Hz':key==='maximumPointerStepMilliseconds'?' ms':'');
     return 'Saved setting';
   };
   const choices=keys.map(key=>{
-    const name=revisions.get(key)??names[key]??rows.get(key)?.name??key.replace(/([A-Z])/g,' $1').replace(/^./,c=>c.toUpperCase());
+    const name=revisions.get(key)?.name??names[key]??rows.get(key)?.name??key.replace(/([A-Z])/g,' $1').replace(/^./,c=>c.toUpperCase());
     const from=display(key,settings.values?.[key]),to=display(key,settings.resetValues?.[key]);
     return name+' · '+from+(to===from?' (stays the same)':' → '+to);
   });
@@ -1030,7 +1040,7 @@ export function featureHint(flag){
 export const FEATURE_PROCESSING_PATHS = {
   "pointerSmoothing": "More work per step. Off uses the latest movement.",
   "pointerOutputInterpolation": "More steps. It fills a short gap without predicting where your hand will go.",
-  "upwardAim": "Latest uses V2 again. It keeps track of right near the ceiling. Past straight up, the pointer can still reverse. V3 can leave it reversed after pickup.",
+  "upwardAim": "The Wand keeps track of right near the ceiling. Past straight up, the pointer can still reverse. V3 can leave it reversed after pickup.",
   "gyroRotation": "Steady means turning less than 12° per second with a force close to normal gravity (0.96 to 1.04 g). Only the angle correction waits 40 ms. The pointer responds as you move.",
   "screenshotPreview": "The faint box grows to include every point on your line. It appears once the selection is large enough. Bright green means the picture was saved. An orange outline with a slash means it failed. The guide stays out of the picture.",
   "screenshotCursor": "The pointer stays at the starting point as the pen moves. With this on, it appears in the image only if it’s inside the area you draw.",
@@ -1450,14 +1460,16 @@ export function receiverFeatures(actions,ageMs=0){
     if(!menu||!Array.isArray(menu.labels)||menu.labels.length<2)continue;
     const value=settings.values?.[menu.key];
     if(!Number.isInteger(value)||value<0||value>=menu.labels.length)continue;
-    const choice=value?'V'+value:'Latest';
+    const choice=value?versionName(menu,value):'Latest';
+    const latest=versionName(menu,0);
     const current=menu.labels[(value||menu.labels.length)-1];
     const allowed=live&&settings.sessionSelectable?.includes(menu.key)===true;
     const blocked=allowed?'':!available?'Waiting for fresh Receiver status.':
       !actions.connected?'Connect the Wand to try a version.':!actions.ready?'Wait for the Wand to be ready.':
       settings.unavailable?.[menu.key]||'Release the buttons to try a version.';
-    row.version={key:menu.key,labels:menu.labels,value,choice,current,allowed,blocked,
-      summary:value?'Previewing '+choice+' · '+current:'Latest · '+current};
+    const session=value?choice+' this session'+(menu.restores?'. '+latest:''):'';
+    row.version={key:menu.key,labels:menu.labels,restores:menu.restores,value,choice,current,allowed,blocked,session,
+      summary:value?'Previewing '+choice+' · '+current+(menu.restores?'. '+latest:''):latest+' · '+current};
     if(row.id==='notification-drag'&&menu.labels.length>=7&&!value){
       row.processingPath+=' The pointer briefly hides during the drag. It returns to where you pressed when you let go, unless you use another mouse or trackpad, switch apps or change displays.';
       row.experiment='Send a test notification. Flick it away with one press. Compare where the pointer ends up with V6.';
@@ -1545,7 +1557,7 @@ export function receiverFeatures(actions,ageMs=0){
       row.experiment='Open Current app with the left and mouse buttons. Release the left button first and compare with Latest.';
     }
     if(row.id==='upward-aim'&&value===3){
-      row.processingPath='V3 follows a turn past straight up. It can leave the pointer reversed after pickup. Choose Latest to go back to V2 aiming.';
+      row.processingPath='V3 follows a turn past straight up. It can leave the pointer reversed after pickup. Choose Latest to leave this trial.';
     }
     if(row.id==='upward-aim'&&value===2){
       row.processingPath='V2 remembers which way is right near the ceiling. The pointer can reverse past straight up.';

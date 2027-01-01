@@ -1,5 +1,14 @@
 # Verified lessons
 
+## 2027-01-01 — Test a rollback and a manual preview separately
+
+Pointing upwards V4 uses the same aiming path as V2. Its menu value is
+still 0 (Latest), while a manual V2 preview has value 2. The Debug bridge
+filters the native catalogue, so a field can exist in native status yet
+never reach a menu. Check the Receiver, the filtered status, both menu
+sizes and Reset. Append a newer version in the fixture to catch labels
+that disappear when the rollback stops being Latest.
+
 ## 2027-01-01 — Finish a banner drag before returning the pointer
 
 The native left button goes up near the start of finishMouseButtonHold.
