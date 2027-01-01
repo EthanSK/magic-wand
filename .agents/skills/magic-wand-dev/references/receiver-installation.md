@@ -66,6 +66,10 @@ provider/signature validation in the private installer. No CLI is provided to by
 
 ### Receiver updates during use
 
+Keep the last release check inside the retry loop. A button can go down between two successful checks and the handover. Before pausing, retry transient activity with the same verified build and repeat both checks. Test this by making the second check report a held button once. Verify that the old Receiver keeps running until both checks pass again and that only one restart occurs. A changed application identity or signature must still stop the install.
+
+Self-improved — 2027-01-01. The Receiver 361 install stopped before quitting when a button went down after the countdown. The installer kept the old Receiver running and reused the signed build once both checks passed.
+
 “You can just install it while I'm using it.” For an authorised Receiver update, give the prominent, coloured advance notice and allow normal pointer movement and thumb contact. Distinguish touch from held buttons using the current board’s verified layout. Do not ask Ethan to stop using the computer or create an idle gap. Wait automatically for a safe handover and check again immediately before stopping the app. Protect held actions, unsaved work, the HUD, review, transfers and Agent Flow. Keep retrying through temporary activity without repeated notices. Stop on a changed target or failed verification. User-requested 29 and 31 Dec 2026.
 
 If a physical press or a recording cancels the handover after pausing but before quitting, check the original process ID and signed executable immediately. Resume that same instance through its action control and confirm input is enabled. It still owns the session. Restore trial settings and wait for a new process ID only after an actual restart. Check both cancellation paths before retrying.
