@@ -175,6 +175,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
     var nativeScroll=WandNativeScrollGesture()
     let actionFeedback=WandNavigationFeedback()
     var actionNotices=WandActionNotices()
+    let switchFeedback=WandNavigationFeedback()
     let calibrationFeedback=WandNavigationFeedback()
     let aimFeedback=WandNavigationFeedback()
     let experiment=WandExperiment(url:support.appendingPathComponent("experiment.json"))
@@ -364,6 +365,8 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
     var hasTouchRecenter=true, hasBetterDoubleTap=true, hasHUDRightClick=true, hasScreenshotTripleClick=true
     var hasPointerDuringHUD=false, hasSustainedScrolling=true
     var wiringState=""
+    var normallyOpenMouse:String?, restMouse:String?
+    var lastRestProbe = -Double.infinity
     var wiringSaveID:String?
     var wiringOwner:(board:String, firmware:Int, session:Int)?
     var wiringStage:WandSaveStage?
@@ -759,7 +762,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         let oldActivity=debugControlFlags[.activityPulses]
         let oldCircle=debugControlFlags[.circleScreenshot]
         for setting:WandSetting in [.swapBottomKeys,.verticalInversion,.touchRecenter,.touchLight,.layeredRecording,.hudRightClick,
-            .screenshotTripleClick,.nativeScrollCurve,.scrollDirectionLock,.pageRamp,.smoothPageScroll,.finePageScroll,.circleScreenshot,.movableHUD, .writingScreenshots, .smoothHUDSelection, .nearestHUDSelection, .wandAnimations, .pauseHUDOnTouch, .pauseReviewOnTouch, .editorHistory, .hudTransitions, .hudBackgrounds, .calmHUDScenes, .debugShortcut, .appGestures, .heldShortcuts, .landingAim, .outerLevels, .cinematicSpells, .bedtimeTrail, .recordingPreview, .agentFlowCircling, .calibrationNotice, .spellStats, .natureTrail, .trailTransitions, .writingDoubleClickExit, .writingHistory, .localInkReader, .recordingLevel, .speechUnavailable, .freeAimCorrections, .slowAimRecovery, .customHUDAim, .keepFollowUpsOpen, .activityPulses, .updateRoom, .betterDoubleTap, .relativeScrollBrake, .clickAtPress, .pointerTrail, .hudColours,.parkedHUDTouch,.pointerDuringHUD,.sustainedScroll,.fractionalPointer,.longGapProtection,.buttonJoltGuard,.dropJoltGuard,.resumeHUDSelection] {
+            .screenshotTripleClick,.nativeScrollCurve,.scrollDirectionLock,.pageRamp,.smoothPageScroll,.finePageScroll,.circleScreenshot,.movableHUD, .writingScreenshots, .smoothHUDSelection, .nearestHUDSelection, .wandAnimations, .pauseHUDOnTouch, .pauseReviewOnTouch, .editorHistory, .autoSwitchWands, .hudTransitions, .hudBackgrounds, .calmHUDScenes, .debugShortcut, .appGestures, .heldShortcuts, .landingAim, .outerLevels, .cinematicSpells, .bedtimeTrail, .recordingPreview, .agentFlowCircling, .calibrationNotice, .spellStats, .natureTrail, .trailTransitions, .writingDoubleClickExit, .writingHistory, .localInkReader, .recordingLevel, .speechUnavailable, .freeAimCorrections, .slowAimRecovery, .customHUDAim, .keepFollowUpsOpen, .activityPulses, .updateRoom, .betterDoubleTap, .relativeScrollBrake, .clickAtPress, .pointerTrail, .hudColours,.parkedHUDTouch,.pointerDuringHUD,.sustainedScroll,.fractionalPointer,.longGapProtection,.buttonJoltGuard,.dropJoltGuard,.resumeHUDSelection] {
             debugControlFlags[setting]=settings.sessionFlag(setting,otherwise:saved[setting.rawValue] as? Bool ?? setting.defaultFlag)
         }
         if oldMotion != debugControlFlags[.wandAnimations] {
@@ -1296,6 +1299,10 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
             pins["mouse"]=senseRoleRouter.layout?.mouse
             pins["touch"]=senseRoleRouter.layout?.touch
             value["wiring"]=pins
+            if let pin=normallyOpenMouse,pin==senseRoleRouter.layout?.mouse {
+                value["normallyOpenMouse"]=pin
+                if let restMouse {value["restMouse"]=restMouse}
+            }
         }
         if isSense,let picker=try? JSONEncoder().encode(wandPicker) {
             value["wandSelection"]=try? JSONSerialization.jsonObject(with:picker)
@@ -1332,7 +1339,12 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
             }
             value["deskCalibration"]=calibration
         }
-        if let percent=batteryPercent,let volts=batteryVolts,let measured=batterySampleAt {
+        if isSense {
+            if let reading=senseLink?.currentBattery {
+                value["battery"]=["percent":reading.percent,"volts":reading.volts,
+                                  "measuredAt":reading.measured.timeIntervalSince1970,"charging":reading.charging]
+            }
+        } else if let percent=batteryPercent,let volts=batteryVolts,let measured=batterySampleAt {
             value["battery"]=["percent":percent,"volts":volts,"measuredAt":measured.timeIntervalSince1970]
         }
         // Snapshot live state here; the bounded diagnostic owner compares and
@@ -1345,7 +1357,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
     /// The Puck's own CR2032 voltage estimate, using the existing connection.
     /// Querying built-in functions adds no firmware helper or second BLE owner.
     func requestBattery() {
-        guard ready,!restoring,!deskSleep.deepSleeping,Date().timeIntervalSince(batteryRequested)>=60 else{return}
+        guard !isSense,ready,!restoring,!deskSleep.deepSleeping,Date().timeIntervalSince(batteryRequested)>=60 else{return}
         batteryRequested=Date()
         queue("print('WAND_BATTERY '+JSON.stringify({percent:E.getBattery(),volts:NRF.getBattery()}));")
     }
@@ -3682,6 +3694,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
             pointerOrigin.moved(from:point,to:newPoint,now:ProcessInfo.processInfo.systemUptime)
             pointerTravel += abs(newPoint.x-point.x)+abs(newPoint.y-point.y)
             pointerEventsPosted += 1
+            senseLink?.selectedInput(at:ProcessInfo.processInfo.systemUptime)
             experiment.postedPointerEvent()
             let inSample = WandPointerEffects.inPreview(newPoint)
             if !inSample, debugControlFlags[.agentFlowCircling] == true, recording.isRecording, trailAllowed,

@@ -27,7 +27,7 @@ final class WandVirtualPuck {
     var onTimedText: ((String, [Double]) -> Void)?
     var onLight: ((Double, Double, Double) -> Void)?
     var onSensor: ((Int) -> Void)?
-    var onSleep: (() -> Void)?
+    var onSleep: ((Bool) -> Void)?
     var onLog: ((String) -> Void)?
     private let context: JSContext
     private var api: JSValue?
@@ -50,7 +50,7 @@ final class WandVirtualPuck {
         let text: @convention(block) (String, Double) -> Void = { [weak self] line, time in self?.emit(line, at: time) }
         let light: @convention(block) (Double, Double, Double) -> Void = { [weak self] r, g, b in self?.onLight?(r, g, b) }
         let sensor: @convention(block) (Int) -> Void = { [weak self] mode in self?.onSensor?(mode) }
-        let sleep: @convention(block) () -> Void = { [weak self] in self?.onSleep?() }
+        let sleep: @convention(block) (Bool) -> Void = { [weak self] manual in self?.onSleep?(manual) }
         let logger: @convention(block) (String) -> Void = { [weak self] line in self?.onLog?(line) }
         for (name, block) in [("now", now as Any), ("schedule", schedule), ("cancel", cancel), ("text", text),
                               ("light", light), ("imu", sensor), ("sleep", sleep), ("log", logger)] {
@@ -74,6 +74,12 @@ final class WandVirtualPuck {
 
     /// One receiver queue() command, with Espruino console semantics.
     func send(_ command: String) { guard !dead else { return }; api?.invokeMethod("repl", withArguments: [command]) }
+
+    /// Power may arrive during the warning or the last radio exchange.
+    /// A real switch chord still owns its own warning and standby.
+    func cancelAutomaticSleep() {
+        send("if(!global.wandPowerManual){if(global.wandPowerWarnCancel)global.wandPowerWarnCancel();global.wandPowerStandby=false;if(global.setWandDeskSleeping)global.setWandDeskSleeping(false);if(typeof wandGyro==='function')wandGyro();}")
+    }
 
     /// Reapply mounting and pointer-only gain after loading a fresh bridge.
     /// Debug pause: keep the board streaming 104 Hz gyro and accelerometer for

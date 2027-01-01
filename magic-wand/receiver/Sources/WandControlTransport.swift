@@ -10,7 +10,7 @@ final class WandControlTransport {
     private var gestureID: String?
     private var sequence = 0
     private var lastGestureID: String?
-    private var speechPressed = false
+    private(set) var speechPressed = false
 
     init(agenticPath: String = "/Library/Application Support/org.pqrs/tmp/user/\(geteuid())/user_command_receiver.sock",
          speechPath: String = FileManager.default.homeDirectoryForCurrentUser

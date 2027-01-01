@@ -479,22 +479,31 @@ struct WandSenseUpdateRequest: Equatable {
     static let fileName = "firmware-update.request"
     let id: String, package: URL, sha256: String, firmware: Int, firstTrial: Bool
     var acceptUSBRecovery = false
+    // A request for one specific Wand cannot follow a selection change.
+    // Legacy requests target the current connection as before.
+    var boardID:String?
+    func permits(_ id:String)->Bool {boardID==nil || boardID==id}
     static func parse(_ data: Data) -> WandSenseUpdateRequest? {
         guard data.count <= 1024, let v = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any],
-              (v.count == 6 || v.count == 7), Set(v.keys).isSubset(of: ["version", "id", "package", "sha256", "firmware", "firstTrial", "acceptUSBRecovery"]),
+              (6...8).contains(v.count), Set(v.keys).isSubset(of: ["version", "id", "package", "sha256", "firmware", "firstTrial", "acceptUSBRecovery", "boardID"]),
               let version = v["version"] as? NSNumber, CFGetTypeID(version) != CFBooleanGetTypeID(), version == 1,
               let id = v["id"] as? String, id.count == 32, id.allSatisfy({ $0.isHexDigit && !$0.isUppercase }),
               let path = v["package"] as? String, path.hasPrefix("/"), !path.contains("/../"),
               let sha = v["sha256"] as? String, sha.count == 64, sha.allSatisfy({ $0.isHexDigit && !$0.isUppercase }),
               let firmware = v["firmware"] as? NSNumber, CFGetTypeID(firmware) != CFBooleanGetTypeID(), firmware.doubleValue == Double(firmware.intValue), (1...999_999).contains(firmware.intValue),
               let trial = v["firstTrial"] as? NSNumber, CFGetTypeID(trial) == CFBooleanGetTypeID() else { return nil }
+        var boardID:String?
+        if let value=v["boardID"] {
+            guard let id=value as? String,id.count==16,id.allSatisfy({$0.isHexDigit}) else{return nil}
+            boardID=id.lowercased()
+        }
         var accepted = false
         if let value = v["acceptUSBRecovery"] {
             guard let n = value as? NSNumber, CFGetTypeID(n) == CFBooleanGetTypeID() else { return nil }
             accepted = n.boolValue
         }
         return .init(id: id, package: URL(fileURLWithPath: path, isDirectory: true), sha256: sha, firmware: firmware.intValue,
-                     firstTrial: trial.boolValue, acceptUSBRecovery: accepted)
+                     firstTrial: trial.boolValue, acceptUSBRecovery: accepted, boardID: boardID)
     }
     static func take(at path: String) -> WandSenseUpdateRequest? {
         takeData(at: path).flatMap(parse)

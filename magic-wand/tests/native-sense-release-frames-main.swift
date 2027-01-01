@@ -59,6 +59,13 @@ final class Receiver {
     let experiment=Experiment()
     var senseVirtual: WandVirtualPuck?
     var senseInfo: WandSenseInfo?
+    var normallyOpenMouse:String?,restMouse:String?
+    var senseLatestInput:(text:String,time:Double)?
+    final class TestLink {
+        var selected:[Double]=[]
+        func selectedInput(at time:Double){selected.append(time)}
+    }
+    let senseLink:TestLink?=TestLink()
     let senseDashboard = Dashboard()
     var senseTransport: Transport? = .bluetooth
     var senseSessionNumber = 1, movementCount = 0, pointerTravel = 0.0
@@ -113,7 +120,7 @@ final class Receiver {
         }
     }
     func sendSpeechButton(down: Bool) {}
-    func observeButtonCheck(_ text:String,at now:Double) {}
+    func observeButtonCheck(_ text:String,at now:Double) {senseLatestInput=(text,now)}
     func senseUpdateReply(_ reply: WandSenseUpdateReply) {}
     func senseUpdateBattery(millivolts: Int, charging: Bool) {}
 // This fixture is actively dragging. The separate desktop calibration

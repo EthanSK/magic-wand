@@ -54,6 +54,29 @@ for edge in mapped.observe(report(false,3),at:0.3) { precondition(!transport.spe
 precondition(packets.count == 2, "debug pause cannot contact Agent Flow")
 print("PASS: existing Agent Flow down/up command and suspended transport, without real input")
 
+// Agent Flow owns the recording. Cancelling a Wand session between two
+// taps must not send a stop, a duplicate up, or a cancel for a released key.
+do {
+    let port=WandControlTransport()
+    var phases=[String]()
+    port.deliver = { packet,_,_ in
+        if packet["action"] as? String == "primaryRecordingMouse" {phases.append(packet["phase"] as! String)}
+        return true
+    }
+    precondition(port.speech(down:true) && port.speechPressed)
+    precondition(port.speech(down:false) && !port.speechPressed)
+    port.cancel()
+    precondition(port.speech(down:false))
+    precondition(phases==["down","up"])
+    precondition(port.speech(down:true) && port.speech(down:false))
+    precondition(phases==["down","up","down","up"])
+    precondition(port.speech(down:true))
+    port.cancel()
+    precondition(!port.speechPressed && phases.suffix(2)==["down","cancel"])
+    port.deliver = { _,_,_ in false }
+    precondition(!port.speech(down:true) && !port.speechPressed)
+}
+
 // The new soldering assignment uses D5; old D6 reports cannot impersonate it.
 var moved = WandSenseSpeechButtons(hasBottomRightKey:true,bottomRightPin:.d5)
 func movedReport(_ high:Bool,_ count:UInt32)->String {report(high,count).replacingOccurrences(of:"D6=",with:"D5=")}

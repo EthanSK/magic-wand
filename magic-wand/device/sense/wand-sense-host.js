@@ -13,7 +13,7 @@
  *
  * Load order in one realm: docs/sim/espruino.js, then this file. The native
  * side supplies `native` with: now(), schedule(id, ms, repeat), cancel(id),
- * text(line), light(r, g, b), imu(mode), sleep(), log(text).
+ * text(line), light(r, g, b), imu(mode), sleep(manual), log(text).
  * No gesture timing is buffered: every reading is applied as soon as it arrives.
  */
 (function (root) {
@@ -132,7 +132,7 @@
     // Real link and button-wake standby. NRF.sleep() on the Puck stops the radio;
     // on the Sense it asks the saved firmware for button-wake power-off.
     G.NRF.getSecurityStatus = function () { return { connected: linkUp }; };
-    G.NRF.sleep = function () { if (!dead && !booting) native.sleep(); };
+    G.NRF.sleep = function () { if (!dead && !booting) native.sleep(!!G.wandPowerManual); };
     G.NRF.wake = function () {};
     G.NRF.getBattery = function () { return batteryVolts; };
     G.E.getBattery = function () { return batteryPercent; };

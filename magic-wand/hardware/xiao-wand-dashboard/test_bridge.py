@@ -8,6 +8,39 @@ from pathlib import Path
 
 def packet(seq=1):return {'schema':1,'sensor':'wand','seq':seq,'ms':seq*20,'buttons':dict(thumb=False,index=False,middle=False),'imu':dict(ax=0,ay=0,az=1,gx=0,gy=0,gz=0)}
 class BridgeTests(unittest.TestCase):
+ def test_observe_only_the_connected_mouse_and_preserve_each_wands_battery(self):
+  def row(token,active,battery):
+   return dict(name='Wand',link='Bluetooth',token=token*32,active=active,battery=battery)
+  rows=[row('a',False,'Last ≈43% · 1m ago'),row('b',True,'Battery unknown')]
+  status=dict(pid=42,updatedAt='2026-12-10T20:00:00Z',ready=True,connected=True,actionsPaused=False,wandSelection=dict(options=rows),
+              wiring={'mouse':'D4','touch':'D0','bottom-left':'D9','bottom-right':'D7'},
+              normallyOpenMouse='D4',restMouse='D2',senseFirmwareUpdate=dict(installed=33))
+  with tempfile.TemporaryDirectory() as temp:
+   support=Path(temp)
+   a=ActionControl(support,alive=lambda pid:pid==42)
+   def save(): (support/'status.json').write_text(json.dumps(status))
+   save()
+   self.assertEqual([x['battery'] for x in a.state()['wandSelection']['options']],['Last ≈43% · 1m ago','Battery unknown'])
+   rows[1]['battery']='≈39% · charging'
+   save()
+   self.assertEqual(a.state()['wandSelection']['options'][1]['battery'],'≈39% · charging')
+   self.assertEqual(a.watch_buttons('a'*32)[0],409)
+   self.assertEqual(a.watch_buttons('b'*32)[0],202)
+   target=support/'button-activity.request'
+   self.assertEqual(target.read_text(),'b'*32)
+   self.assertEqual(target.stat().st_mode&0o777,0o600)
+   target.unlink()
+   status['senseFirmwareUpdate']['installed']=32
+   save()
+   self.assertEqual(a.watch_buttons('b'*32)[0],409)
+   status['senseFirmwareUpdate']['installed']=33
+   status['restMouse']='D9'
+   rows[1]['battery']='wrong'
+   save()
+   self.assertNotIn('battery',a.state()['wandSelection']['options'][1])
+   self.assertEqual(a.watch_buttons('b'*32)[0],409)
+   self.assertFalse(target.exists())
+
  def test_wand_picker_reports_state_and_symbol_without_private_identity(self):
   row=dict(name='Older',link='Bluetooth',token='a'*32,active=True,connected=True,
            state='Needs setup',id='private',port='private',address='private')

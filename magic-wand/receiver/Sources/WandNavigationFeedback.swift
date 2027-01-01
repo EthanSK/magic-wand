@@ -384,6 +384,11 @@ final class WandNavigationFeedback {
     private(set) var timer: Timer?
     private var closing: Timer?
 
+    func showSelection(_ name:String) {
+        guard Thread.isMainThread else {DispatchQueue.main.async {self.showSelection(name)};return}
+        showMessage("Switched to "+name,isClick:true,blockedSymbol:"arrow.left.arrow.right")
+    }
+
     func showCalibration() {
         guard Thread.isMainThread else {DispatchQueue.main.async {self.showCalibration()};return}
         showMessage(Self.calibrationTitle,isClick:false)

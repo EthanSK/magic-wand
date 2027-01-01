@@ -526,6 +526,9 @@ class ActionControl:
                          **{k:row.get(k) is True for k in ('active','selected','preferred','available','connected','known')}})
             # Older Receivers have no emoji, and one Wand doesn't need one.
             # Decoration must never cost the page its list of Wands.
+            battery=row.get('battery')
+            if isinstance(battery,str) and re.fullmatch(r'Battery unknown|(?:Last )?≈[0-9]{1,3}%(?: · charging)?(?: · [0-9]+[smhd] ago)?',battery):
+                rows[-1]['battery']=battery
             state=row.get('state')
             if isinstance(state,str) and 0<len(state)<=32:rows[-1]['state']=state
             emoji=row.get('emoji')
@@ -570,6 +573,11 @@ class ActionControl:
                 and all(isinstance(pin,str) and re.fullmatch(r'D(?:10|[0-9])',pin) for pin in wiring.values())
                 and len(set(wiring.values()))==len(wiring)):
             result['wiring']=wiring
+            if status.get('normallyOpenMouse')==wiring['mouse']:
+                result['normallyOpenMouse']=wiring['mouse']
+                other=status.get('restMouse')
+                if isinstance(other,str) and re.fullmatch(r'D(?:10|[0-9])',other) and other not in wiring.values():
+                    result['restMouse']=other
         positions=status.get('keyPositions')
         if (isinstance(positions,dict) and (len(positions)==4 or set(positions)=={'bottom-left','bottom-right'}) and all(
                 key in ('top-left','top-right','bottom-left','bottom-right') and
@@ -711,12 +719,13 @@ class ActionControl:
         percent,volts,measured=value.get('percent'),value.get('volts'),value.get('measuredAt')
         if type(percent) is not int or not 0<=percent<=100 or type(volts) not in (int,float) or not 1<=volts<=5 or type(measured) not in (int,float):return None
         # The Sense charger's status pin from the board's latest `V` line (every 10 s).
-        # Wand Receiver samples the voltage above from the same lines at most once a
-        # minute, so the flag can be up to a minute newer than the voltage shown.
+        # Current Receivers publish one sample with its charge state. Earlier
+        # versions exposed only the updater's latest charger flag.
         # Seeed documents the pin as low only while charging, so a finished charge
         # should read False even on USB (not yet observed on this wand). None for a
         # Puck or before the first Sense reading; never guessed from the voltage.
-        update=status.get('senseFirmwareUpdate');charging=update.get('charging') if isinstance(update,dict) else None
+        update=status.get('senseFirmwareUpdate')
+        charging=value.get('charging',update.get('charging') if isinstance(update,dict) else None)
         return {'percent':percent,'volts':round(volts,2),'ageSeconds':max(0,round(self.wall()-measured)),'charging':charging if type(charging) is bool else None}
     @staticmethod
     def history_state(status: dict) -> dict:
@@ -880,6 +889,31 @@ class ActionControl:
                 try:temporary.unlink()
                 except OSError:pass
                 os.close(fd);lock.unlink()
+
+    def watch_buttons(self,token):
+        # Only the active connection may lend its unused contact to Debug.
+        # The opaque picker token expires when the connection changes.
+        if not isinstance(token,str) or not re.fullmatch('[a-f0-9]{32}',token):return 400,{}
+        state=self.state()
+        version=state.get('versions',{}).get('firmware')
+        if (not state.get('ready') or not state.get('connected') or type(version) is not int or version<33 or
+            not (state.get('features') or {}).get('restMouse') or
+            not any(row['token']==token and row['active'] for row in state.get('wandSelection',{}).get('options',[]))):
+            return 409,{}
+        now=self.clock()
+        if now-getattr(self,'last_probe',-10)<0.65:return 202,{}
+        self.last_probe=now
+        temporary=self.support/('.button-activity.'+uuid.uuid4().hex)
+        try:
+            fd=os.open(temporary,os.O_WRONLY|os.O_CREAT|os.O_EXCL|getattr(os,'O_NOFOLLOW',0),0o600)
+            try:os.write(fd,token.encode('ascii'))
+            finally:os.close(fd)
+            os.replace(temporary,self.support/'button-activity.request')
+        except OSError:
+            try:os.unlink(temporary)
+            except OSError:pass
+            return 503,{}
+        return 202,{}
 
     def request(self,paused,timeout=2.0):
         with self.lock:
@@ -1210,11 +1244,16 @@ def make_handler(store,assets,port,actions=None,build=None):
             except (BrokenPipeError,ConnectionResetError):pass
         def do_POST(self):
             path=urlparse(self.path).path
-            if path not in ('/api/actions','/api/features','/api/battery-history','/api/power-mode','/api/hud-backgrounds','/api/trail-look'):self.send_error(405);return
+            if path not in ('/api/button-activity','/api/actions','/api/features','/api/battery-history','/api/power-mode','/api/hud-backgrounds','/api/trail-look'):self.send_error(405);return
             if actions is None:self.send_error(409);return
             try:length=int(self.headers.get('Content-Length',''))
             except ValueError:self.send_error(411);return
             body=self.rfile.read(length) if 0<=length<=(64 if path=='/api/actions' else 160) else None
+            if path=='/api/button-activity':
+                code,value=parse_local_post(self.headers,body,port,64)
+                if code!=200:self.send_error(code);return
+                if not isinstance(value,dict) or set(value)!={'token'}:self.send_error(400);return
+                self.reply(*actions.watch_buttons(value['token']));return
             if path=='/api/trail-look':
                 code,value=parse_trail_post(self.headers,body,port)
                 if code!=200:self.send_error(code);return

@@ -310,6 +310,10 @@ precondition(WandSenseLine.parse("U V ok") == .update(.verified) && WandSenseLin
 precondition(WandSenseLine.parse("U C 0011") == nil && WandSenseLine.parse("U MAYBE") == nil)
 let requestJSON = "{\"version\":1,\"id\":\"\(String(repeating: "a", count: 32))\",\"package\":\"/opt/wand-update/p\",\"sha256\":\"\(package.sha256)\",\"firmware\":7,\"firstTrial\":false}"
 precondition(WandSenseUpdateRequest.parse(Data(requestJSON.utf8))?.firmware == 7)
+let aimed=String(requestJSON.dropLast())+",\"boardID\":\"001122334455aAbB\"}"
+let targeted=WandSenseUpdateRequest.parse(Data(aimed.utf8))!
+precondition(targeted.permits("001122334455aabb") && !targeted.permits("001122334455aaab"))
+precondition(WandSenseUpdateRequest.parse(Data(aimed.replacingOccurrences(of:"001122334455aAbB",with:"").utf8))==nil)
 for bad in [requestJSON.replacingOccurrences(of: "\"firstTrial\":false", with: "\"firstTrial\":0"),
             requestJSON.replacingOccurrences(of: "/opt/wand-update/p", with: "relative/p"),
             requestJSON.replacingOccurrences(of: "\"firmware\":7", with: "\"firmware\":true"),

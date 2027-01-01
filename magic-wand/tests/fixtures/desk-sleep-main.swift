@@ -1,4 +1,16 @@
 import Foundation
+var powered=WandDeskSleep()
+powered.setUSBPower(true)
+for i in 0...900 {
+    if i==3 {powered.reset()}
+    precondition(powered.sample(parked:true,buttons:false,now:Double(i))==nil)
+    precondition(!powered.sleeping && !powered.deepSleeping)
+}
+powered.setUSBPower(false)
+for i in 901..<1501 {precondition(powered.sample(parked:true,buttons:false,now:Double(i))==nil)}
+precondition(powered.sample(parked:true,buttons:false,now:1501)==true)
+powered.setUSBPower(true)
+precondition(!powered.sleeping && !powered.deepSleeping)
 var sleep=WandDeskSleep()
 precondition(sleep.sample(parked:false,buttons:false,now:99)==nil)
 precondition(WandDeskSleep.seconds == 600)

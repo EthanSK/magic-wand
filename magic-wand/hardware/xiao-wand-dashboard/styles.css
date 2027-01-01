@@ -998,7 +998,7 @@ button.contradiction-badge:is(:hover,:focus-visible,[data-pinned]) {outline:2px 
    notice's place, so that notice drops below it. */
 #wand-current:not([hidden]) {
   position:fixed; z-index:40; top:52px; left:50%; transform:translateX(-50%);
-  width:max-content; max-width:min(380px,calc(100vw - 118px));
+  width:max-content; max-width:min(540px,calc(100vw - 118px));
 }
 #wand-current button {
   max-width:100%; min-height:36px; padding:5px 16px; border-radius:20px; font-size:13px;
@@ -1008,7 +1008,15 @@ button.contradiction-badge:is(:hover,:focus-visible,[data-pinned]) {outline:2px 
 #wand-current-emoji { flex:none; font-size:19px; line-height:1 }
 #wand-current-emoji:empty { display:none }
 #wand-current-name { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-weight:650 }
-#wand-current-state { flex:none; white-space:nowrap; color:var(--warn) }
+#wand-current-state { min-width:0; white-space:normal; overflow-wrap:anywhere; color:var(--warn) }
+@media (max-width:660px) {
+  #wand-current button { display:grid; grid-template-columns:auto minmax(0,1fr); gap:1px 6px; padding:4px 10px; line-height:1.2 }
+  #wand-current-emoji { grid-row:1/3 }
+  #wand-current-name,#wand-current-state { grid-column:2 }
+  #wand-current-state { font-size:12px }
+  #wand-current:not([hidden]) { max-width:calc(100vw - 32px) }
+  :root:has(#wand-current:not([hidden])) { scroll-padding-top:125px }
+}
 #wand-current[data-live] #wand-current-state { color:var(--live) }
 #wand-current:not([hidden]) ~ #debug-update { top:98px }
 :root:has(#wand-current:not([hidden])) { scroll-padding-top:98px }

@@ -159,6 +159,12 @@ export const stories = {
     ['Touch the pad and move your wrist back.', 'touch', 'contact'],
     ['Lift to carry on from the same button.', 'lift', 'hud'],
   ],
+  'switch-wands': [
+    ['Let go of the Wand you’re using.', 'rest', 'pointer'],
+    ['Press and release a button on the other Wand.', 'click', 'contact'],
+    ['Wait for its name to appear. That first press only switches Wands.', 'rest', 'pointer'],
+    ['Now you can move the pointer and click.', 'point', 'pointer'],
+  ],
   'editor-history': [
     ['Point at a short file in the active VS Code editor.', 'rest', 'pointer'],
     ['Press and hold the mouse button.', 'hold', 'contact'],

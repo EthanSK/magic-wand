@@ -13,12 +13,15 @@ import CoreFoundation
 func log(_ values:Any...) {}
 final class Harness {
  var batteryPercent:Int?,batteryVolts:Double?,batterySampleAt:Date?,batteryRequested=Date.distantPast
- var ready=true,restoring=false,deskSleep=WandDeskSleep(),commands:[String]=[],updates=0
+ var isSense=false,ready=true,restoring=false,deskSleep=WandDeskSleep(),commands:[String]=[],updates=0
  func queue(_ s:String){commands.append(s)}
  func status(){updates+=1}
  ${['requestBattery','handleBattery'].map(method).join('\n')}
 }
-let h=Harness();h.requestBattery();h.requestBattery()
+let h=Harness()
+h.isSense=true;h.requestBattery()
+precondition(h.commands.isEmpty && h.batteryRequested == .distantPast,"Sense must never receive Puck battery commands")
+h.isSense=false;h.requestBattery();h.requestBattery()
 precondition(h.commands.count==1 && h.commands[0].contains("NRF.getBattery()"))
 h.handleBattery(#"{"percent":72,"volts":2.91}"#)
 precondition(h.batteryPercent==72 && h.batteryVolts==2.91 && h.batterySampleAt != nil && h.updates==1)

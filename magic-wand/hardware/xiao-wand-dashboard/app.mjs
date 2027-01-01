@@ -1,7 +1,7 @@
 // Render raw wand telemetry and controls; display precision never filters pointer input.
 // The native receiver owns feature state and session changes; this page explains it. — GPT-6.1 Sol
 import {delayBreakdown,movePin,pinnedOrder,restorePins,savePins,thumbState,posterTurn,featureHint,impactHint,switchHint,linkedState,liveContacts,debugRefresh, sensorRateView, gyroOffsetArrow, trailStatus,receiverFeatures, firmwareUpdateView} from './model.mjs';
-import {versionName,resetHint,featureAge,debugVersion,mouseContactSummary,inputColour,directWiring,physicalWiring,flexibleWiring,positionsForFirmware,sensePinRole,technicalVersionLabels,versionLabels, activityPresentation, reportedPins, connectionLabels, BUTTONS, WandState, LineFramer, motionPlotLimit, MOTION_WINDOW_MS, hasSensorAxis, firmwareNumber, buttonPin, labelFirmware, inputsForFirmware, contactsForFirmware, observedRestContact, rawGPIO, activityEvents, validateKeyPositions, PinReports, PIN_REPORT_STALE_MS, TIMELINE_MS, clickState, traceSegments, batteryLive, batteryHeader, batteryCard, packLine} from './model.mjs';
+import {versionName,resetHint,featureAge,debugVersion,mouseContactSummary,inputColour,directWiring,physicalWiring,flexibleWiring,positionsForFirmware,sensePinRole,technicalVersionLabels,versionLabels, activityPresentation, reportedPins, connectionLabels, BUTTONS, WandState, LineFramer, motionPlotLimit, MOTION_WINDOW_MS, hasSensorAxis, firmwareNumber, buttonPin, labelFirmware, inputsForFirmware, contactsForFirmware, observedRestContact, rawGPIO, physicalLevel, activityEvents, validateKeyPositions, PinReports, PIN_REPORT_STALE_MS, TIMELINE_MS, clickState, traceSegments, batteryLive, batteryHeader, batteryCard, packLine} from './model.mjs';
 import {batteryPanel} from './battery-history.mjs';
 import {libraryKeys} from './library.mjs';
 import {installTrailPreview} from './trail-preview.mjs';
@@ -379,7 +379,9 @@ function renderR58(now,firmware){
   const positions=positionsForFirmware(keyPositions,firmware,activePositions());
   const fresh=pins.fresh(now)&&(!localMode||state.fresh(now));
   const monitored=fresh?reportedPins(pins.latest):[];
-  setLabel('activity-contacts',monitored.length?'Raw D pins · '+monitored.join(' · '):mouseContactSummary(firmware,observedRestPin,activePositions()));
+  const rest=actions?.features?.restMouse;
+  const detail=rest?(monitored.includes(rest)?rest+' is for readings only.':rest+' · not sampled'):'';
+  setLabel('activity-contacts',[monitored.length?'Raw D pins · '+monitored.join(' · '):mouseContactSummary(firmware,observedRestPin,activePositions()),detail].filter(Boolean).join('. '));
   setLabel('r58-freshness',fresh?`${Math.round((now-pins.received)/1000)} s since last pin report`:localMode&&!state.fresh(now)?'No live connection':pins.latest?'No pin report for over 12 seconds':firmware===14?'Waiting for firmware 14 pin reports':`Waiting for firmware ${firmware} pin reports`);
   $('r58-freshness').classList.toggle('problem',!fresh&&pins.latest!==null);
   for(const input of inputsForFirmware(firmware,observedRestPin,activePositions())){
@@ -391,12 +393,13 @@ function renderR58(now,firmware){
     const count=row.querySelector('[data-report-count]');
     if(count){
       const edge=pins.changesAt[input.pin];
-      const key=on===null||!reading?(fresh?'Not reported':'No current reading'):[reading.level,reading.changes,edge?.now].join('/');
+      const raw=reading&&physicalLevel(input.pin,reading.level,firmware,pins.normallyOpenMouse);
+      const key=on===null||!reading?(fresh?'Not reported':'No current reading'):[raw,reading.changes,edge?.now].join('/');
       if(count.dataset.reportCount!==key){
         count.dataset.reportCount=key;
-        const connection=input.group==='click'?(reading?.level?' · open':' · closed'):'';
+        const connection=input.group==='click'?(raw?' · open':' · closed'):'';
         const when=edge?` · ${edge.count>1?'grouped ':''}${reportTime(edge.now)}`:'';
-        count.textContent=on===null||!reading?key:`${reading.level?'HIGH':'LOW'}${connection} · ${reading.changes} changes${when}`;
+        count.textContent=on===null||!reading?key:`${raw?'HIGH':'LOW'}${connection} · ${reading.changes} changes${when}`;
       }
     }
     row.querySelector('[data-state]').textContent=on===null?'Unknown':input.group==='touch'&&touchSignalOnly?`${on?'HIGH':'LOW'} · source unverified`:(firmware>=15&&input.group==='key'?(on?'Closed':'Open'):directWiring(firmware)&&input.group==='click'?(on?'Pressed':'Released'):R58_TEXT[input.group][on?0:1])+(firmware>=15&&input.group==='key'?` · ${reading.level?'HIGH':'LOW'} · ${reading.changes} changes`:'');
@@ -422,7 +425,7 @@ function renderR58(now,firmware){
       tile.classList.toggle('on',level===0);
       tile.classList.toggle('unfitted',!entry.fitted);
     }
-    const readings=rawGPIO(pins.latest,firmware,fresh,hasCurrentKeyMap?keyPositions:null,observedRestPin,activePositions());
+    const readings=rawGPIO(pins.latest,firmware,fresh,hasCurrentKeyMap?keyPositions:null,observedRestPin,activePositions(),actions?.features?.normallyOpenMouse);
     const signature=JSON.stringify(readings);
     if(signature!==gpioKey){
       gpioKey=signature;
@@ -447,7 +450,7 @@ function renderR58(now,firmware){
   const signature=JSON.stringify([contacts,pins.contactHistory]);
   if(signature!==contactKey){
     contactKey=signature;
-    const reports=pins.contactHistory.map(event=>`${reportTime(event.now)} · ${event.state} · ${event.restPin===null?'':`${event.restPin??contacts.rest} ${event.rest?'open':'closed'} / `}${event.pressPin??contacts.press} ${event.press?'open':'closed'}${event.baseline?' · baseline':event.merged?' · coalesced: edge order and gap unknown':''}`);
+    const reports=pins.contactHistory.map(event=>`${reportTime(event.now)} · ${event.state} · ${event.restPin===null?'':`${event.restPin??contacts.rest} ${event.rest?'open':'closed'} / `}${event.pressPin??contacts.press} ${physicalLevel(event.pressPin??contacts.press,event.press,firmware,pins.normallyOpenMouse)?'open':'closed'}${event.baseline?' · baseline':event.merged?' · coalesced: edge order and gap unknown':''}`);
     if(!reports.length)reports.push(contacts.rest===null?'No current reading':'Waiting for both contact readings');
     $('contact-history').replaceChildren(...reports.map(text=>{
       const li=document.createElement('li');li.textContent=text;return li;
@@ -873,7 +876,7 @@ function currentWandHint(){
   if(!row)return ['No Wand is selected.','Click to choose one.'];
   const state=wandState(row),name=wandName(row),preferred=picker.options.find(item=>item.preferred);
   return [
-    state==='In use'?name+' controls your Mac. Your other Wands wait until you switch.':
+    state==='In use'?name+' controls your Mac.'+(actions?.features?.settings?.values?.autoSwitchWands?' When idle, press and release a button on another saved Wand to switch.':' Choose Use Wand to switch.'):
       state==='Updating'?name+' is updating. Keep it nearby.':
       row.active?name+' is connected, but it isn’t controlling your Mac yet.':
       'Waiting for '+name+'. Turn it on or plug it in.',
@@ -2014,6 +2017,24 @@ if(localMode)import('./feature-visuals.mjs').then(({instruments})=>{
 }).catch(error=>console.warn('Feature previews unavailable',error));
 
 // Local bridge mode is enabled only by the opt-in local hardware server.
+// Close, hide or scroll past both views to stop renewing the three-second
+// firmware lease. Multiple local views share the Receiver's rate limit.
+let nextProbe=0;
+function watchButtonActivity(now){
+  if(now<nextProbe||document.hidden||!actions?.ready||!actions?.features?.restMouse||
+     !(actions.versions?.firmware>=33)||actions.buttonCheck?.setup)return;
+  const token=actions.wandSelection?.options?.find(row=>row.active)?.token;
+  if(!token)return;
+  const visible=node=>{
+    if(node.tagName==='DETAILS'&&!node.open)return false;
+    const box=node.getBoundingClientRect();
+    return box.height>0&&box.width>0&&box.bottom>0&&box.top<window.innerHeight;
+  };
+  if(!visible($('button-activity-feed'))&&!visible($('raw-gpio')))return;
+  nextProbe=now+1000;
+  fetch('/api/button-activity',{method:'POST',cache:'no-store',signal:AbortSignal.timeout(1000),
+    headers:{'Content-Type':'application/json'},body:JSON.stringify({token})}).catch(()=>{});
+}
 async function pollLocal(){
   try{
     const requestedInputCursor=inputCursor;
@@ -2034,6 +2055,9 @@ async function pollLocal(){
     if(known!==null){if(known!==pins.firmware)activityPins.clear();lastKnownFirmware=known;}
     pins.calibration=activePositions();
     pins.setFirmware(known);
+    pins.normallyOpenMouse=pins.calibration?.mouse===actions?.features?.normallyOpenMouse?pins.calibration?.mouse:null;
+    pins.restMouse=pins.normallyOpenMouse?actions.features.restMouse:null;
+    watchButtonActivity(now);
     // Firmware 14 pin reports have their own cursor. A restarted bridge starts
     // again from 0; ask for its latest report instead of waiting for new ids.
     const inputs=meta.inputs;
@@ -2069,7 +2093,7 @@ if(localMode){notice('Looking for the connected Sense through the local reader�
 
 // Selecting a row only inspects it. The checkmark follows the verified
 // connection, including when a stale second tab tries to switch.
-let wandRows='',inspectedWand='';
+let wandRows='',inspectedWand='',activeWand='';
 // Ethan: "assign a different emoji to each wand so I can easily identify it."
 // The Receiver chooses it, and sends none when there is only one Wand.
 function wandName(row){return [row.emoji,row.name].filter(Boolean).join(' ');}
@@ -2098,7 +2122,7 @@ function renderCurrentWand(){
   const row=currentWand(),state=row?wandState(row):'';
   setLabel('wand-current-emoji',row?.emoji??'');
   setLabel('wand-current-name',row?.name??'No Wand selected');
-  setLabel('wand-current-state',!row?'Choose one':row.active?row.link+' · '+state:state==='Waiting'?'Waiting to connect':state);
+  setLabel('wand-current-state',!row?'Choose one':row.active?[state,row.battery,row.link].filter(Boolean).join(' · '):state==='Waiting'?'Waiting to connect':state);
   badge.toggleAttribute('data-live',state==='In use');
 }
 function renderWandPicker(){
@@ -2106,14 +2130,16 @@ function renderWandPicker(){
   const picker=actions?.wandSelection, rows=picker?.options??[], root=$('wand-picker'), menu=$('wand-options');
   root.hidden=!localMode||(!rows.length&&!picker?.note);
   if(root.hidden)return;
-  const labels=rows.map(row=>[wandName(row),row.link,wandState(row),row.preferred?'Default':''].filter(Boolean).join(' · '));
+  const active=rows.find(x=>x.active),name=active?wandName(active):'';
+  if(activeWand!==name){activeWand=name;inspectedWand='';wandRows='';}
+  const labels=rows.map(row=>[wandName(row),wandState(row),row.battery||'Battery unknown',row.link,row.preferred?'Default':''].filter(Boolean).join(' · '));
   const key=JSON.stringify(rows.map((row,index)=>[row.token,labels[index]]));
   if(wandRows!==key){
     // Every row gets a new token when any Wand connects or drops. Keep the
     // one being looked at, so the list can't jump back in the middle of a choice.
-    const previous=rows.find(x=>x.token===menu.value)??rows.find(x=>wandName(x)===inspectedWand);
+    const previous=inspectedWand?rows.find(x=>wandName(x)===inspectedWand):null;
     menu.replaceChildren(...rows.map((row,index)=>new Option(labels[index],row.token)));
-    menu.value=(previous??rows.find(x=>x.selected)??rows[0])?.token??'';
+    menu.value=(previous??active??rows.find(x=>x.selected)??rows[0])?.token??'';
     wandRows=key;
   }
   const row=rows.find(item=>item.token===menu.value), busy=actionsBusy||featureBusy||picker.locked;
@@ -2127,7 +2153,7 @@ function renderWandPicker(){
   setBlocked($('wand-prefer'),!!(busy||!row?.known));
   setLabel('wand-prefer',row?.preferred?'Clear default':'Make default');
   const current=rows.find(x=>x.active),preferred=rows.find(x=>x.preferred);
-  const note=[current&&current!==row?'Connected to '+wandName(current)+' over '+current.link+'.':'',
+  const note=[current&&current!==row?wandState(current)+' — '+[wandName(current),current.battery,current.link].filter(Boolean).join(' · ')+'.':'',
     picker.note||(rows.length>1?(preferred?'When several are plugged in, start with '+wandName(preferred)+'.':'Choose a default for the next time several are plugged in.'):'')].filter(Boolean).join(' ');
   if($('wand-note').textContent!==note)$('wand-note').textContent=note;
 }
@@ -2136,7 +2162,12 @@ $('wand-options').addEventListener('change',()=>{
   inspectedWand=row?wandName(row):'';
   renderWandPicker();
 });
-$('wand-use').addEventListener('click',()=>buttonRequest({wandChoice:'use.'+$('wand-options').value}));
+$('wand-use').addEventListener('click',()=>{
+  const token=$('wand-options').value;
+  inspectedWand='';wandRows='';
+  renderWandPicker();
+  buttonRequest({wandChoice:'use.'+token});
+});
 $('wand-prefer').addEventListener('click',()=>{
   const token=$('wand-options').value, row=actions?.wandSelection?.options.find(item=>item.token===token);
   if(row)buttonRequest({wandChoice:(row.preferred?'clear.':'prefer.')+token});

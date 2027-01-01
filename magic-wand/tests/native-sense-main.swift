@@ -163,7 +163,7 @@ var lines: [String] = [], lights: [[Double]] = [], sensor: [Int] = [], sleeps = 
 puck.onText = { lines += $0.split(separator: "\n").map(String.init) }
 puck.onLight = { lights.append([$0, $1, $2]) }
 puck.onSensor = { sensor.append($0) }
-puck.onSleep = { sleeps += 1 }
+puck.onSleep = { manual in precondition(manual);sleeps += 1 }
 puck.onLog = { logs.append($0) }
 func spin(_ seconds: Double) { RunLoop.main.run(until: Date().addingTimeInterval(seconds)) }
 precondition(puck.boot(sources, zero: #"{"x":0,"y":0,"z":0}"#, runtime: runtime, revision: revision), logs.joined(separator: "\n"))

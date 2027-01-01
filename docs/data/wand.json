@@ -11,16 +11,17 @@
   "site": "https://ethansk.github.io/magic-wand/",
   "repository": "https://github.com/EthanSK/magic-wand",
   "versions": {
-    "receiver": "1.3.153",
-    "receiverBuild": "364",
+    "receiver": "1.3.154",
+    "receiverBuild": "365",
     "deviceRuntime": "wand-7e734a872bfe",
     "bridgeRevision": "f35a27bd2b68593901e08b7ff8f17237bd81a35236db802baaed97b8415419ff",
     "agenticMouse": "1.4.22",
     "agenticMouseBuild": "509",
     "persistentImage": "full-20261025a",
-    "senseFirmware": 31
+    "senseFirmware": 33
   },
   "status": [
+    "Receiver 1.3.154 (365) · Release the controls, then press and release a button on another saved Wand. That first press switches Wands. Wait for its name before clicking. An ongoing recording continues on the new Wand. Settings and Debug show each Wand’s own battery reading. Turn off Switch Wands automatically to save battery on the spare. Firmware 33 keeps a Wand awake on USB power and can show both mouse contacts in Button activity.",
     "Receiver 1.3.153 (364) · Put the Wand down for up to 10 minutes and pick it up again without pressing a button. After the two flashes and deep sleep, press a grip button to wake it. An offline Wand still sleeps after 5 minutes.",
     "Receiver 1.3.152 (363) · Review changes and Stage files keep one connection to Better Git 1.10.5 or later in VS Code. If you lose the connection, open review again. An unfinished selection stays unstaged.",
     "Receiver 1.3.151 (362) · Debug shows which version a rollback restored. Pointing upwards shows Latest · V4 (restores V2). Choosing V2 yourself still shows V2 this session.",

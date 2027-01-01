@@ -60,6 +60,9 @@ extension WandReceiver {
               let link = senseLink, link.active == .bluetooth else {
             failSenseUpdate("No Sense wand is connected over Bluetooth."); return
         }
+        guard request.permits(info.id) else {
+            failSenseUpdate("The connected Wand changed. The update didn’t start.");return
+        }
         let boardID = info.id, session = senseSessionNumber, keys = senseUpdateKeys
         senseUpdateRefusal = nil
         performSenseUpdate(update.flow.prepare(boardID: boardID, target: request.firmware))

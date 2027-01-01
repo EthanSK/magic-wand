@@ -277,8 +277,10 @@ for block in 0...9 {
  live.hudSession=true;live.hudActive=true;live.hudButtonHeld=true
  live.recording.isRecording=true;live.debugControlFlags[.agentFlowCircling]=true
  live.emitPointerMovement(from:p(104),to:p(106))
+ precondition(live.senseLink?.posts==1 && live.pointerEventsPosted==1)
  live.emitPointerMovement(from:p(106),to:p(106))
  precondition(live.circling.points == [p(106)])
+ precondition(live.senseLink?.posts==2 && live.pointerEventsPosted==2)
  switch block {
  case 0: live.circling.acceptsHUDPointer=false
  case 1: live.debugControlFlags[.agentFlowCircling]=false

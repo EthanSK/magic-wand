@@ -13,7 +13,7 @@ extension WandReceiver {
             senseLink?.updater != nil
     }
 
-    // A switch must not carry a held control, drawing, recording or update
+    // A switch must not carry a held control, drawing or update
     // into another device's session. Check again on the input lane at commit.
     var canSwitchWand:Bool {
         guard switchRestriction == nil else{return false}
@@ -40,7 +40,9 @@ extension WandReceiver {
                 "Finish checking the buttons to switch Wands."
         }
         if deskCalibration.sampling {return "Wait for calibration to finish before switching Wands."}
-        if recording.isRecording {return "Finish recording to switch Wands."}
+        // The recording belongs to Agent Flow. A latched recording can
+        // continue on the next Wand. Only a real outstanding press is busy.
+        if controls.speechPressed {return "Release the recording button to switch Wands."}
         if hudSession || hudButtonHeld {return "Close the HUD to switch Wands."}
         if screenshotActive || screenshot.ownsPointer {return "Finish the screenshot to switch Wands."}
         if handwriting != nil {return "Finish drawing to switch Wands."}
@@ -48,6 +50,22 @@ extension WandReceiver {
             return "Release the controls to switch Wands."
         }
         return nil
+    }
+
+    // Manual selection can rescue a stuck or unconfigured device. That
+    // exception must never let a spare take over while Ethan is using one.
+    private var listenForWands:Bool {
+        debugControlFlags[.autoSwitchWands]==true && !actionPause.paused && !buttonCheck.active &&
+        !selectionLocked && !learningWiring && !updateWork.active(at:Date().timeIntervalSince1970)
+    }
+    private var acceptsOtherWand:Bool {
+        guard listenForWands,canSwitchWand,!waitingForRelease,buttons==0,
+              !context.isActive,!scrollActive,selectedReviewMode==nil,wandShortcutMode==nil,
+              !review.isHeld,!hiddenReviewPending,!hiddenReviewOperating,!writingButtons.draining,
+              !senseRoleRouter.holdingDebug,senseRoleRouter.pendingSpeech==nil,
+              hudButtonTap?.isValid != true,pendingRecenter?.isValid != true,
+              !restoring,op1Aim==nil else{return false}
+        return senseTransport==nil || (!flexibleWiring || senseRoleRouter.layout != nil)
     }
 
     var wandPicker:WandPicker {
@@ -81,7 +99,8 @@ extension WandReceiver {
                 active:active,selected:link.pinnedID==id,preferred:link.roster?.preferred==id,
                 available:!duplicate && (count==1 || fallback),connected:active || count==1 || radio,
                 known:names[id] != nil,emoji:symbols[id] ?? "",
-                state:active ? controlState : link.pinnedID==id ? "Waiting" : ""))
+                state:active ? controlState : link.pinnedID==id ? "Waiting" : "",
+                battery:duplicate ? "Battery unknown" : link.batteryLabel(id)))
         }
         picker.options.sort{$0.name.localizedStandardCompare($1.name) == .orderedAscending}
         if link.fixedID != nil {picker.note="The Receiver is configured for one specific Wand."}
@@ -142,6 +161,15 @@ extension WandReceiver {
             // A name learned over USB alone isn't consent to pair a radio.
             // Use the same private store that already knows this board.
             link.hasRadioKey={ [weak self] id in self?.senseUpdateKeys.load(id) != nil }
+            link.recentInputWindow=WandTripleClick.window
+            link.autoEnabled={ [weak self] in self?.listenForWands==true }
+            link.canTakeOver={ [weak self] in self?.acceptsOtherWand==true }
+            link.automaticReady={ [weak self] in
+                guard let self else{return false}
+                return self.ready && !self.restoring && !self.waitingForRelease &&
+                    self.senseTransport != nil && self.deskInputsAtRest
+            }
+            link.switched={ [weak self] name in self?.switchFeedback.showSelection(name) }
             link.canChangeTransport={ [weak self] in self?.canSwitchWand == true }
             link.updating={ [weak self] in self?.selectionLocked == true }
             link.onChoices={ [weak self] in self?.status() }
@@ -162,10 +190,28 @@ extension WandReceiver {
                 guard let self else { return }
                 if self.pointerCatchup.end(),self.pointerCatchup.pending { self.flushPointerCatchup() }
             }
-            link.onLine = { [weak self] line, arrival in self?.senseLine(line, arrival) }
+            link.onLine = { [weak self] line, arrival in
+                guard let self else{return}
+                self.sensePowerReport(line)
+                self.senseLine(line, arrival)
+            }
             senseLink = link
         }
         senseLink?.start()
+    }
+
+    private func sensePowerReport(_ line:WandSenseLine) {
+        guard let info=senseInfo,let transport=senseTransport,
+              let supplied=WandSensePower.supplied(line,firmware:info.update.firmwareNumber ?? 0,
+                                                    wired:transport == .usb),
+              supplied != deskSleep.usbPowered else{return}
+        let pending=deskSleep.sleeping || standbyResume != nil
+        deskSleep.setUSBPower(supplied)
+        if supplied && pending {
+            standbyResume=nil
+            senseVirtual?.cancelAutomaticSleep()
+        }
+        log("SENSE_USB_POWER",supplied)
     }
 
     func senseReady(_ info: WandSenseInfo, _ transport: WandSenseLink.Transport) {
@@ -176,11 +222,12 @@ extension WandReceiver {
         }
         WandInputTiming.shared.reset()
         senseSessionNumber += 1
+        deskSleep.setUSBPower(transport == .usb)
         batteryHistory.connect(board: info.id, wake: info.wake)
         if op1Aim != nil {op1Aim=nil;aimFeedback.dismiss()}
         let firmware=info.update.firmwareNumber ?? 0
         buttonCheck.reconnect(board:info.id,firmware:firmware,session:senseSessionNumber,now:ProcessInfo.processInfo.systemUptime)
-        wiringState=""
+        wiringState="";normallyOpenMouse=nil;restMouse=nil
         waitingForRelease = firmware>=WandSenseControlRoles.flexibleFirmware ||
             (firmware>=WandSenseControlRoles.minimumFirmware && (senseLink?.choices.count ?? 0)>1)
         let layout=WandSenseKeyLayout.read(in:support,board:info.id,firmware:firmware)
@@ -238,9 +285,11 @@ extension WandReceiver {
             lastRGB=rgb
         }
         virtual.onSensor = { [weak self] mode in self?.senseLink?.send(WandSenseCommand.sensor(mode)) }
-        virtual.onSleep = { [weak self] in
-            self?.senseLink?.send(WandSenseCommand.sleep)
-            self?.batteryHistory.disconnect(standby: true)
+        virtual.onSleep = { [weak self, weak virtual] manual in
+            guard let self,let virtual,self.senseVirtual === virtual,
+                  manual || !self.deskSleep.usbPowered else{return}
+            self.senseLink?.send(WandSensePower.standby(manual:manual,firmware:firmware))
+            self.batteryHistory.disconnect(standby: true)
             log("SENSE_STANDBY_REQUESTED")
         }
         virtual.onLog = { log("SENSE_PROGRAM", $0) }
@@ -296,6 +345,7 @@ extension WandReceiver {
         if screenshot.isTracing {endScreenshot(reason:"link ended",contextActive:false)}
         guard senseVirtual != nil || senseTransport != nil else { return }
         batteryHistory.disconnect()
+        deskSleep.setUSBPower(false)
         cancelDeskCalibration()
         deskInputsAtRest=false;deskCalibrationSaved=false;calibrationSavedAt=nil
         motionFilter.orientation.senseZero=nil
@@ -304,6 +354,7 @@ extension WandReceiver {
         senseVirtual?.teardown(); senseVirtual = nil; appliedSensePointerGain = nil
         experiment.disconnected(now: ProcessInfo.processInfo.systemUptime)
         pointerInputPolicy.resetTouch(); appliedSenseTouch=nil; touchRecenter.cancel()
+        senseUpdate.batteryMillivolts=nil;senseUpdate.batteryStamp = -.infinity;senseUpdate.charging=false
         senseInfo = nil; senseTransport = nil; senseSession.reset(); senseClock.reset(); senseMouseButtonTimer.reset(); senseHUDButtonTimer.reset()
         senseSpeechButtons=WandSenseSpeechButtons()
         if op1Aim != nil {op1Aim=nil;aimFeedback.dismiss()}
@@ -409,8 +460,23 @@ extension WandReceiver {
         // A held or incorrectly wired key must never hide the raw inputs
         // needed to fix it. Block desktop routing, not diagnostics or battery.
         if case .event(let text)=line {
+            // Firmware 32 preserves the logical mouse-down bit for previous
+            // Receivers. Only the raw GPIO display needs its physical level.
+            if text.hasPrefix("no "),senseRoleRouter.firmware>=32 {
+                let parts=text.split(separator:" ")
+                let layout=senseRoleRouter.layout
+                if parts.count==3,let active=Int(parts[1]),let unused=Int(parts[2]),
+                   (0...10).contains(active),(0...10).contains(unused),active != unused,
+                   layout?.mouse=="D"+String(active),
+                   layout?.checkInputs().contains(where:{$0.pin=="D"+String(unused)})==false {
+                    normallyOpenMouse=layout?.mouse
+                    restMouse="D"+String(unused)
+                }
+                return
+            }
             if flexibleWiring && receiveWiring(text) {return}
             if text.hasPrefix("in ") {
+                if let old=senseLatestInput?.text,old != text {senseLink?.selectedInput(at:arrival)}
                 observeButtonCheck(text,at:arrival)
                 if waitingForRelease,deskInputsAtRest,!learningWiring,
                    !flexibleWiring || (!wiringState.isEmpty && senseRoleRouter.layout != nil) {
@@ -592,11 +658,9 @@ extension WandReceiver {
         case .battery(let millivolts, let charging):
             senseUpdateBattery(millivolts: millivolts, charging: charging)
             // Single-cell LiPo estimate only; capacity and runtime are not measured.
-            let volts = Double(millivolts) / 1000
-            let usable = volts >= 2.5 && volts <= 4.5
-            let percent = usable ? Int(max(0, min(100, ((volts - 3.3) / 0.85 * 100).rounded()))) : nil
-            virtual.battery(volts: usable ? volts : nil, percent: percent)
-            if let percent, let transport = senseTransport {
+            let reading=WandSenseBattery(millivolts,charging:charging)
+            virtual.battery(volts:reading?.volts,percent:reading?.percent)
+            if let percent=reading?.percent, let transport = senseTransport {
                 batteryHistory.sample(millivolts: millivolts, percent: percent, charging: charging,
                     transport: transport.rawValue, mode: deskSleep.sleeping ? .deskSleep : restDetection.parked ? .resting : .active,
                     awakeUntil: updateWork.expiresAt)

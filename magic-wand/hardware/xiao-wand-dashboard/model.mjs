@@ -202,6 +202,7 @@ export function linkedState(flag){
 // First appearance in Debug on main, from the commit that introduced each
 // card. Keep this date when renaming a control. New flags need one entry.
 const addedAt=new Map([
+  [1798829631, 'switch-wands'],
   [1798742100, 'editor-history'],
   [1798738801, 'pause-hud'],
   [1798738800, 'pause-review'],
@@ -302,6 +303,7 @@ export function impactHint(flag,kind){
   return [kind+' · '+flag.name,kind==='Visual'?'Only what you see changes. The controls work the same way.':'This changes how the Wand works.',flag.note];
 }
 const experiments={
+  'switch-wands':'Release the controls on one Wand. Press and release a button on another saved Wand. Wait for its name. If you’re recording, the same recording continues. Use the new Wand to finish.',
   'wand-animations':'Turn this off mid-trail. The effects stop and your HUD still responds. Power Mode saves your choice here and in Settings.',
   'editor-history':'In a short file in VS Code, visit two locations. Hold the mouse button, swipe sideways and release. Compare with an unwrapped line wider than the editor.',
   'pause-hud':'Open Home. Reach out to an outer button. Touch the pad, move your wrist back, then lift and continue from that button.',
@@ -438,6 +440,7 @@ const ageUnits=[[365.25*86400,'year'],[365.25*7200,'month'],[604800,'week'],[864
 // Record the most recent change a person can feel or use. A build,
 // reordered pin or copy edit alone is not a new version of a feature.
 const updatedAt=new Map([
+  [1798829631,'switch-wands','Use the first press on another saved Wand to switch to it.'],
   [1798807429,'notification-drag','After you flick a banner away, the pointer returns to where you pressed.'],
   [1798769960,'page-ramp','A fresh flick starts with normal wheel steps. Smaller steps make it easier to speed up again after slowing down.'],
   [1798745083,'early-scroll','A steady tilt could start with a jump. The first wheel step now matches the speed of your tilt.'],
@@ -601,6 +604,7 @@ const purposes=Object.freeze({
   "touch-centre": "You can bring the pointer back to the middle of the screen and keep the mouse button free for double-clicks. Tap the pad twice, lightly enough that the switch doesn’t click.",
   "hud-right-click": "One tap switches apps. Two taps from a closed HUD open the shortcut menu at the pointer.",
   "pause-hud": "Keep your place while you move your wrist back. You can reach a distant button in two short movements.",
+  "switch-wands": "Checks for a new press and release on a saved Wand. Touching it, moving it or plugging it in keeps the current Wand in control. Release any held buttons first. Your recording carries on when you switch.",
   "editor-history": "A sideways swipe can go back or forward in VS Code. The Wand leaves long lines, review sessions and areas it cannot identify alone.",
   "pause-review": "While you select text, moving the pointer around should leave the current change or file alone.",
   "hud-transitions": "You wanted the buttons to open smoothly without turning the trail, ivy or pictures back on.",
@@ -799,6 +803,7 @@ const decisionHistory=Object.freeze({
       "31 Dec 2026 · You kept double-click to right-click. V1 replaces it with switching apps until you choose Latest or restart.")
   ],
   "pause-hud":["31 Dec 2026 · Let Current app keep aiming through the whole two-button shortcut, even with your thumb on the pad.","31 Dec 2026 · Hold your aim on the pad. Touch to aim HUD still takes priority if you use it."],
+  "switch-wands":["1 Jan 2027 · The first press selects the Wand. Its name appears when you can use it. Use Wand still lets you choose manually."],
   "editor-history":["31 Dec 2026 · When the text fits, use a sideways swipe to return to a previous location. Keep sideways scrolling for wider content, even at either end."],
   "pause-review":["31 Dec 2026 · Pause clockwise and anticlockwise jumps while using the touchpad in both VS Code review modes."],
   "hud-transitions":[changeOfMind("30 Dec 2026 · Power Mode turned off all HUD motion together with the trail.",
@@ -1084,6 +1089,7 @@ export const FEATURE_PROCESSING_PATHS = {
   "updateRoom":"A new Debug version briefly replaces the sky with a white room. You can still use the controls. Reduce Motion keeps the scene still.",
   "nearestHUDSelection":"Off gives the item you were aiming at a little more room before the next one takes over. On picks the closest item when you first reach the ring. This can correct a sideways start or switch items after a small wobble. Sensitivity and Smooth HUD selection stay the same.",
   "smoothHUDSelection":"On smooths the way the outline stretches as you aim. Off follows each movement directly. Both select the same item at the same time. Your HUD sensitivity stays the same. Reduce Motion skips the animation.",
+  "autoSwitchWands": "On by default. Press a button on another saved Wand to switch when you’re idle. Turn it off to choose with Use Wand instead.",
   "customHUDAim": "On by default at 125%. Turn it off to use 100% without losing the percentage you saved. The pointer, volume and zoom keep their usual speed.",
   "keepFollowUpsOpen": "On by default. A menu you already left open stays open either way.",
   "recordingLevel":"Agent Flow shares a volume reading while recording. The Wand receives no audio or words and saves no levels. In silence or without a fresh reading, the light stays dim and steady. Requires Match the light to your speed and independent recording lights.",
@@ -1233,7 +1239,7 @@ export function receiverFeatures(actions,ageMs=0){
     const needs=gyro&&!facts?.settings?.values?.gyroRotation?[...rotationNeeds,'Gyro rotation']:rotationNeeds;
     return [needs.length?'Turn on '+needs.join(' and ')+'.':'',!facts?.deskCalibration?.known?'Set the Wand on the desk until calibration finishes.':''].filter(Boolean).join(' ');
   };
-  const keys={'wand-animations':'wandAnimations','hud-backgrounds':'hudBackgrounds','pause-hud':'pauseHUDOnTouch','editor-history':'editorHistory','pause-review':'pauseReviewOnTouch','hud-transitions':'hudTransitions','calm-hud':'calmHUDScenes','flow-circling':'agentFlowCircling','recording-preview':'recordingPreview','bedtime-trail':'bedtimeTrail','nearest-hud':'nearestHUDSelection','spell-stats':'spellStats','outer-levels':'outerLevels','cinematic-spells':'cinematicSpells','nature-trail':'natureTrail','trail-transitions':'trailTransitions',"landing-aim":"landingAim","live-voice":"recordingLevel","voice-notice":"speechUnavailable","app-gestures":"appGestures","debug-shortcut":"debugShortcut","held-shortcuts":"heldShortcuts","ink-exit":"writingDoubleClickExit","ink-screenshot":"writingScreenshots","ink-reader":"localInkReader","ink-history":"writingHistory","pointer-trail":"pointerTrail","press-point":"clickAtPress","update-room":"updateRoom","move-hud":"movableHUD","free-aim":"freeAimCorrections","slow-aim":"slowAimRecovery","smooth-hud":"smoothHUDSelection","hud-aim":"customHUDAim","hud-follow-up":"keepFollowUpsOpen","pulse-speed":"activityPulses","better-taps":"betterDoubleTap","relative-brake":"relativeScrollBrake",'scroll-brake':'scrollBrake','direct-scroll':'directScrolling','resume-hud':'resumeHUDSelection','hud-colours':'hudColours','parked-hud':'parkedHUDTouch','scroll-direction-lock':'scrollDirectionLock','header-drag':'headerDrag','control-drag':'controlDrag','notification-drag':'notificationDrag','beam-drag':'debugBeamDrag','early-scroll':'earlyScroll','elevation-gain':'elevationGain',
+  const keys={'switch-wands':'autoSwitchWands','wand-animations':'wandAnimations','hud-backgrounds':'hudBackgrounds','pause-hud':'pauseHUDOnTouch','editor-history':'editorHistory','pause-review':'pauseReviewOnTouch','hud-transitions':'hudTransitions','calm-hud':'calmHUDScenes','flow-circling':'agentFlowCircling','recording-preview':'recordingPreview','bedtime-trail':'bedtimeTrail','nearest-hud':'nearestHUDSelection','spell-stats':'spellStats','outer-levels':'outerLevels','cinematic-spells':'cinematicSpells','nature-trail':'natureTrail','trail-transitions':'trailTransitions',"landing-aim":"landingAim","live-voice":"recordingLevel","voice-notice":"speechUnavailable","app-gestures":"appGestures","debug-shortcut":"debugShortcut","held-shortcuts":"heldShortcuts","ink-exit":"writingDoubleClickExit","ink-screenshot":"writingScreenshots","ink-reader":"localInkReader","ink-history":"writingHistory","pointer-trail":"pointerTrail","press-point":"clickAtPress","update-room":"updateRoom","move-hud":"movableHUD","free-aim":"freeAimCorrections","slow-aim":"slowAimRecovery","smooth-hud":"smoothHUDSelection","hud-aim":"customHUDAim","hud-follow-up":"keepFollowUpsOpen","pulse-speed":"activityPulses","better-taps":"betterDoubleTap","relative-brake":"relativeScrollBrake",'scroll-brake':'scrollBrake','direct-scroll':'directScrolling','resume-hud':'resumeHUDSelection','hud-colours':'hudColours','parked-hud':'parkedHUDTouch','scroll-direction-lock':'scrollDirectionLock','header-drag':'headerDrag','control-drag':'controlDrag','notification-drag':'notificationDrag','beam-drag':'debugBeamDrag','early-scroll':'earlyScroll','elevation-gain':'elevationGain',
     'page-ramp':'pageRamp',
     'native-curve':'nativeScrollCurve','op1-aim':'op1Aim','calibration-notice':'calibrationNotice','desk-calibration':'automaticCalibration','smooth-page':'smoothPageScroll','single-resize':'singleHoldResize','on-pad-double':'onPadDoubleClick','pad-free-double':'padFreeDoubleClick','native-triple':'nativeTripleClick','gyro-rotation':'gyroRotation','upward-aim':'upwardAim','shot-preview':'screenshotPreview','shot-cursor':'screenshotCursor',smoothing:'pointerSmoothing','output-interpolation':'pointerOutputInterpolation',stillness:'holdingStillDetection',filtering:'pointerFiltering',catchup:'pointerCatchup',playback:'pointerPlayback',rotation:'orientationCompensation','hud-touch':'touchToAimHUD',flick:'flickScroll','review-axis':'reviewAxisGestures',guide:'wandGuide',touch:'touchToMove',drag:'nativeDragging',scroll:'heldScrolling',acceleration:'pointerAcceleration','scroll-smoothing':'heldScrollSmoothing','quiet-hold':'quietMouseHold','auto-click':'tapToClick',inversion:'verticalInversion','touch-light':'touchLight','touch-centre':'touchRecenter','hud-right-click':'hudRightClick',screenshot:'screenshotTripleClick','fine-page':'finePageScroll','circle-shot':'circleScreenshot','rainbow-shot':'rainbowScreenshot','held-hud-pointer':'pointerDuringHUD','scroll-latch':'sustainedScroll','fractional-steps':'fractionalPointer','sensor-step-limit':'longGapProtection',jolt:'buttonJoltGuard','drop-guard':'dropJoltGuard',swap:'swapBottomKeys'};
   const flag=(id,label,value,note='',inactive=false)=>{
@@ -1345,6 +1351,7 @@ export function receiverFeatures(actions,ageMs=0){
   const castHint=(!trailPreview||trailPreview>=22)?'Keep changing direction to cast. If your thumb slips, touch the pad again within 0.36 seconds and keep shaking. The pointer stops as soon as you lift. Circles stay clear while recording. With the HUD open, draw two loose loops to start the illustrated journey.':trailPreview>=19?'Keep changing direction to cast. Circles alone leave the page clear.':
     'Magic Trail V'+trailPreview+' uses '+(trailPreview>=14&&trailPreview<17?'quick changes of direction':'circles')+' to cast.';
   const flags=[
+    flag('switch-wands','Switch Wands automatically',facts?.settings?.values?.autoSwitchWands,'Press a button on another saved Wand to switch. The first press only switches Wands. Recording continues. Wait for its name before pressing again. Listening uses more battery on the spare.',!sense),
     flag('pointer-trail','Magic Trail',facts?.settings?.values?.pointerTrail,'Sweep the Wand to leave streams of light. '+castHint,!sense),
     flag('press-point','Click where I pressed',facts?.settings?.values?.clickAtPress,'A short tap clicks the spot where you pressed. It still waits for release so you can scroll or use a shortcut.',!contextual),
     flag('page-ramp','Gradual scrolling in Codex and Chrome',facts?.settings?.values?.pageRamp,'After you slow down, smaller steps grow gradually as you speed up again.',!pageScrolling||!contextual||smooth||handScroll||facts?.settings?.values?.nativeScrollCurve===true||oldFine),
@@ -1708,8 +1715,13 @@ export function contactsForFirmware(firmware,observedRest=null,calibration=null)
 function reportedInput(pin,inputs){
   return {active:0,...(inputs.find(input=>input.pin===pin)??{pin,group:'unknown',name:'Unknown command'}),source:'report'};
 }
+// The board keeps the mouse bit logical for older Receivers. Undo only
+// that encoding for raw pin displays. The other lead is sampled separately.
+export function physicalLevel(pin,level,firmware,normallyOpenMouse){
+  return firmware>=32&&pin===normallyOpenMouse?1-level:level;
+}
 // No additional GPIO reads: unsampled/reserved pins remain explicitly unknown.
-export function rawGPIO(levels,firmware,fresh,positions=null,observedRest=null,calibration=null){
+export function rawGPIO(levels,firmware,fresh,positions=null,observedRest=null,calibration=null,normallyOpenMouse=null){
   const inputs=inputsForFirmware(firmware,observedRest,calibration);
   positions=positionsForFirmware(positions,firmware,calibration);
   return Array.from({length:11},(_,n)=>{
@@ -1719,7 +1731,8 @@ export function rawGPIO(levels,firmware,fresh,positions=null,observedRest=null,c
     const active=input.group==='unknown'?null:value.level===input.active;
     const position=Object.entries(positions??{}).find(([,entry])=>entry.pin===pin)?.[0]?.replaceAll('-',' ');
     const meaning=input.group==='unknown'?input.name:input.group==='touch'?(active?'Touched':'Not touched'):input.group==='click'?(directWiring(firmware)?`Mouse button ${active?'pressed':'released'}`:`${input.name} ${active?'closed':'open'}`):position?`${position[0].toUpperCase()+position.slice(1)} key ${active?'closed':'open'}`:`Key wire ${active?'closed':'open'} · position unverified`;
-    return {pin,level:value.level?'HIGH (1)':'LOW (0)',changes:String(value.changes),meaning,active};
+    const physical=physicalLevel(pin,value.level,firmware,normallyOpenMouse);
+    return {pin,level:physical?'HIGH (1)':'LOW (0)',changes:String(value.changes),meaning,active};
   });
 }
 export function validateKeyPositions(value){
@@ -1879,7 +1892,9 @@ export class PinReports {
       this.changesAt[input.pin]={now,count};
       const label=input.group==='touch'&&this.touchSignalOnly?'Touch signal · source unverified':
         pinLabel(input,b.level,this.firmware,positions);
-      changes.push({pin:input.pin,from:a.level,to:b.level,count,label});
+      const physical=level=>physicalLevel(input.pin,level,this.firmware,this.normallyOpenMouse);
+      changes.push({pin:input.pin,from:physical(a.level),to:physical(b.level),count,
+        label:input.pin===this.restMouse?'Rest contact · readings only':label});
     }
     const {press,rest}=contactsForFirmware(this.firmware,this.observedRest,this.calibration),a=previous?.[press],b=previous?.[rest],p=report[press],r=report[rest];
     if(p&&(rest===null||r)){

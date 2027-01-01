@@ -1085,6 +1085,67 @@ do {
     }
  }
 }
+// Keep the thumb on the pad throughout. The mechanical release ends the
+// scroll on its own. No intervening touch lift resets the input owner.
+// Use Ethan's sequence of long and short holds, including failed AX hits,
+// with synthetic motion. Compare each press with a fresh controller.
+do {
+ let lengths=[822,490,615,552,493,468,511,629,541,764]
+ let known=[true,false,false,true,true,true,false,false,true,false]
+ func run(_ h:Harness,_ length:Int,_ hz:Int,_ sign:Double,_ start:Double,_ confirmed:Bool,_ phase:Int,_ app:String)->[Int64] {
+    let c=h.heldScroll,s=c.sustained
+    c.hasEarlyRecognition=true;c.hasScrollBrake=true;c.hasRelativeBrake=true
+    c.hasPageRamp=true;c.hasScrollDirectionLock=true;s.hasSmoothing=false
+    c.begin(now:start,sustain:true,resolving:true,hasContextualMouseHold:true)
+    expect(s.velocityX==0 && s.velocityY==0 && !s.canBrake && s.referenceSpeed==0,"fresh hold")
+    let dt=1/Double(hz),duration=Double(length)/1000
+    var clock=start, next=0.020
+    let before=h.posted.count
+    for i in 1...Int(duration*Double(hz)) {
+       let elapsed=Double(i)*dt;clock=start+elapsed
+       if (elapsed>=0.040 && elapsed-dt<0.040) {
+         expect(c.setTarget(scrollable:true,now:clock,confirmedPage:confirmed,bundleIdentifier:app,pageOwner:99),"target")
+       }
+       let peak=phase==0 ? 60.0 : 14.0
+       let hand:Double
+       if elapsed<0.19 {hand=peak}
+       else if elapsed<0.265 {hand=0}
+       else if phase==0 {hand=0}
+       else if phase==1 {hand = -65}
+       else {hand = -(12+min(80,(elapsed-0.265)*450))}
+       c.confirmHeld(now:clock)
+       _=c.sample(x:0,y:hand*sign,dt:dt,now:clock)
+       if elapsed>=next {next+=0.02;h.tick(clock)}
+    }
+    let end=start+duration
+    let line=c.finishPage(now:end,duration:duration)
+    _=c.end(now:end)
+    let result=h.posted.dropFirst(before).map(dy)
+    let count=h.posted.count
+    h.tick(end+0.004)
+    expect(h.posted.count==count,"no late wheel step after release")
+    let out=result+[Int64(line)]
+    expect(out.contains{sign*Double($0)>0} && !out.contains{sign*Double($0)<0},"fresh direction or single brake reversed at "+String(hz)+" length "+String(length))
+    return out
+ }
+ for hz in [104,167,208,416] {
+  for sign in [-1.0,1.0] {
+   for app in ["com.openai.codex","com.google.Chrome","native"] {
+    for gap in [0.015,0.075,0.30] {
+     let h=Harness()
+     var at=1.0
+     for (i,length) in lengths.enumerated() {
+       let dir=i%4<2 ? sign : -sign
+       let reused=run(h,length,hz,dir,at,known[i],i%3,app)
+       let clean=run(Harness(),length,hz,dir,at,known[i],i%3,app)
+       expect(reused==clean,"a prior brake must not affect the next hold")
+       at+=Double(length)/1000+gap
+     }
+    }
+   }
+  }
+ }
+}
 // Ethan: the first return can be a brake even when it is faster. Only a
 // distinct push after easing should turn the page at a lower hand speed.
 // Exercise the real held path, including 60 Hz wheel output and release.

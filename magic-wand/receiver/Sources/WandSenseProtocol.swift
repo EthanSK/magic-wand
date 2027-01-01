@@ -10,7 +10,7 @@ import Foundation
 //     gx..gz are their mean, firstUs the first reading's time (firmware d+).
 //   V millivolts,charging
 //   E text   firmware event (logged only)
-// Host commands: ? identity, H heartbeat, Lrrggbb light, M0/M1/M2 sensor, Z sleep, X end.
+// Host commands: ? identity, H heartbeat, Lrrggbb light, M0/M1/M2 sensor, Z idle sleep, ZM manual sleep, WD rest probe, X end.
 //
 // Wire channel names stay the dashboard's legacy wand-v1 keys: thumb=D8,
 // index=D9, middle=D10. They are compatibility aliases for the wire channels
@@ -100,6 +100,46 @@ enum WandSenseLine: Equatable {
         case "U": return WandSenseUpdateReply.parse(body).map { .update($0) }
         default: return nil
         }
+    }
+}
+
+/// The same single-cell estimate for the selected Wand, spare and history.
+/// Never copy a sample into a different board or refresh its date on a poll.
+struct WandSenseBattery {
+    let millivolts:Int, charging:Bool, measured:Date
+    init?(_ mv:Int, charging:Bool, measured:Date=Date()) {
+        guard (2500...4500).contains(mv) else{return nil}
+        millivolts=mv;self.charging=charging;self.measured=measured
+    }
+    var volts:Double {Double(millivolts)/1000}
+    var percent:Int {Int(max(0,min(100,((volts-3.3)/0.85*100).rounded())))}
+    func label(live:Bool, now:Date=Date())->String {
+        let age=now.timeIntervalSince(measured)
+        guard age>=0 else{return "Battery unknown"}
+        let charge="≈\(percent)%" + (charging ? " · charging" : "")
+        if live && age<=15 {return charge}
+        let ago=age<60 ? "\(Int(age))s" : age<3600 ? "\(Int(age/60))m" :
+            age<86400 ? "\(Int(age/3600))h" : "\(Int(age/86400))d"
+        return "Last \(charge) · \(ago) ago"
+    }
+}
+
+/// USB power and the charging LED are separate. Full batteries and a
+/// power-only cable still count. Older boards can only report charging.
+enum WandSensePower {
+    static let vbusFirmware = 33
+    static func supplied(_ line:WandSenseLine, firmware:Int, wired:Bool) -> Bool? {
+        switch line {
+        case .event(let report) where firmware >= vbusFirmware:
+            guard report == "vbus 0" || report == "vbus 1" else{return nil}
+            return wired || report == "vbus 1"
+        case .battery(_,let charging) where firmware < vbusFirmware:
+            return wired || charging
+        default:return nil
+        }
+    }
+    static func standby(manual:Bool, firmware:Int) -> String {
+        manual && firmware >= vbusFirmware ? "ZM" : WandSenseCommand.sleep
     }
 }
 

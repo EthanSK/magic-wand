@@ -37,11 +37,17 @@ struct WandSenseRoster: Codable, Equatable {
     }
     // A port, enumeration order and the firmware revision are never identity.
     // An unrecognised second device requires a choice, even on the same cable.
-    static func initial(wired:[String], remembered:Self?, fixed:String?, unresolved:Bool) -> String? {
+    static func initial(wired:[String], remembered:Self?, fixed:String?, unresolved:Bool,
+                        automatic:Bool=false) -> String? {
         if let fixed { return fixed }
         guard !unresolved else { return nil }
         if wired.isEmpty { return remembered?.id }
         if wired.count == 1,let only=wired.first {
+            // A spare may be charging while Receiver restarts. If the saved
+            // radio Wand is also the user's explicit default, the cable
+            // alone must not take control. The spare can ask with a press.
+            if automatic,let saved=remembered,saved.preferred==saved.id,
+               saved.labels[only] != nil {return saved.id}
             return remembered == nil || remembered?.labels[only] != nil ? only : remembered?.id
         }
         guard let preferred=remembered?.preferred,wired.filter({$0 == preferred}).count == 1 else {return nil}
@@ -55,10 +61,8 @@ struct WandSenseRoster: Codable, Equatable {
 /// Nordic UART devices are never opened: they neither advertise the Sense
 /// name nor answer the wand-sense-1 identity.
 ///
-/// Other enrolled Wands may be held on a quiet standby connection so they
-/// are ready to choose. A standby is asked only for its identity: it gets no
-/// host session, heartbeat or command, and none of its bytes reach the
-/// session. Input moves to it only through an explicit `choose`.
+/// Enrolled Wands stay on separate connections. Only a verified, released
+/// spare can request selection, and only while the selected Wand is idle.
 final class WandSenseLink: NSObject, CBCentralManagerDelegate, CBPeripheralDelegate {
     enum Transport: String { case usb = "USB", bluetooth = "Bluetooth" }
     static let vendor = 0x2886, product = 0x8045 // Original Sense running firmware; bootloader 0x0045 is never opened.
@@ -127,7 +131,7 @@ final class WandSenseLink: NSObject, CBCentralManagerDelegate, CBPeripheralDeleg
     private var central: CBCentralManager?, peripheral: CBPeripheral?, rx: CBCharacteristic?
     private var bleFramer = WandSenseFramer(), bleStartedAt = 0.0, bleIdentifyAt = 0.0, scanning = false
     private var ignoredPeripherals: Set<UUID> = []
-    // Standby: another enrolled Wand, connected and identified, never in session.
+    // Standby connections never feed the selected input session.
     private final class Standby {
         let id: String, peripheral: CBPeripheral
         var rx: CBCharacteristic?, framer = WandSenseFramer()
@@ -252,6 +256,7 @@ final class WandSenseLink: NSObject, CBCentralManagerDelegate, CBPeripheralDeleg
         let locked = updating?() == true
         if locked {
             endInspection()
+            stopListening()
         } else {
             readInspection()
             if switching && t >= switchDeadline { restorePrevious() }
@@ -270,12 +275,15 @@ final class WandSenseLink: NSObject, CBCentralManagerDelegate, CBPeripheralDeleg
             onLog?("SENSE_BLUETOOTH_CONNECT_TIMEOUT"); closeBluetooth()
         }
         maintainStandby(t, locked: locked)
+        maintainListeners(at:t)
         updateScan()
     }
 
     private func fail(_ transport: Transport, reason: String) {
         switch transport { case .usb: closeUSB(); usbRetryAfter = now + 0.5; case .bluetooth: closeBluetooth() }
         guard active == transport else { return }
+        if info?.id==automaticTarget {automaticTarget=nil}
+        selectedInput(at:now)
         active = nil; info = nil
         radioKeys.removeAll() // A lost session looks again at which keys this Mac holds.
         refreshChoices()
@@ -315,6 +323,7 @@ final class WandSenseLink: NSObject, CBCentralManagerDelegate, CBPeripheralDeleg
             }
             if transport == .usb && roster?.labels[identity.id] == nil && fixedID == nil { onPin?(identity.id) }
             active = transport; info = identity; lastLineAt = arrival; heartbeatAt = 0
+            selectedBattery=nil
             deciding=false; switching=false; switchFailed=false; previousID=nil
             if transport == .bluetooth, let peripheral { noteSighting(identity.id, peripheral) }
             onReady?(identity, transport)
@@ -323,6 +332,10 @@ final class WandSenseLink: NSObject, CBCentralManagerDelegate, CBPeripheralDeleg
         }
         guard active == transport else { return }
         lastLineAt = arrival
+        if case .battery(let mv,let charging)=line,let id=info?.id {
+            selectedBattery=WandSenseBattery(mv,charging:charging)
+            if let selectedBattery {batteries[id]=selectedBattery}
+        }
         onLine?(line, arrival)
     }
 
@@ -410,7 +423,7 @@ final class WandSenseLink: NSObject, CBCentralManagerDelegate, CBPeripheralDeleg
         radioKeys[id]=(known,t+(known ? 300 : 30))
         return known
     }
-    /// Verified by its own reply and connected right now, without a session.
+    /// Verified by its own reply and connected right now, without control.
     var standbyIDs:Set<String> {
         Set(standby.values.filter { $0.verified && $0.peripheral.state == .connected }.map(\.id))
     }
@@ -431,6 +444,8 @@ final class WandSenseLink: NSObject, CBCentralManagerDelegate, CBPeripheralDeleg
         retarget(previous)
     }
     private func retarget(_ target:String?) {
+        automaticTarget=nil
+        stopListening()
         deciding=false
         if let active {send(WandSenseCommand.ending(restarting:false));fail(active,reason:"Wand selection")}
         closeUSB();closeBluetooth();ignoredPeripherals.removeAll();refusedStandby.removeAll()
@@ -476,7 +491,8 @@ final class WandSenseLink: NSObject, CBCentralManagerDelegate, CBPeripheralDeleg
             // Give every attachment a chance to identify before accepting
             // Bluetooth. Never resolve a partial list by its arrival order.
             if !unresolved || fixedID != nil || now-(decisionStarted ?? now)>4+Double(ports.count) {
-                pinnedID=WandSenseRoster.initial(wired:wired,remembered:roster,fixed:fixedID,unresolved:unresolved)
+                pinnedID=WandSenseRoster.initial(wired:wired,remembered:roster,fixed:fixedID,unresolved:unresolved,
+                                                  automatic:autoEnabled?()==true)
                 if unresolved && pinnedID == nil { pinnedID=roster?.id }
                 deciding=false
             }
@@ -628,6 +644,214 @@ final class WandSenseLink: NSObject, CBCentralManagerDelegate, CBPeripheralDeleg
         else if !want && scanning { scanning = false; central.stopScan() }
     }
 
+
+    // Only a new sample on this connection can be current. The other
+    // readings may still be useful in Use Wand, with their original age.
+    private var batteries=[String:WandSenseBattery]()
+    private var selectedBattery:WandSenseBattery?
+    var currentBattery:WandSenseBattery? {active == nil || info == nil ? nil : selectedBattery}
+    func batteryLabel(_ id:String,now:Date=Date())->String {
+        guard let reading=batteries[id] else{return "Battery unknown"}
+        let live=info?.id==id ? currentBattery != nil : listeners[id]?.receivedBattery==true
+        return reading.label(live:live,now:now)
+    }
+
+    // MARK: Automatic selection
+
+    // Both firmwares suppress input reports outside a live host session.
+    // Keep these connections out of the selected Wand's transport, program,
+    // diagnostics, pointer and battery history. No sensor requests.
+    private final class Listener {
+        let id:String, path:String?, fd:Int32, entry:UInt64, opened:Double
+        var source:DispatchSourceRead?
+        var framer=WandSenseFramer()
+        var input:WandStandbyInput?
+        var receivedBattery=false
+        init(_ id:String, at:Double, path:String?=nil, handle:Int32 = -1, entry:UInt64=0) {
+            self.id=id; self.path=path; self.fd=handle; self.entry=entry; opened=at
+        }
+    }
+    private var listeners=[String:Listener]()
+    private var listenAfter=[String:Double]()
+    private var automaticTarget:String?
+    private var lastSelectedInput = -Double.infinity
+    var recentInputWindow=0.0
+    var autoEnabled:(()->Bool)?
+    var canTakeOver:(()->Bool)?
+    var automaticReady:(()->Bool)?
+    var switched:((String)->Void)?
+
+    func selectedInput(at time:Double) {
+        lastSelectedInput=time
+        guard !listeners.isEmpty else{return}
+        for l in listeners.values where l.input?.armed==true {l.input?.disarm()}
+    }
+
+    private func listeningAllowed(_ id:String)->Bool {
+        started && !deciding && pinnedID != nil && pinnedID != id && info?.id != id &&
+        fixedID == nil && !switching && updater==nil && updating?() != true &&
+        roster?.labels[id] != nil && autoEnabled?()==true
+    }
+
+    private func available(_ id:String, at time:Double)->Bool {
+        guard listeningAllowed(id), automaticTarget==nil, time-lastSelectedInput>=recentInputWindow,
+              canTakeOver?()==true, canChangeTransport?()==true else{return false}
+        if active != nil {return time-lastLineAt <= Self.staleSeconds}
+        return fd<0 && peripheral==nil
+    }
+
+    @discardableResult private func sendSpare(_ command:String, to listener:Listener)->Bool {
+        let data=Data(("\n"+command+"\n").utf8)
+        if listener.fd>=0 {
+            return data.withUnsafeBytes {write(listener.fd,$0.baseAddress,data.count)}==data.count
+        }
+        guard let link=standby[listener.id],link.verified,let channel=link.rx,
+              link.peripheral.state == .connected else{return false}
+        let fast=channel.properties.contains(.writeWithoutResponse)
+        if fast && !link.peripheral.canSendWriteWithoutResponse {return false}
+        link.peripheral.writeValue(data,for:channel,type:fast ? .withoutResponse : .withResponse)
+        return true
+    }
+
+    private func stopListener(_ id:String, retry:Double=0, sleep:Bool=false) {
+        guard let l=listeners.removeValue(forKey:id) else{return}
+        if let input=l.input {
+            sendSpare(sleep ? input.sleepCommand : WandSenseCommand.end,to:l)
+        }
+        l.source?.cancel()
+        if retry>0 {listenAfter[id]=now+retry}
+    }
+
+    private func stopListening() {
+        for id in Array(listeners.keys) {stopListener(id)}
+    }
+
+    private func arm(_ l:Listener, info:WandSenseInfo, at time:Double) {
+        guard info.id==l.id, listeningAllowed(info.id),let monitor=WandStandbyInput(info,now:time,wired:l.path != nil)
+        else {stopListener(l.id,retry:30);return}
+        l.input=monitor
+        // H stops the offline blink. Explicitly darken the last white frame
+        // rather than leave it lit for the whole listening period.
+        if !sendSpare("H\nL000000",to:l) {stopListener(l.id,retry:5)}
+    }
+
+    private func inspectSpare(_ l:Listener, lines:[String], at time:Double) {
+        guard listeners[l.id] === l else{return}
+        guard listeningAllowed(l.id) else{stopListener(l.id);return}
+        var requested=false
+        for raw in lines {
+            guard let line=WandSenseLine.parse(raw) else{continue}
+            if case .info(let identity)=line {
+                guard identity.id==l.id else{
+                    if let p=l.path {inspected.removeValue(forKey:p)}
+                    stopListener(l.id,retry:5);return
+                }
+                if l.input==nil {arm(l,info:identity,at:time)}
+                continue
+            }
+            guard l.input != nil else{continue}
+            if case .battery(let mv,let charging)=line {
+                let reading=WandSenseBattery(mv,charging:charging)
+                l.receivedBattery=reading != nil
+                if let reading {batteries[l.id]=reading}
+                onChoices?()
+            }
+            // Only a physical report can make a request. Do not inspect
+            // the Mac's interaction state for every background frame.
+            let clear:Bool
+            if case .event(let text)=line, text.hasPrefix("in ") {
+                clear=available(l.id,at:time)
+            } else {clear=true}
+            if l.input?.receive(line,at:time,available:clear)==true {requested=true}
+            if l.input?.invalid==true {
+                // Never create a heartbeat loop on an unconfigured board.
+                // Let it finish setup or sleep without a host.
+                if case .event(let event)=line,event.hasPrefix("map ") {
+                    stopListener(l.id,retry:310)
+                } else {stopListener(l.id,retry:5)}
+                return
+            }
+            if l.input?.pressing==true {
+                if listeners.values.contains(where:{$0 !== l && $0.input?.pressing==true}) {
+                    for item in listeners.values {item.input?.disarm()}
+                }
+            }
+        }
+        guard requested, l.input?.pressing==false, now-time<=Self.staleSeconds, available(l.id,at:now),
+              listeners.values.allSatisfy({$0.input?.pressing != true}) else{return}
+        if let path=l.path {
+            // A replaced occupant of the same callout path has no claim.
+            pollPorts=nil
+            guard portsForPoll().running.contains(path),inventory[path]==l.entry else{
+                stopListener(l.id);return
+            }
+        }
+        // Use the manual selection transaction, including its identity,
+        // release, calibration, rollback and session-only guarantees.
+        if choose(l.id) {automaticTarget=l.id;onLog?("SENSE_AUTO_SELECT")}
+    }
+
+    private func openListener(_ id:String,path:String,entry:UInt64,at t:Double) {
+        guard let handle=exclusivePort(path) else{listenAfter[id]=t+5;return}
+        let l=Listener(id,at:t,path:path,handle:handle,entry:entry)
+        let source=DispatchSource.makeReadSource(fileDescriptor:handle,queue:WandInputLane.shared.bluetoothCallbacks)
+        listeners[id]=l;l.source=source
+        source.setCancelHandler {flock(handle,LOCK_UN);close(handle)}
+        source.setEventHandler { [weak self, weak l] in
+            let arrival=ProcessInfo.processInfo.systemUptime
+            WandInputLane.shared.sync {
+                guard let self,let l,self.listeners[id] === l else{return}
+                var bytes=[UInt8](repeating:0,count:4096)
+                let n=read(handle,&bytes,bytes.count)
+                if n>0 {
+                    var batch=[String]()
+                    bytes.withUnsafeBytes { raw in
+                        l.framer.feed(UnsafeRawBufferPointer(rebasing:raw[0..<n])) {batch.append($0)}
+                    }
+                    self.inspectSpare(l,lines:batch,at:arrival)
+                } else if n==0 || (errno != EAGAIN && errno != EINTR) {self.stopListener(id,retry:2)}
+            }
+        }
+        source.resume()
+        if !sendSpare(WandSenseCommand.identify,to:l) {stopListener(id,retry:5)}
+    }
+
+    private func maintainListeners(at t:Double) {
+        if let target=automaticTarget,info?.id==target,active != nil,
+           automaticReady?()==true,let name=roster?.labels[target] {
+            automaticTarget=nil;onLog?("SENSE_AUTO_SELECTED");switched?(name)
+        }
+        for l in Array(listeners.values) {
+            guard listeningAllowed(l.id) else{stopListener(l.id);continue}
+            if let path=l.path {
+                guard inventory[path]==l.entry, wired.filter({$0==l.id}).count==1 else{stopListener(l.id);continue}
+            } else if standby[l.id]?.verified != true || wired.contains(l.id) {stopListener(l.id);continue}
+            guard let watch=l.input else{
+                if t-l.opened > Self.identifySeconds {stopListener(l.id,retry:5)}
+                continue
+            }
+            if watch.stale(at:t) {stopListener(l.id,retry:5);continue}
+            if watch.shouldSleep(at:t) {stopListener(l.id,retry:3,sleep:true);continue}
+            if watch.armed && !available(l.id,at:t) {l.input?.disarm()}
+            if t-watch.heartbeat >= Self.heartbeatSeconds {
+                if sendSpare(WandSenseCommand.heartbeat,to:l) {l.input?.heartbeatSent(at:t)}
+                else {stopListener(l.id,retry:5)}
+            }
+        }
+        guard autoEnabled?()==true,let roster else{return}
+        for id in roster.labels.keys where listeners[id]==nil && listeningAllowed(id) && t >= (listenAfter[id] ?? 0) {
+            if wired.contains(id) {
+                let ports=inspected.filter{$0.value.id==id && inventory[$0.key]==$0.value.entry}
+                guard ports.count==1,let item=ports.first,item.key != openedPath else{continue}
+                openListener(id,path:item.key,entry:item.value.entry,at:t)
+            } else if let link=standby[id],link.verified,link.peripheral.state == .connected {
+                let l=Listener(id,at:t)
+                listeners[id]=l
+                askStandby(link)
+            }
+        }
+    }
+
     // MARK: Standby
 
     /// The other enrolled Wands this Mac may hold a quiet connection to. A
@@ -674,6 +898,7 @@ final class WandSenseLink: NSObject, CBCentralManagerDelegate, CBPeripheralDeleg
     /// Returns true when a verified standby went away, so the caller can
     /// republish the rows. Row capabilities are deliberately not rotated.
     @discardableResult private func dropStandby(_ id:String, retry:Double? = nil) -> Bool {
+        if listeners[id]?.path==nil {stopListener(id)}
         guard let link=standby.removeValue(forKey:id) else { return false }
         central?.cancelPeripheralConnection(link.peripheral)
         if let retry { standbyRetry[id] = retry }
@@ -681,11 +906,12 @@ final class WandSenseLink: NSObject, CBCentralManagerDelegate, CBPeripheralDeleg
     }
 
     private func closeStandbys() {
+        stopListening()
         for id in Array(standby.keys) { dropStandby(id) }
         standbyWanted = []; standbyOpen = false
     }
 
-    /// The only thing ever written to a standby Wand. The identity query
+    /// Until identity is confirmed only this query is permitted. It
     /// starts no host session, so the board keeps its own light and sleep.
     private func askStandby(_ link:Standby) {
         guard let rx=link.rx, link.peripheral.state == .connected else { return }
@@ -701,23 +927,27 @@ final class WandSenseLink: NSObject, CBCentralManagerDelegate, CBPeripheralDeleg
         if let link=standby[id], link.peripheral !== p, !link.verified { dropStandby(id) }
     }
 
-    /// Standby bytes end here. Only an identity line is read; nothing reaches
+    /// Standby bytes end here. Even when switching is enabled nothing reaches
     /// the session, its timing, its stale clock or the input path.
     private func receiveStandby(_ p:CBPeripheral, _ c:CBCharacteristic, _ error:Error?) -> Bool {
         guard let link=standbyLink(p) else { return false }
-        guard error == nil, let value=c.value else { return true }
-        var ids:[String] = []
+        guard error == nil, let value=c.value else {
+            stopListener(link.id,retry:5);return true
+        }
+        var ids:[String] = [], records:[String]=[]
         link.framer.feed(value) { line in
+            records.append(line)
             if line.first == "I", case .info(let identity)=WandSenseLine.parse(line) { ids.append(identity.id) }
         }
-        guard !ids.isEmpty else { return true }
         if ids.contains(where: { $0 != link.id }) {
             // Not the Wand it was taken for: release it and forget the place.
             onLog?("SENSE_STANDBY_OTHER_BOARD")
             sightings = sightings.filter { $0.value !== p }
             ignoredPeripherals.insert(p.identifier); refusedStandby.insert(p.identifier)
             if dropStandby(link.id, retry: now + 30) { onChoices?() }
-        } else if !link.verified {
+        } else if let l=listeners[link.id],l.path==nil {
+            inspectSpare(l,lines:records,at:now)
+        } else if !ids.isEmpty && !link.verified {
             link.verified = true
             onLog?("SENSE_STANDBY_READY"); onChoices?()
         }
@@ -731,6 +961,7 @@ final class WandSenseLink: NSObject, CBCentralManagerDelegate, CBPeripheralDeleg
         if c.state != .poweredOn {
             // Peripheral objects do not outlive the radio: forget, never cancel.
             standbyEnded = standby.values.contains { $0.verified }
+            for l in Array(listeners.values) where l.path==nil {stopListener(l.id)}
             standby.removeAll(); sightings.removeAll(); standbyRetry.removeAll(); standbyWanted = []; discovery=Discovery()
         }
         if updaterStarted, let updater {
@@ -783,13 +1014,14 @@ final class WandSenseLink: NSObject, CBCentralManagerDelegate, CBPeripheralDeleg
         // A standby Wand slept or left. The session and the selection stay
         // exactly as they are; it is awaited again where it was last seen.
         if let link = standbyLink(p) {
+            stopListener(link.id,retry:2)
             standby.removeValue(forKey: link.id); standbyRetry[link.id] = now + 2
             if link.verified { onLog?("SENSE_STANDBY_LOST"); onChoices?() }
             return
         }
         guard p === peripheral else { return }
         peripheral = nil; rx = nil; bleFramer.reset()
-        if active == .bluetooth { active = nil; info = nil; onLost?(.bluetooth, "Bluetooth disconnected") }
+        if active == .bluetooth { automaticTarget=nil;selectedInput(at:now); active = nil; info = nil; onLost?(.bluetooth, "Bluetooth disconnected") }
         // The board has handed over: reach its updater at the same identity.
         if let updater, !updaterStarted {
             updaterHandoffTimer?.invalidate(); updaterHandoffTimer = nil

@@ -483,6 +483,145 @@ do {
     func tick(_ link:WandSenseLink) { WandInputLane.shared.sync{link.pollWithTelemetryAgeForTest(0)} }
     let telemetry=Data("Ein D0=1:0\n".utf8)
 
+    // Physical ownership is a full button cycle. The timing and levels in
+    // these fixtures come from protocol 1 and 2, never from a live device.
+    func spare(_ id:String,_ firmware:Int)->String {
+        "I"+usbIdentity.replacingOccurrences(of:first,with:id)
+            .replacingOccurrences(of:"-20",with:"-"+String(firmware))
+            .replacingOccurrences(of:":20}",with:":"+String(firmware)+"}")
+            .replacingOccurrences(of:"sense-1\"",with:firmware>=31 ? "sense-2\"":"sense-1\"")
+    }
+    func frame(_ sequence:Int,_ us:Int)->String {"S\(sequence),\(us),0,0,0,0,0,0,0,0,0,0,0"}
+    func report(_ code:String,_ counts:[Int:Int])->String {
+        let pins=code.map{Int(String($0)) ?? -1}
+        return "Ein "+(0...10).filter{code != "409768" || $0 != 2}.map{ pin->String in
+            let count=counts[pin] ?? 0
+            let level=(pins.prefix(2).contains(pin) ? 0:1) ^ (count%2)
+            return "D\(pin)=\(level):\(count)"
+        }.joined(separator:" ")
+    }
+    for (fw,code) in [(28,"207986"),(29,"209768"),(30,"209768"),(31,"2749--"),(31,"209768"),(32,"409768"),(33,"409768")] {
+        guard case .info(let id)=WandSenseLine.parse(spare(first,fw)) else{fatalError("identity")}
+        let key=Int(String(code.first!))!,touch=Int(String(code.dropFirst().first!))!
+        var monitor=WandStandbyInput(id,now:0)!
+        @discardableResult func input(_ raw:String,_ now:Double=0.01,_ allow:Bool=true)->Bool {
+            monitor.receive(WandSenseLine.parse(raw)!,at:now,available:allow)
+        }
+        if fw>=31 {precondition(!input("Emap "+code))}
+        precondition(!input(frame(0,50)))
+        precondition(!input(report(code,[key:1]))) // already held when connected
+        precondition(!input(report(code,[key:2])))
+        precondition(!input(report(code,[key:2,touch:1])))
+        precondition(!input(report(code,[key:3,touch:1]),0.02,false))
+        precondition(!input(report(code,[key:4])))
+        precondition(!input(report(code,[key:5])) && monitor.armed)
+        precondition(!input(report(code,[key:6]),0.03,false))
+        precondition(!input(report(code,[key:8]),0.04)) // dropped down
+        precondition(!input(report(code,[key:9]),0.05))
+        precondition(input(report(code,[key:10]),0.06))
+        precondition(!input(report(code,[key:10]),0.07))
+        precondition(!input(report(code,[key:11]),0.08))
+        let side=Int(String(Array(code)[2]))!
+        precondition(!input(report(code,[key:11,side:1]),0.09))
+        precondition(!input(report(code,[key:12,side:2]),0.10))
+        precondition(!monitor.invalid && !monitor.pressing && !monitor.armed)
+        precondition(!input(report(code,[key:12,side:3]),0.11))
+        precondition(input(report(code,[key:12,side:4]),0.12))
+        precondition(!monitor.shouldSleep(at:300.11) && monitor.shouldSleep(at:300.13))
+        if fw==33 {
+            precondition(!input("Evbus 1",0.122) && !monitor.shouldSleep(at:900))
+            precondition(!input("Evbus 0",0.125))
+            precondition(!monitor.shouldSleep(at:300.124) && monitor.shouldSleep(at:300.126))
+            var wired=WandStandbyInput(id,now:0,wired:true)!
+            _=wired.receive(WandSenseLine.parse("Evbus 0")!,at:0.1,available:true)
+            precondition(!wired.shouldSleep(at:1200))
+            precondition(WandSensePower.standby(manual:true,firmware:fw)=="ZM")
+        }
+        precondition(!input(report(code,[key:13,side:4]),0.13))
+        precondition(!input(report(code,[key:14,side:4]),1.2) && monitor.invalid)
+        monitor=WandStandbyInput(id,now:0)!
+        if fw>=31 {input("Emap "+code)}
+        input(frame(1,50));input(report(code,[:]))
+        input(frame(3,51));precondition(monitor.invalid)
+        monitor=WandStandbyInput(id,now:0)!
+        if fw>=31 {input("Emap "+code)}
+        input(frame(1,50));input(report(code,[:]))
+        // Firmware 28–30 checks the two left buttons. From 31 the
+        // saved layout supplies the two bottom ones.
+        let tri=[key:1,side:1,Int(String(Array(code)[fw<31 ? 4:3]))!:1]
+        if fw==33 {input("Evbus 1",0.1)}
+        precondition(!input(report(code,tri),0.12))
+        precondition(monitor.manualSleep && !monitor.shouldSleep(at:301))
+        precondition(!input(report(code,tri.mapValues{$0+1}),0.16))
+        precondition(monitor.shouldSleep(at:0.16))
+    }
+    let time=Date(timeIntervalSince1970:1_000_000)
+    let original=WandSenseBattery(3666,charging:false,measured:time)!
+    let secondBattery=WandSenseBattery(3630,charging:true,measured:time.addingTimeInterval(70))!
+    precondition(original.label(live:true,now:time)=="≈43%")
+    precondition(original.label(live:false,now:time.addingTimeInterval(8))=="Last ≈43% · 8s ago")
+    precondition(original.label(live:true,now:time.addingTimeInterval(66))=="Last ≈43% · 1m ago")
+    precondition(secondBattery.label(live:true,now:time.addingTimeInterval(71))=="≈39% · charging")
+    precondition(WandSenseBattery(0,charging:false)==nil)
+    precondition(WandSensePower.supplied(.battery(millivolts:3960,charging:true),firmware:32,wired:false)==true)
+    precondition(WandSensePower.supplied(.battery(millivolts:4200,charging:false),firmware:33,wired:false)==nil)
+    print("PASS: standby button cycles, held wake, missing edges, overlap, timeouts and D4 active-low mapping")
+    do {
+        let link=WandSenseLink(), a=CBPeripheral(), b=CBPeripheral()
+        var allowed=true, enabled=true, released=false, messages=[String](), activeLines=0
+        var devices=WandSenseRoster(id:second)
+        devices.names=[first:"Spare",second:"Active"];devices.preferred=second
+        precondition(WandSenseRoster.initial(wired:[first],remembered:devices,fixed:nil,unresolved:false,automatic:true)==second)
+        precondition(WandSenseRoster.initial(wired:[first],remembered:devices,fixed:nil,unresolved:false,automatic:false)==first)
+        precondition(WandSenseRoster.initial(wired:[first],remembered:devices,fixed:first,unresolved:false,automatic:true)==first)
+        precondition(WandSenseRoster.initial(wired:[first,second],remembered:devices,fixed:nil,unresolved:false,automatic:true)==second)
+        link.roster=devices;link.hasRadioKey={_ in true}
+        link.autoEnabled={enabled};link.canTakeOver={allowed};link.canChangeTransport={true}
+        link.automaticReady={released};link.switched={messages.append($0)}
+        link.onLine={_,_ in activeLines+=1}
+        link.start()
+        let manager=CBCentralManager.latest!
+        link.centralManager(manager,didDiscover:a,advertisementData:advert(first),rssi:0)
+        link.centralManager(manager,didDiscover:b,advertisementData:advert(second),rssi:0)
+        let tx=attach(link,manager,b)
+        say(link,b,tx,reply(second))
+        say(link,b,tx,Data("\nV3630,0\n".utf8))
+        precondition(link.currentBattery?.percent==39 && activeLines==1)
+        activeLines=0
+        tick(link)
+        let aux=attach(link,manager,a)
+        func send(_ line:String){say(link,a,aux,Data(("\n"+line+"\n").utf8))}
+        let code="409768"
+        send(spare(first,32));tick(link);send(spare(first,32))
+        precondition(a.writes.contains{$0.0==Data("\nH\nL000000\n".utf8)})
+        send("Emap "+code);send("Eno 4 2");send(frame(1,100))
+        send("V3666,0")
+        precondition(link.batteryLabel(first)=="≈43%" && link.currentBattery?.percent==39)
+        send(report(code,[:]))
+        allowed=false;send(report(code,[4:1]));allowed=true;send(report(code,[4:2]))
+        send(report(code,[4:3]));link.selectedInput(at:ProcessInfo.processInfo.systemUptime)
+        send(report(code,[4:4]))
+        send(report(code,[4:5]));allowed=false;tick(link);allowed=true;send(report(code,[4:6]))
+        precondition(link.pinnedID==second && messages.isEmpty && activeLines==0)
+        send(report(code,[4:7]));send(report(code,[4:8]))
+        precondition(link.pinnedID==first && link.switching && link.info==nil && activeLines==0)
+        precondition(a.writes.last?.0==Data("\nX\n".utf8))
+        send(report(code,[4:9]));tick(link)
+        precondition(messages.isEmpty && activeLines==0 && link.active==nil)
+        link.handle(spare(first,32),from:.bluetooth);tick(link)
+        precondition(messages.isEmpty && link.info?.id==first)
+        // The first minute after a handover can have no battery packet.
+        // Keep the old sample labelled, never install it as a current one.
+        precondition(link.currentBattery==nil && link.batteryLabel(first).hasPrefix("Last ≈43%"))
+        precondition(link.batteryLabel(second).hasPrefix("Last ≈39%"))
+        link.handle("V3656,1",from:.bluetooth)
+        precondition(link.currentBattery?.millivolts==3656 && link.batteryLabel(first)=="≈42% · charging")
+        released=true;tick(link);tick(link)
+        precondition(messages==["Spare"] && link.roster?.preferred==second && link.roster?.id==second)
+        enabled=false;tick(link);link.end()
+        print("PASS: an idle automatic switch consumes one press and confirms only a ready target")
+    }
+
     var roster=WandSenseRoster(id:second)
     roster.names=[first:"Four buttons",second:"Two keys",cable:"Cable only"]
     let link=WandSenseLink()

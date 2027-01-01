@@ -102,8 +102,8 @@ final class WandSettingsModel: ObservableObject {
 // A sleeping Bluetooth Wand can be available even while it says Offline.
 // — GPT-6.3 Astra
 extension WandPicker {
-    // Only a lock prevents changing the saved default. While recording,
-    // the current Wand and Use Wand explain why switching must wait.
+    // Only a lock prevents changing the saved default. The picker explains
+    // a held control separately from a recording that can continue.
     // — GPT-6.3 Astra
     func restriction(forUse use: Bool) -> String? {
         guard locked || (use && blocked), !note.isEmpty else { return nil }
@@ -234,6 +234,10 @@ struct WandSettingsView: View {
         VStack(spacing: 12) {
             WandSettingsConnectionRow(facts: facts)
             if !facts.picker.options.isEmpty { WandDeviceChoices(model: model) }
+            if facts.isSense {
+                toggle(.autoSwitchWands, "Switch Wands automatically",
+                       "Release the controls, then press a button on another saved Wand. The first press only switches Wands. Recording continues. Wait for the name before pressing again. Listening uses more battery on the spare.")
+            }
             if facts.isSense {
                 let reason = facts.recalibrationUnavailable
                 HStack(spacing: 12) {
@@ -818,7 +822,7 @@ private struct WandDeviceChoices: View {
                     VStack(alignment: .leading, spacing: 3) {
                         Text(item.displayName).fontWeight(.semibold)
                             .fixedSize(horizontal: false, vertical: true)
-                        WandSettingDetail(text: [item.link, item.state, item.preferred ? "Default" : ""]
+                        WandSettingDetail(text: [item.battery, item.link, item.state, item.preferred ? "Default" : ""]
                             .filter { !$0.isEmpty }.joined(separator: " · "))
                         if using && !item.selected && !item.available {
                             WandSettingDetail(text: help)
@@ -861,12 +865,12 @@ private struct WandCurrentBadge: View {
     private var active: WandPicker.Option? { picker.options.first(where: { $0.active }) }
     private var wand: WandPicker.Option? { active ?? picker.options.first(where: { $0.selected }) }
     private var state: String {
-        if let active { return active.link + " · " + active.state }
+        if let active { return [active.state,active.battery,active.link].filter{!$0.isEmpty}.joined(separator:" · ") }
         return wand == nil ? "Choose one below" : "Waiting to connect"
     }
     private var help: String {
         if let reason = picker.restriction(forUse: true) { return reason }
-        if active != nil { return "Only this Wand can control your Mac. The others wait until you switch with Use Wand." }
+        if active != nil { return "Only this Wand controls your Mac. Choose another with Use Wand." }
         return wand == nil ? "Choose Use Wand to pick one." : "Waiting for this Wand. Turn it on or plug it in."
     }
 

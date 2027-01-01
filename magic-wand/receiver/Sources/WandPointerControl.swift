@@ -642,6 +642,14 @@ struct WandDeskSleep {
     private var restSince:Double?,lastSeen:Double?
     private var updateWorkUntil:Double?
     private var deepNotBefore = -Double.infinity
+    private(set) var usbPowered = false
+    /// The normal rest detector and calibration keep running. Only suppress
+    /// the automatic sleep timers, and start fresh on battery.
+    mutating func setUSBPower(_ present:Bool) {
+        guard present != usbPowered else{return}
+        usbPowered=present
+        reset()
+    }
     /// Ethan: keep the wand reachable while an agent is preparing an update.
     /// Only automatic deep sleep is inhibited; dark idle and manual off remain.
     /// This is a monotonic deadline, converted from the private wall-clock lease.
@@ -660,7 +668,7 @@ struct WandDeskSleep {
         let was=sleeping
         if let last=lastSeen,now<=last || now-last>2 {restSince=nil}
         lastSeen=now
-        if buttons || !parked {sleeping=false;deepSleeping=false;restSince=nil}
+        if usbPowered || buttons || !parked {sleeping=false;deepSleeping=false;restSince=nil}
         else {
             if restSince==nil {restSince=now}
             if let since=restSince {

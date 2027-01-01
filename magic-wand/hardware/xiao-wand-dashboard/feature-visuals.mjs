@@ -182,6 +182,7 @@ export const graphGuides={
   'move-hud':['Moving the menu','Drag a card with the Wand or mouse. Double-click to reset the HUD on this screen.'],
   'wand-animations':['Power Mode','Compare the trail and the HUD while you move. Your pointer follows the same path.'],
   'pause-hud':['Touch to pause HUD aim','Touch to hold your place. Reposition your wrist, then lift to continue.'],
+  'switch-wands':['Wand in use','The graph shows the active Wand. Watch for its name to change after you release a button on the other Wand.'],
   'editor-history':['Back and forward in VS Code','Swipe sideways over a short file, then try a wide one. The graph shows the movement sent to the editor.'],
   'pause-review':['Pause review circles on touch','Touch for pointer control in Review changes or Stage files. Lift to navigate.'],
   'hud-transitions':['HUD transitions','Reach out past a button. Watch the outer buttons open and the one you reach lift.'],
@@ -385,6 +386,7 @@ function observe(id,rows,r){
     case 'ink-reader':case 'ink-history':return [button+' · '+touch,'Check the preview in Draw to Text.'];
     case 'wand-animations':return [hud+' · HUD key '+val('hudKey'),'Your controls work with or without animations.'];
     case 'pause-hud':return [hud+' · '+touch,'Watch the highlighted button as you touch and lift.'];
+    case 'switch-wands':return [button,'Release all controls before you switch. The next press on the new Wand works as usual.'];
     case 'editor-history':return [button+' · '+target,'Release over the editor. Check where the cursor goes in VS Code.'];
     case 'pause-review':return [hud+' · '+touch,'Watch the current change as you touch and lift.'];
     case 'hud-transitions':return [hud+' · HUD key '+val('hudKey'),'Move through the buttons to see which one lifts.'];

@@ -50,6 +50,7 @@ FILES = {
     "wand-uart.swift": ("receiver/Sources/WandUART.swift", "verbatim"),
     "wand-sense-update.swift": ("receiver/Sources/WandSenseUpdate.swift", "verbatim"),
     "wand-receiver-sense-update.swift": ("receiver/Sources/WandReceiverSenseUpdate.swift", "verbatim"),
+    "wand-standby-input.swift": ("receiver/Sources/WandStandbyInput.swift", "verbatim"),
     "wand-sense-link.swift": ("receiver/Sources/WandSenseLink.swift", "verbatim"),
     "wand-sense-protocol.swift": ("receiver/Sources/WandSenseProtocol.swift", "verbatim"),
     "wand-sense-speech-buttons.swift": ("receiver/Sources/WandSenseSpeechButtons.swift", "verbatim"),

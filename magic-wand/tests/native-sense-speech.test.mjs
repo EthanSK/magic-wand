@@ -20,6 +20,9 @@ test("Sense roles preserve input baselines and route the complete swapped contro
     assert.match(receiver,/let parked = hudSession && pointerInputPolicy\.usesStayOpenControls && !hudButtonHeld/);
     assert.match(receiver,/senseRoleRouter\.frame\(rawStep\.mask,at:arrival,allowShortcut:allowReverse,parkedHUD:parked,heldShortcuts:heldShortcuts,shortcutVersion:shortcutVersion,\s*reviewing:selectedReviewMode != nil\)/);
     assert.match(receiver,/senseRoleRouter\.observe\(text,at:arrival\)/);
+    const choice=receiver.slice(receiver.indexOf("private var switchRestriction"),receiver.indexOf("private var listenForWands"));
+    assert.match(choice,/if controls\.speechPressed/);
+    assert.doesNotMatch(choice,/recording\.isRecording/);
     assert.match(receiver,/actionPause\.admit\(\.speechButton,down:down\)/);
     assert.match(receiver,/senseSpeechButtons=WandSenseSpeechButtons\(\)/,"disconnect clears the extra input baseline");
   } finally {rmSync(dir,{recursive:true,force:true});}

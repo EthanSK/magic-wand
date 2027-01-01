@@ -4307,3 +4307,17 @@ direction as CGPath.addEllipse. With the default nonzero fill, opposite
 windings can cancel at overlaps and cut holes in the artwork. The elemental
 spell fixture checks both shapes. Check offscreen frames through turns and
 release as well as the numbers feeding the renderer. — 2026-12-27
+
+## Distinguish switch levels from button actions
+
+A switch can have two connected signal leads even if an older firmware profile reports
+only one. Compare both raw levels and edge counters during the same presses before
+choosing a contact. Opposite levels at rest and during a full press do not establish
+simultaneous edges during travel. Firmware 32 preserves the logical mouse bit when
+using a verified normally open contact. Use its separate contact record for the
+electrical level. A disconnected input has no observed value.
+
+A spare connection must never feed the pointer. Verify its identity and layout, start
+from a fresh released baseline, and require the same key to go down and up while the
+active Wand is idle. When a host listens for button reports, it replaces the offline
+sleep timer. Check the spare's own deadline and the correct sleep chord for its firmware.

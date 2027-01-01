@@ -6,6 +6,7 @@ import UserNotifications
 /// Ethan's debug pause (WandActionPause), owned by this receiver: the dashboard
 /// asks through a private request file and displays status.json, never its own guess.
 extension WandReceiver {
+    var probeRequestPath:String {support.appendingPathComponent("button-activity.request").path}
     var actionRequestPath: String { support.appendingPathComponent(WandActionPauseRequest.fileName).path }
     var lightDemoRequestPath: String { support.appendingPathComponent("light-demo.request").path }
 
@@ -14,6 +15,7 @@ extension WandReceiver {
     func startActionRequests() {
         if WandActionPause.saved() { setActionsPaused(true) }
         unlink(actionRequestPath)
+        unlink(probeRequestPath)
         unlink(lightDemoRequestPath) // Never replay an old physical demo at launch.
         // Update permissions are scoped to this receiver run, including failure acknowledgement.
         unlink(firmwareUpdateRequestPath)
@@ -30,7 +32,22 @@ extension WandReceiver {
         source.resume(); actionRequestSource = source
     }
 
+    // Ethan wants the two centre contacts shown independently. Subscribe only
+    // for the active connection. No desktop action or switch is implied by WD.
+    private func readButtonActivity() {
+        guard let data=WandSenseUpdateRequest.takeData(at:probeRequestPath), data.count==32,
+              let token=String(data:data,encoding:.utf8), let link=senseLink, let id=link.info?.id,
+              token==link.choices[id], !link.switching, ready, !restoring, !selectionLocked,
+              senseRoleRouter.firmware>=33, normallyOpenMouse != nil, restMouse != nil,
+              !learningWiring, !deskSleep.deepSleeping else{return}
+        let now=ProcessInfo.processInfo.systemUptime
+        guard now-lastRestProbe>=0.65 else{return}
+        lastRestProbe=now
+        link.send("WD")
+    }
+
     func readActionRequest() {
+        readButtonActivity()
         guard let request = WandActionPauseRequest.take(at: actionRequestPath) else { return }
         if let choice=request.wandChoice {
             let accepted=chooseWand(choice)
@@ -563,6 +580,7 @@ extension WandReceiver {
             guard plan.sentCode==value else{return true}
         }
         guard value != wiringState else{return true}
+        normallyOpenMouse=nil;restMouse=nil
         let fw=senseRoleRouter.firmware
         let layout=WandSenseKeyLayout(firmware:fw,code:value)
         wiringState=value;waitingForRelease=true;senseLatestInput=nil;deskInputsAtRest=false
