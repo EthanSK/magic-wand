@@ -1,5 +1,20 @@
 # Verified lessons
 
+## 2027-01-01 — Verify review delivery at both ends
+
+Opening a URL successfully only confirms the launch request. In a replay,
+losing a single step or heartbeat left Better Git waiting while Receiver
+kept counting steps. The old logs could reproduce the timing but could
+not identify a particular lost message. Check both apps before blaming
+touch pause. Keep that pause alive with heartbeats and resume on fresh motion.
+
+Choose the transport once per selection using the running extension host.
+A mixed installation still needs the older links. On the ordered stream
+verify the peer, preserve short writes at the byte boundary and count
+receipts separately from Git completion. Test both directions, mode changes,
+a burst larger than the old reorder limit, focus loss and a missing peer.
+A broken selection must never be replayed or confirmed from later motion.
+
 ## 2027-01-01 — Test a rollback and a manual preview separately
 
 Pointing upwards V4 uses the same aiming path as V2. Its menu value is

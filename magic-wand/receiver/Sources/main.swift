@@ -229,6 +229,23 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
     var dwellTimer:Timer?,probeTimer:Timer?
     var restDiagnosticsRemaining=30
     let review=WandReviewGesture()
+    private lazy var reviewDelivery = WandReviewDelivery(stillActive: { pid in
+        NSWorkspace.shared.frontmostApplication?.processIdentifier == pid
+    }, failed: { [weak self] id, reason, finishing in
+        WandInputLane.shared.async { [weak self] in
+            guard let self else { return }
+            log("VSCODE_REVIEW_FAILED", reason)
+            // A late error may report an unconfirmed release, but it can
+            // never close a newer selection or turn the next hold into Stage.
+            if self.review.owns(id) {
+                if self.selectedReviewMode != nil { self.exitSelectedReview(commit: false) }
+                else { _ = self.review.cancel() }
+                self.aimFeedback.showClickAim("Review connection lost. Open review again.")
+            } else if finishing {
+                self.aimFeedback.showClickAim("Check Source Control to see what staged.")
+            }
+        }
+    })
     var reviewTimer:Timer?,reviewOriginY=0.0,appMode:String?
     var wandShortcutMode:String?,wandShortcutX=0.0,wandShortcutY=0.0,wandShortcutTime=0.0
     let reviewTrace = WandReviewTrace(directory:support.appendingPathComponent("review-traces"),
@@ -572,6 +589,11 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
             WandInputLane.shared.async { [weak self] in
                 guard let self, self.lastActivePID != pid else { return }
                 self.lastActivePID = pid
+                if app.bundleIdentifier != "com.microsoft.VSCode" {
+                    self.reviewDelivery.interrupt()
+                    if self.wandShortcutMode != nil { self.finishWandShortcut(commit: false) }
+                    else if self.review.isHeld { _ = self.review.cancel() }
+                }
                 self.heldScroll.interruptBanner()
                 self.heldScroll.cancelEditorHistory()
                 // "Back two apps" was counted from the app he was in.
@@ -3310,7 +3332,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
     /// Scroll chord, HUD and speech take over: drop unshown LOW motion and any circle.
     func cancelCircleScroll(){if heldScroll.dragging && !heldScroll.bannerSwipe {transition(to:0,at:deliveryPoint ?? currentPointerOrigin())};heldSafetyTimer?.invalidate();heldSafetyTimer=nil;finishNativeScroll(cancelled:true);heldScroll.reset();heldScrollAnchor=nil;flickScroll.reset();flickAnchor=nil;dwell.reset();scheduleDwell();performPointer(pointerRouter.interrupt());setCircleLight(false)}
     // Ethan: Review changes = eyes mode; Stage files = whole-file "bang" selection.
-    // Keep the existing Better Git URI lifecycle; only the gesture source changes.
+    // One Better Git selection across navigation, touch pauses and mode changes.
     func setWandShortcut(_ mode:String?) {
         guard let mode else {finishWandShortcut(commit:false);return}
         guard ready,!restoring,context.isFresh,["changes","files"].contains(mode),
@@ -3426,18 +3448,27 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         log("WAND_REVIEW_COMMIT",mode,"continue")
     }
     func sendReview(_ requests:[WandReviewGesture.Request]){
-        // Paused: only a cancellation may close an existing Better Git transaction.
-        for request in requests where !actionPause.paused || request.phase == "cancel" {
-            guard let app=NSRunningApplication.runningApplications(withBundleIdentifier:"com.microsoft.VSCode").first,
-                  app.isActive,let application=app.bundleURL else{continue}
-            var url=URLComponents();url.scheme="vscode";url.host="ethansk.better-git-vscode";url.path="/wand-review/"+request.phase
-            url.queryItems=[URLQueryItem(name:"version",value:"1"),URLQueryItem(name:"id",value:request.id),URLQueryItem(name:"seq",value:String(request.seq)),URLQueryItem(name:"direction",value:request.direction),URLQueryItem(name:"mode",value:request.mode)]
-            guard let target=url.url else{continue}
+        guard !requests.isEmpty else { return }
+        let front = NSWorkspace.shared.frontmostApplication
+        let code = front?.bundleIdentifier == "com.microsoft.VSCode" && front?.isActive == true ? front : nil
+        let application = code?.bundleURL
+        let pid = code?.processIdentifier ?? 0
+        // A missed foreground check used to silently consume a sequence
+        // number. Fail the whole selection, never send a later finish past it.
+        let allowed = !actionPause.paused || requests.allSatisfy { $0.phase == "cancel" }
+        reviewDelivery.submit(requests, app: allowed && application != nil ? pid : 0) { target, completion in
+            guard let application, NSWorkspace.shared.frontmostApplication?.processIdentifier == pid else {
+                completion(false); return
+            }
             let config=NSWorkspace.OpenConfiguration();config.activates=false;config.addsToRecentItems=false
-            NSWorkspace.shared.open([target],withApplicationAt:application,configuration:config){_,error in if let error {log("VSCODE_REVIEW_FAILED",error.localizedDescription)}}
+            NSWorkspace.shared.open([target],withApplicationAt:application,configuration:config){app,error in
+                completion(error == nil && (app == nil || app?.processIdentifier == pid))
+            }
+        }
+        for request in requests {
             reviewTrace.record(.init(kind:"request",t:ProcessInfo.processInfo.systemUptime,mode:request.mode,
                                     phase:request.phase,direction:request.direction))
-            log("VSCODE_REVIEW_SENT",request.phase,request.direction,request.mode)
+            log("VSCODE_REVIEW_QUEUED",request.phase,request.direction,request.mode,"seq=\(request.seq)")
         }
     }
     func performPointer(_ actions:[WandPointerRouter.Action]) {

@@ -679,6 +679,7 @@ final class WandReviewGesture {
     private var held=false,started=0.0,lastTap = -100.0,lastInput=0.0,lastPulse=0.0
     private var y=0.0,lastY=0.0,travel=0.0,seq=0,id:String?,direction="next"
     var mode:String {files ? "files":"changes"}
+    func owns(_ selection:String)->Bool { id == selection }
     var isHeld:Bool {held}
     func button(down:Bool,now:Double)->[Request] {
         if down {

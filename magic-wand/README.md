@@ -213,6 +213,7 @@ Tiny starting nudges and reversals need to cross the angular tolerance; Ethan co
 ## Status
 
 <!-- wand:status -->
+- Receiver 1.3.152 (363) · Review changes and Stage files keep one connection to Better Git 1.10.5 or later in VS Code. If you lose the connection, open review again. An unfinished selection stays unstaged.
 - Receiver 1.3.151 (362) · Debug shows which version a rollback restored. Pointing upwards shows Latest · V4 (restores V2). Choosing V2 yourself still shows V2 this session.
 - Receiver 1.3.150 (361) · Press once and flick a notification sideways. When you let go, the pointer returns to where you pressed. Choose V6 under Drag notifications in Debug to leave it at the end of the drag.
 - Receiver 1.3.149 (360) · In Codex and Chrome, a flick starts with normal wheel steps. Slow down and speed up again while holding the button to feel the smaller steps grow gradually.
@@ -478,7 +479,7 @@ Tiny starting nudges and reversals need to cross the angular tolerance; Ethan co
 - HIGH dwell, held rough circles and VS Code review pass automated checks; physical acceptance is pending.
 - End-to-end latency, accuracy and battery life haven’t been measured.
 
-Receiver 1.3.151 (362) · device code `wand-7e734a872bfe` · bridge `f35a27bd` · updated 1 January 2027.
+Receiver 1.3.152 (363) · device code `wand-7e734a872bfe` · bridge `f35a27bd` · updated 1 January 2027.
 <!-- /wand:status -->
 
 Check [GitHub Releases](https://github.com/EthanSK/magic-wand/releases) for signed Apple silicon builds. See [Receiver updates](RECEIVER_UPDATES.md) for the first install and update settings. [BUILDING.md](BUILDING.md) explains building the receiver and loading the device code.
