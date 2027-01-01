@@ -153,5 +153,15 @@
     "id": "guard-two-key-detachable",
     "status": "active",
     "text": "On the next two-key carrier replace only the integral attachment in guard-integral. Leave both rounded guards off to install the prewired black sockets, then push them on by hand. Use one retained through-fit near the top of each guard and two shallow closed locating seats below the keys. Keep the lower seats clear of the keys through full travel. Support finger pressure on the frame, preserve protection and comfort, and allow intentional removal without disturbing the wires."
+  },
+  {
+    "id": "r148-guard-break",
+    "status": "evidence",
+    "text": "On the completed R148 retry, clipping felt better. One guard snapped at the arm beside the large through-catch during handling. The other printed poorly. Handedness, the fracture surface and the cause of the poor print are unknown. A completed job did not establish a usable pair."
+  },
+  {
+    "id": "guard-catch-root",
+    "status": "active",
+    "text": "Keep the detachable guards compatible with the R148 seats. Reinforce each arm where it joins the through-catch for repeated fitting and removal. Preserve spring release, hand comfort and socket access. Verify the actual print backing and continuous material across that junction on both sides."
   }
 ]

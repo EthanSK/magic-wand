@@ -1,0 +1,868 @@
+{
+  "layout": "7aad65765d00d0ee3cd77c7c51742f1eb01467872a78359cef1b05b408d73874",
+  "guide": "61b2b5a41881baf48225441dcfa1c1410d2f70e7c8869419001ddee85a82c252",
+  "reference_plate_sha256": "853033acd49ccf048893cb7ef74dfd0f9c86939b3dd1a7f2cb344cb9aa25054f",
+  "physical_fit_verified": false,
+  "primary": {
+    "kit": {
+      "guide": "61b2b5a41881baf48225441dcfa1c1410d2f70e7c8869419001ddee85a82c252",
+      "scope": "partial",
+      "requested": [
+        "Left_Finger_Guard",
+        "Right_Finger_Guard"
+      ],
+      "plates": [
+        {
+          "file": "Complete.gcode.3mf",
+          "sha256": "e0e8e1ba3ff34525555d648a222be946262e0531d73c210df3844f683ebcedb0",
+          "gcode": "806ce6916b7e4c4109a9d20a0476ce636ec69b2b94268059a1db9878ef74a223",
+          "objects": {
+            "8801": "Left_Finger_Guard",
+            "8803": "Right_Finger_Guard"
+          },
+          "wall_layers": {
+            "8801": 134,
+            "8803": 137
+          }
+        }
+      ]
+    },
+    "tower": {
+      "root_joints": [
+        {
+          "upper_layer_top_mm": 0.4,
+          "contact_mm2": 381.98,
+          "continuous_to_bed_mm2": 381.98,
+          "unbacked_islands": []
+        },
+        {
+          "upper_layer_top_mm": 0.6,
+          "contact_mm2": 315.64,
+          "continuous_to_bed_mm2": 314.25,
+          "unbacked_islands": []
+        },
+        {
+          "upper_layer_top_mm": 0.8,
+          "contact_mm2": 253.08,
+          "continuous_to_bed_mm2": 250.62,
+          "unbacked_islands": []
+        },
+        {
+          "upper_layer_top_mm": 1.0,
+          "contact_mm2": 192.69,
+          "continuous_to_bed_mm2": 188.85,
+          "unbacked_islands": []
+        },
+        {
+          "upper_layer_top_mm": 1.2,
+          "contact_mm2": 134.04,
+          "continuous_to_bed_mm2": 129.05,
+          "unbacked_islands": []
+        },
+        {
+          "upper_layer_top_mm": 1.4,
+          "contact_mm2": 77.82,
+          "continuous_to_bed_mm2": 71.53,
+          "unbacked_islands": []
+        },
+        {
+          "upper_layer_top_mm": 1.6,
+          "contact_mm2": 77.16,
+          "continuous_to_bed_mm2": 69.65,
+          "unbacked_islands": []
+        },
+        {
+          "upper_layer_top_mm": 1.74,
+          "contact_mm2": 77.33,
+          "continuous_to_bed_mm2": 68.95,
+          "unbacked_islands": []
+        },
+        {
+          "upper_layer_top_mm": 2.0,
+          "contact_mm2": 76.1,
+          "continuous_to_bed_mm2": 67.77,
+          "unbacked_islands": []
+        },
+        {
+          "upper_layer_top_mm": 2.2,
+          "contact_mm2": 76.0,
+          "continuous_to_bed_mm2": 67.22,
+          "unbacked_islands": []
+        },
+        {
+          "upper_layer_top_mm": 2.4,
+          "contact_mm2": 75.68,
+          "continuous_to_bed_mm2": 66.59,
+          "unbacked_islands": []
+        },
+        {
+          "upper_layer_top_mm": 2.6,
+          "contact_mm2": 75.45,
+          "continuous_to_bed_mm2": 66.01,
+          "unbacked_islands": []
+        },
+        {
+          "upper_layer_top_mm": 2.8,
+          "contact_mm2": 75.18,
+          "continuous_to_bed_mm2": 65.44,
+          "unbacked_islands": []
+        },
+        {
+          "upper_layer_top_mm": 3.0,
+          "contact_mm2": 74.64,
+          "continuous_to_bed_mm2": 64.92,
+          "unbacked_islands": []
+        }
+      ],
+      "archive_sha256": "e0e8e1ba3ff34525555d648a222be946262e0531d73c210df3844f683ebcedb0",
+      "width_setting_mm": 3.0,
+      "tower_and_brim_bounds_mm": [
+        [
+          19.19806,
+          9.798060000000001
+        ],
+        [
+          50.94292,
+          41.54292
+        ]
+      ],
+      "connected_bed_area_mm2": 514.91,
+      "total_deposited_bed_area_mm2": 514.91,
+      "second_layer_area_mm2": 383.53,
+      "second_layer_overlap_with_connected_base_mm2": 381.98,
+      "minimum_bed_edge_mm": 9.55,
+      "minimum_other_part_gap_first_two_layers_mm": 34.51
+    },
+    "gcode_sha256": "806ce6916b7e4c4109a9d20a0476ce636ec69b2b94268059a1db9878ef74a223",
+    "archive": "e0e8e1ba3ff34525555d648a222be946262e0531d73c210df3844f683ebcedb0",
+    "machine": {
+      "archive_sha256": "e0e8e1ba3ff34525555d648a222be946262e0531d73c210df3844f683ebcedb0",
+      "layout_sha256": "7aad65765d00d0ee3cd77c7c51742f1eb01467872a78359cef1b05b408d73874",
+      "parts": [
+        "Left_Finger_Guard",
+        "Right_Finger_Guard"
+      ],
+      "minimum_separation_mm": 27.44,
+      "projected_part_separation_lower_bounds_mm": {
+        "Left_Finger_Guard / Right_Finger_Guard": 27.44
+      },
+      "machine": {
+        "passed": true,
+        "project_sha256": "e0e8e1ba3ff34525555d648a222be946262e0531d73c210df3844f683ebcedb0",
+        "official_machine_templates_match": [
+          "machine_start_gcode",
+          "machine_end_gcode",
+          "time_lapse_gcode",
+          "change_filament_gcode"
+        ],
+        "first_object_nozzle_target_c": 245.0,
+        "first_object_bed_target_c": 60.0,
+        "printing_temperature_wait_present": true,
+        "ending_heater_targets_c": [
+          0,
+          0
+        ],
+        "approved_layer_change_extension": "R37 early_acceleration_commands",
+        "machine_limits_unchanged": true,
+        "early_acceleration_events": [
+          {
+            "layer": 0,
+            "axes": {
+              "X": 20000.0,
+              "Y": 20000.0,
+              "Z": 1500.0,
+              "E": 5000.0
+            }
+          },
+          {
+            "layer": 1,
+            "axes": {
+              "X": 1000.0,
+              "Y": 1000.0
+            }
+          },
+          {
+            "layer": 4,
+            "axes": {
+              "X": 20000.0,
+              "Y": 20000.0
+            }
+          }
+        ]
+      },
+      "filament_retraction_mm": [
+        "1.2"
+      ],
+      "filament_retraction_speed_mm_s": [
+        "35"
+      ],
+      "timelapse_type": "1"
+    },
+    "filament": {
+      "model_g": 2.4067,
+      "total_g": 7.01,
+      "features_g": {
+        "Brim": 0.32179,
+        "Custom": 0.07252,
+        "Inner wall": 1.37518,
+        "Internal solid infill": 0.05552,
+        "Outer wall": 0.96539,
+        "Overhang wall": 0.01061,
+        "Prime tower": 2.08595,
+        "Support": 2.00737,
+        "Support interface": 0.07712,
+        "Support transition": 0.03364
+      }
+    },
+    "parts": {
+      "Left_Finger_Guard_1": {
+        "layers": 137,
+        "contact_mm2": 23.85,
+        "with_brim_mm2": 419.67,
+        "second_layer_join_mm2": 23.32,
+        "floating": [],
+        "connected_brim_mm2": 365.29,
+        "minimum_root_overlap_mm2": 11.86,
+        "support_join_mm2": 28.1,
+        "sections": {
+          "catch": {
+            "x_clearance": [
+              0.16,
+              0.16
+            ],
+            "y_clearance": [
+              0.1298,
+              0.0702
+            ],
+            "catch": 0.43,
+            "axial": 0.1737,
+            "split": 1.2763,
+            "spring": 1.1,
+            "guide_length": 7.1,
+            "minimum_catch": 0.27,
+            "centred_release_allowance": 0.22,
+            "max_shift_release_allowance": 0.06
+          },
+          "inner": {
+            "x_clearance": [
+              0.195,
+              0.1882
+            ],
+            "y_clearance": [
+              0.1298,
+              0.0702
+            ],
+            "tip_gap": 0.2841,
+            "floor_stock": 1.2959
+          },
+          "outer": {
+            "x_clearance": [
+              0.396,
+              0.405
+            ],
+            "y_clearance": [
+              0.1298,
+              0.0702
+            ],
+            "tip_gap": 0.29,
+            "floor_stock": 1.29
+          }
+        }
+      },
+      "Left_Finger_Guard_2": {
+        "layers": 137,
+        "contact_mm2": 23.85,
+        "with_brim_mm2": 419.4,
+        "second_layer_join_mm2": 23.32,
+        "floating": [],
+        "connected_brim_mm2": 363.51,
+        "minimum_root_overlap_mm2": 11.85,
+        "support_join_mm2": 30.41,
+        "sections": {
+          "catch": {
+            "x_clearance": [
+              0.16,
+              0.16
+            ],
+            "y_clearance": [
+              0.1298,
+              0.0702
+            ],
+            "catch": 0.43,
+            "axial": 0.1737,
+            "split": 1.2763,
+            "spring": 1.1,
+            "guide_length": 7.1,
+            "minimum_catch": 0.27,
+            "centred_release_allowance": 0.22,
+            "max_shift_release_allowance": 0.06
+          },
+          "inner": {
+            "x_clearance": [
+              0.195,
+              0.188
+            ],
+            "y_clearance": [
+              0.1298,
+              0.0702
+            ],
+            "tip_gap": 0.2841,
+            "floor_stock": 1.2959
+          },
+          "outer": {
+            "x_clearance": [
+              0.396,
+              0.405
+            ],
+            "y_clearance": [
+              0.1298,
+              0.0702
+            ],
+            "tip_gap": 0.29,
+            "floor_stock": 1.29
+          }
+        }
+      },
+      "Right_Finger_Guard_1": {
+        "layers": 137,
+        "contact_mm2": 23.86,
+        "with_brim_mm2": 419.59,
+        "second_layer_join_mm2": 23.33,
+        "floating": [],
+        "connected_brim_mm2": 365.21,
+        "minimum_root_overlap_mm2": 11.86,
+        "support_join_mm2": 27.67,
+        "sections": {
+          "catch": {
+            "x_clearance": [
+              0.16,
+              0.16
+            ],
+            "y_clearance": [
+              0.1298,
+              0.0702
+            ],
+            "catch": 0.43,
+            "axial": 0.1737,
+            "split": 1.2753,
+            "spring": 1.1047,
+            "guide_length": 7.1,
+            "minimum_catch": 0.27,
+            "centred_release_allowance": 0.22,
+            "max_shift_release_allowance": 0.06
+          },
+          "inner": {
+            "x_clearance": [
+              0.1859,
+              0.1859
+            ],
+            "y_clearance": [
+              0.1298,
+              0.0702
+            ],
+            "tip_gap": 0.2842,
+            "floor_stock": 1.2958
+          },
+          "outer": {
+            "x_clearance": [
+              0.3981,
+              0.405
+            ],
+            "y_clearance": [
+              0.1298,
+              0.0702
+            ],
+            "tip_gap": 0.29,
+            "floor_stock": 1.29
+          }
+        }
+      },
+      "Right_Finger_Guard_2": {
+        "layers": 137,
+        "contact_mm2": 23.86,
+        "with_brim_mm2": 419.32,
+        "second_layer_join_mm2": 23.33,
+        "floating": [],
+        "connected_brim_mm2": 363.42,
+        "minimum_root_overlap_mm2": 11.86,
+        "support_join_mm2": 30.77,
+        "sections": {
+          "catch": {
+            "x_clearance": [
+              0.16,
+              0.16
+            ],
+            "y_clearance": [
+              0.1298,
+              0.0702
+            ],
+            "catch": 0.43,
+            "axial": 0.1737,
+            "split": 1.2753,
+            "spring": 1.1047,
+            "guide_length": 7.1,
+            "minimum_catch": 0.27,
+            "centred_release_allowance": 0.22,
+            "max_shift_release_allowance": 0.06
+          },
+          "inner": {
+            "x_clearance": [
+              0.1859,
+              0.1859
+            ],
+            "y_clearance": [
+              0.1298,
+              0.0702
+            ],
+            "tip_gap": 0.2842,
+            "floor_stock": 1.2958
+          },
+          "outer": {
+            "x_clearance": [
+              0.3981,
+              0.405
+            ],
+            "y_clearance": [
+              0.1298,
+              0.0702
+            ],
+            "tip_gap": 0.29,
+            "floor_stock": 1.29
+          }
+        }
+      }
+    },
+    "minimum_part_gap_mm": 15.658004760742188
+  },
+  "reopened": {
+    "kit": {
+      "guide": "61b2b5a41881baf48225441dcfa1c1410d2f70e7c8869419001ddee85a82c252",
+      "scope": "partial",
+      "requested": [
+        "Left_Finger_Guard",
+        "Right_Finger_Guard"
+      ],
+      "plates": [
+        {
+          "file": "Complete.gcode.3mf",
+          "sha256": "cf8df07d3e77625b31be2fe1a6e2161969a8f3521478add533fbe89150987f0c",
+          "gcode": "a60cd25c56ebb5bf892e51dd3543752229abf8bac4c08450c88d359946868dc4",
+          "objects": {
+            "8801": "Left_Finger_Guard",
+            "8803": "Right_Finger_Guard"
+          },
+          "wall_layers": {
+            "8801": 134,
+            "8803": 137
+          }
+        }
+      ]
+    },
+    "tower": {
+      "root_joints": [
+        {
+          "upper_layer_top_mm": 0.4,
+          "contact_mm2": 381.98,
+          "continuous_to_bed_mm2": 381.98,
+          "unbacked_islands": []
+        },
+        {
+          "upper_layer_top_mm": 0.6,
+          "contact_mm2": 315.64,
+          "continuous_to_bed_mm2": 314.25,
+          "unbacked_islands": []
+        },
+        {
+          "upper_layer_top_mm": 0.8,
+          "contact_mm2": 253.08,
+          "continuous_to_bed_mm2": 250.62,
+          "unbacked_islands": []
+        },
+        {
+          "upper_layer_top_mm": 1.0,
+          "contact_mm2": 192.69,
+          "continuous_to_bed_mm2": 188.85,
+          "unbacked_islands": []
+        },
+        {
+          "upper_layer_top_mm": 1.2,
+          "contact_mm2": 134.04,
+          "continuous_to_bed_mm2": 129.05,
+          "unbacked_islands": []
+        },
+        {
+          "upper_layer_top_mm": 1.4,
+          "contact_mm2": 77.82,
+          "continuous_to_bed_mm2": 71.53,
+          "unbacked_islands": []
+        },
+        {
+          "upper_layer_top_mm": 1.6,
+          "contact_mm2": 77.16,
+          "continuous_to_bed_mm2": 69.65,
+          "unbacked_islands": []
+        },
+        {
+          "upper_layer_top_mm": 1.74,
+          "contact_mm2": 77.33,
+          "continuous_to_bed_mm2": 68.95,
+          "unbacked_islands": []
+        },
+        {
+          "upper_layer_top_mm": 2.0,
+          "contact_mm2": 76.1,
+          "continuous_to_bed_mm2": 67.77,
+          "unbacked_islands": []
+        },
+        {
+          "upper_layer_top_mm": 2.2,
+          "contact_mm2": 76.0,
+          "continuous_to_bed_mm2": 67.22,
+          "unbacked_islands": []
+        },
+        {
+          "upper_layer_top_mm": 2.4,
+          "contact_mm2": 75.68,
+          "continuous_to_bed_mm2": 66.59,
+          "unbacked_islands": []
+        },
+        {
+          "upper_layer_top_mm": 2.6,
+          "contact_mm2": 75.45,
+          "continuous_to_bed_mm2": 66.01,
+          "unbacked_islands": []
+        },
+        {
+          "upper_layer_top_mm": 2.8,
+          "contact_mm2": 75.18,
+          "continuous_to_bed_mm2": 65.44,
+          "unbacked_islands": []
+        },
+        {
+          "upper_layer_top_mm": 3.0,
+          "contact_mm2": 74.64,
+          "continuous_to_bed_mm2": 64.92,
+          "unbacked_islands": []
+        }
+      ],
+      "archive_sha256": "cf8df07d3e77625b31be2fe1a6e2161969a8f3521478add533fbe89150987f0c",
+      "width_setting_mm": 3.0,
+      "tower_and_brim_bounds_mm": [
+        [
+          19.19806,
+          9.798060000000001
+        ],
+        [
+          50.94292,
+          41.54292
+        ]
+      ],
+      "connected_bed_area_mm2": 514.91,
+      "total_deposited_bed_area_mm2": 514.91,
+      "second_layer_area_mm2": 383.53,
+      "second_layer_overlap_with_connected_base_mm2": 381.98,
+      "minimum_bed_edge_mm": 9.55,
+      "minimum_other_part_gap_first_two_layers_mm": 34.51
+    },
+    "gcode_sha256": "a60cd25c56ebb5bf892e51dd3543752229abf8bac4c08450c88d359946868dc4",
+    "archive": "cf8df07d3e77625b31be2fe1a6e2161969a8f3521478add533fbe89150987f0c",
+    "machine": {
+      "archive_sha256": "cf8df07d3e77625b31be2fe1a6e2161969a8f3521478add533fbe89150987f0c",
+      "layout_sha256": "7aad65765d00d0ee3cd77c7c51742f1eb01467872a78359cef1b05b408d73874",
+      "parts": [
+        "Left_Finger_Guard",
+        "Right_Finger_Guard"
+      ],
+      "minimum_separation_mm": 27.44,
+      "projected_part_separation_lower_bounds_mm": {
+        "Left_Finger_Guard / Right_Finger_Guard": 27.44
+      },
+      "machine": {
+        "passed": true,
+        "project_sha256": "cf8df07d3e77625b31be2fe1a6e2161969a8f3521478add533fbe89150987f0c",
+        "official_machine_templates_match": [
+          "machine_start_gcode",
+          "machine_end_gcode",
+          "time_lapse_gcode",
+          "change_filament_gcode"
+        ],
+        "first_object_nozzle_target_c": 245.0,
+        "first_object_bed_target_c": 60.0,
+        "printing_temperature_wait_present": true,
+        "ending_heater_targets_c": [
+          0,
+          0
+        ],
+        "approved_layer_change_extension": "R37 early_acceleration_commands",
+        "machine_limits_unchanged": true,
+        "early_acceleration_events": [
+          {
+            "layer": 0,
+            "axes": {
+              "X": 20000.0,
+              "Y": 20000.0,
+              "Z": 1500.0,
+              "E": 5000.0
+            }
+          },
+          {
+            "layer": 1,
+            "axes": {
+              "X": 1000.0,
+              "Y": 1000.0
+            }
+          },
+          {
+            "layer": 4,
+            "axes": {
+              "X": 20000.0,
+              "Y": 20000.0
+            }
+          }
+        ]
+      },
+      "filament_retraction_mm": [
+        "1.2"
+      ],
+      "filament_retraction_speed_mm_s": [
+        "35"
+      ],
+      "timelapse_type": "1"
+    },
+    "filament": {
+      "model_g": 2.40671,
+      "total_g": 7.01,
+      "features_g": {
+        "Brim": 0.32179,
+        "Custom": 0.07252,
+        "Inner wall": 1.37519,
+        "Internal solid infill": 0.05552,
+        "Outer wall": 0.96539,
+        "Overhang wall": 0.0106,
+        "Prime tower": 2.08595,
+        "Support": 2.00737,
+        "Support interface": 0.07712,
+        "Support transition": 0.03364
+      }
+    },
+    "parts": {
+      "Left_Finger_Guard_1": {
+        "layers": 137,
+        "contact_mm2": 23.85,
+        "with_brim_mm2": 419.67,
+        "second_layer_join_mm2": 23.32,
+        "floating": [],
+        "connected_brim_mm2": 365.29,
+        "minimum_root_overlap_mm2": 11.86,
+        "support_join_mm2": 28.1,
+        "sections": {
+          "catch": {
+            "x_clearance": [
+              0.16,
+              0.16
+            ],
+            "y_clearance": [
+              0.1298,
+              0.0702
+            ],
+            "catch": 0.43,
+            "axial": 0.1737,
+            "split": 1.2763,
+            "spring": 1.1,
+            "guide_length": 7.1,
+            "minimum_catch": 0.27,
+            "centred_release_allowance": 0.22,
+            "max_shift_release_allowance": 0.06
+          },
+          "inner": {
+            "x_clearance": [
+              0.195,
+              0.1882
+            ],
+            "y_clearance": [
+              0.1298,
+              0.0702
+            ],
+            "tip_gap": 0.2841,
+            "floor_stock": 1.2959
+          },
+          "outer": {
+            "x_clearance": [
+              0.396,
+              0.405
+            ],
+            "y_clearance": [
+              0.1298,
+              0.0702
+            ],
+            "tip_gap": 0.29,
+            "floor_stock": 1.29
+          }
+        }
+      },
+      "Left_Finger_Guard_2": {
+        "layers": 137,
+        "contact_mm2": 23.85,
+        "with_brim_mm2": 419.4,
+        "second_layer_join_mm2": 23.32,
+        "floating": [],
+        "connected_brim_mm2": 363.51,
+        "minimum_root_overlap_mm2": 11.85,
+        "support_join_mm2": 30.41,
+        "sections": {
+          "catch": {
+            "x_clearance": [
+              0.16,
+              0.16
+            ],
+            "y_clearance": [
+              0.1298,
+              0.0702
+            ],
+            "catch": 0.43,
+            "axial": 0.1737,
+            "split": 1.2763,
+            "spring": 1.1,
+            "guide_length": 7.1,
+            "minimum_catch": 0.27,
+            "centred_release_allowance": 0.22,
+            "max_shift_release_allowance": 0.06
+          },
+          "inner": {
+            "x_clearance": [
+              0.195,
+              0.188
+            ],
+            "y_clearance": [
+              0.1298,
+              0.0702
+            ],
+            "tip_gap": 0.2841,
+            "floor_stock": 1.2959
+          },
+          "outer": {
+            "x_clearance": [
+              0.396,
+              0.405
+            ],
+            "y_clearance": [
+              0.1298,
+              0.0702
+            ],
+            "tip_gap": 0.29,
+            "floor_stock": 1.29
+          }
+        }
+      },
+      "Right_Finger_Guard_1": {
+        "layers": 137,
+        "contact_mm2": 23.86,
+        "with_brim_mm2": 419.59,
+        "second_layer_join_mm2": 23.33,
+        "floating": [],
+        "connected_brim_mm2": 365.21,
+        "minimum_root_overlap_mm2": 11.86,
+        "support_join_mm2": 27.67,
+        "sections": {
+          "catch": {
+            "x_clearance": [
+              0.16,
+              0.16
+            ],
+            "y_clearance": [
+              0.1298,
+              0.0702
+            ],
+            "catch": 0.43,
+            "axial": 0.1737,
+            "split": 1.2753,
+            "spring": 1.1047,
+            "guide_length": 7.1,
+            "minimum_catch": 0.27,
+            "centred_release_allowance": 0.22,
+            "max_shift_release_allowance": 0.06
+          },
+          "inner": {
+            "x_clearance": [
+              0.1859,
+              0.1859
+            ],
+            "y_clearance": [
+              0.1298,
+              0.0702
+            ],
+            "tip_gap": 0.2842,
+            "floor_stock": 1.2958
+          },
+          "outer": {
+            "x_clearance": [
+              0.3981,
+              0.405
+            ],
+            "y_clearance": [
+              0.1298,
+              0.0702
+            ],
+            "tip_gap": 0.29,
+            "floor_stock": 1.29
+          }
+        }
+      },
+      "Right_Finger_Guard_2": {
+        "layers": 137,
+        "contact_mm2": 23.86,
+        "with_brim_mm2": 419.32,
+        "second_layer_join_mm2": 23.33,
+        "floating": [],
+        "connected_brim_mm2": 363.42,
+        "minimum_root_overlap_mm2": 11.86,
+        "support_join_mm2": 30.77,
+        "sections": {
+          "catch": {
+            "x_clearance": [
+              0.16,
+              0.16
+            ],
+            "y_clearance": [
+              0.1298,
+              0.0702
+            ],
+            "catch": 0.43,
+            "axial": 0.1737,
+            "split": 1.2753,
+            "spring": 1.1047,
+            "guide_length": 7.1,
+            "minimum_catch": 0.27,
+            "centred_release_allowance": 0.22,
+            "max_shift_release_allowance": 0.06
+          },
+          "inner": {
+            "x_clearance": [
+              0.1859,
+              0.1859
+            ],
+            "y_clearance": [
+              0.1298,
+              0.0702
+            ],
+            "tip_gap": 0.2842,
+            "floor_stock": 1.2958
+          },
+          "outer": {
+            "x_clearance": [
+              0.3981,
+              0.405
+            ],
+            "y_clearance": [
+              0.1298,
+              0.0702
+            ],
+            "tip_gap": 0.29,
+            "floor_stock": 1.29
+          }
+        }
+      }
+    },
+    "minimum_part_gap_mm": 15.658004760742188
+  }
+}

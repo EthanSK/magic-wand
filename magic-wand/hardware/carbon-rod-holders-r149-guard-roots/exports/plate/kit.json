@@ -1,0 +1,23 @@
+{
+  "guide": "61b2b5a41881baf48225441dcfa1c1410d2f70e7c8869419001ddee85a82c252",
+  "scope": "partial",
+  "requested": [
+    "Left_Finger_Guard",
+    "Right_Finger_Guard"
+  ],
+  "plates": [
+    {
+      "file": "R149-Two-Guard-Pairs-A1-mini-PETG-print-only.3mf",
+      "sha256": "2785980441bdfd5b0c2c3d2dd994f4dfa567d272b9d1eba1a4b6cc4721daeb67",
+      "gcode": "806ce6916b7e4c4109a9d20a0476ce636ec69b2b94268059a1db9878ef74a223",
+      "objects": {
+        "8801": "Left_Finger_Guard",
+        "8803": "Right_Finger_Guard"
+      },
+      "wall_layers": {
+        "8801": 134,
+        "8803": 137
+      }
+    }
+  ]
+}

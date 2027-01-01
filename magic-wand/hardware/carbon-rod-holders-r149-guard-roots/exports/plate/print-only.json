@@ -1,0 +1,17 @@
+{
+  "source": "Complete.gcode.3mf",
+  "source_sha256": "e0e8e1ba3ff34525555d648a222be946262e0531d73c210df3844f683ebcedb0",
+  "file": "R149-Two-Guard-Pairs-A1-mini-PETG-print-only.3mf",
+  "sha256": "2785980441bdfd5b0c2c3d2dd994f4dfa567d272b9d1eba1a4b6cc4721daeb67",
+  "gcode_sha256": "806ce6916b7e4c4109a9d20a0476ce636ec69b2b94268059a1db9878ef74a223",
+  "gcode_bytes_unchanged": true,
+  "parts": [
+    "Left_Finger_Guard",
+    "Right_Finger_Guard"
+  ],
+  "reviewed_reports_sha256": {
+    "checks.json": "3cc24dc7e205be37e499ee2b985e733bbb9eaea903ca21838a8e8e66b6fbb15b",
+    "layout.frame.json": "60da89accb737e8f48516f2fa5cc9cbb5e670f6f687f8ea2f6fa5a27d0fd6a42",
+    "fit.json": "78239edf2c0fe06ac2e3547200f500a15f3ce49c5fd6111373e35ea26bc0ff1a"
+  }
+}

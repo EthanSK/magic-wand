@@ -1,6 +1,12 @@
 {
-  "current": "r148",
+  "current": "r149",
   "versions": [
+    {
+      "id": "r149",
+      "label": "R149 \u00b7 Reinforced finger guards",
+      "guide": "../../carbon-rod-holders-r149-guard-roots/exports/assembly-guide.json",
+      "groupKeys": true
+    },
     {
       "id": "r148",
       "label": "R148 \u00b7 Removable finger guards",
