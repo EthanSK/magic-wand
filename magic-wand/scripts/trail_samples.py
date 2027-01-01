@@ -50,7 +50,7 @@ def renderer() -> str:
         'import AppKit\nimport QuartzCore',
         settings[settings.index('struct WandTrailMix:'):settings.index('enum WandLineColour:')],
         loops[loops.index('struct WandRoughLoops {'):loops.index('struct WandSubjectLoops {')],
-        ink, swift('OrbitEffects'), swift('Cosmos'), swift('Ivy'), swift('TrailLab'),
+        ink, swift('SpellForms'), swift('OrbitEffects'), swift('Cosmos'), swift('Ivy'), swift('TrailLab'),
         swift('TrailTester'), swift('ElementalSpells'), ''
     ])
 

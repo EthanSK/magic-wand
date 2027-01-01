@@ -343,7 +343,7 @@ final class ClickWitness:WandPointerFeedback {
  func move(to point:CGPoint,dragging:Bool,selectionOrigin:CGPoint?){}
  func endSelection(){}
  func scroll(at point:CGPoint,x:Double,y:Double){}
- func endScrollFeedback(){}
+ func mousePressed(){}
  func reset(){}
 }
 let witness=ClickWitness(),sequence=Harness()

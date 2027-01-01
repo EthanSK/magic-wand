@@ -6374,7 +6374,7 @@ protocol WandPointerFeedback: AnyObject {
     func endSelection()
     func click(at point:CGPoint,count:Int64,tap:Bool)
     func scroll(at point:CGPoint,x:Double,y:Double)
-    func endScrollFeedback()
+    func mousePressed()
     func reset()
 }
 /// Time the CPU cost of submitting held-scroll events, separately from the

@@ -40,13 +40,15 @@ struct WandTrailMix: Equatable {
     // moving. Earlier Cinematic spells retain their own art and timing.
     var recordingEight = false
     private(set) var evolvingSpells = false
+    private(set) var interactiveSpells = false
     mutating func configureSpells(version: Int, enabled: Bool) {
         cinematicSpells = enabled
         living = freshTrail && version != 1
         changingWorlds = touchFlame && (version == 0 || version >= 3)
         wildlife = changingWorlds && (version == 0 || version >= 4)
         openSky = roaming && (version == 0 || version >= 4)
-        evolvingSpells = enabled && openSky && modeCasting && customLooks && version == 0
+        evolvingSpells = enabled && openSky && modeCasting && customLooks && (version == 0 || version >= 5)
+        interactiveSpells = evolvingSpells && version == 0
     }
 
     // Ethan wants the illustrated universe behind the HUD even without ivy.
@@ -225,7 +227,7 @@ enum WandSetting: String, CaseIterable {
         .shortcutVersion: .init(.heldShortcuts, ["While the mouse is held", "Mouse first within 80 ms", "Until scrolling or dragging starts", "Hold either button until both are up"]),
         .activityVersion: .init(.activityPulses, ["Scroll and voice pulses", "Movement, HUD and voice level", "Dim red in quiet moments", "Gradual blue light", "Dim blue and pulse on selection"]),
         .touchLightVersion: .init(.touchLight, ["Blue touch", "Green touch", "Cyan touch", "Dim and bright blue"]),
-        .cinematicVersion: .init(.cinematicSpells, ["The first universe", "Beyond the white room", "Changing worlds", "Safari at sunset", "Electric tesseract and folding flames"]),
+        .cinematicVersion: .init(.cinematicSpells, ["The first universe", "Beyond the white room", "Changing worlds", "Safari at sunset", "Electric tesseract and folding flames", "Folding shapes and casting through drags"]),
         .pointerTrailVersion: .init(.wandAnimations, ["Single streak", "Streams and bursts of light", "Anchored trails and recording embers", "Circles, lava and scroll limits", "Expanding circle trails", "Lift for flames", "Elemental trails", "Highlight selections", "Circle spells", "Double and triple clicks", "Figure eights and longer spells", "Fire bends with movement", "Forked lightning and a smaller flame", "Clear circles and wild spells", "A spark on touch", "Solar flares on turns", "Loop spells and forked lightning", "A glint on touch", "Spells across screens", "Drag start and calmer blue waves", "Echo Bells and Snapline Sling", "Circle in the HUD and change direction elsewhere", "Choose a trail for each mode"]),
         .circlingVersion: .init(.agentFlowCircling, ["Two and a half loops", "First clear loop", "Circles and repeated sweeps", "Whole subject"]),
         .rainbowVersion: .init(.rainbowScreenshot, ["Colour by point count", "Colour by distance"]),

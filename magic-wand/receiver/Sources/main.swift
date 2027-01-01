@@ -2553,7 +2553,9 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
     /// at the same existing hold decision. Previously beginBottomHold.
     var hasContextualMouseHold:Bool {isSense && pointerInputPolicy.hasNativeMouseDrag && controlVersion.usesHeldScroll && hasHeldScrolling}
     func beginMouseButtonHold(now:Double,following:Bool?=nil,explicitScroll:Bool=false,contextual:Bool=false) {
-        WandPointerEffects.sink?.endScrollFeedback()
+        // The physical press comes before the tap, drag or scroll decision.
+        // The paint gets no say in that decision or in posting the button.
+        WandPointerEffects.sink?.mousePressed()
         scrollFollowBefore=following ?? dwell.following
         finishNativeScroll(cancelled:true)
         heldScrollAnchor=deliveryPoint ?? currentPointerOrigin()

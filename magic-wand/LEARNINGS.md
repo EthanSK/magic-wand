@@ -1,5 +1,12 @@
 # Verified lessons
 
+## 2027-01-01 — Check the spell separately from the selection
+
+A drag can draw the right selection while clearing the spell beneath it.
+Replay the press, still hold, drag, button release and pad lift independently.
+Check both the cast seed and the visible frame through idle ticks. Check a
+lift between frames too. Use the same checks with recording on and off.
+
 ## 2027-01-01 — Keep the chosen Wand through a paused restart
 
 An update paused actions while the preferred Bluetooth Wand slept.

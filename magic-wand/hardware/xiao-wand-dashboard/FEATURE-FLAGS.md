@@ -127,10 +127,18 @@ Mouse and HUD spells keep their own gestures.
 and see how it responds. Turn this off to keep the earlier interactions.
 **Beyond the white room** still controls access to the extra stages.
 
-**Cinematic spells V5** uses the latest Power Mode trail. Keep changing
-direction to draw a rotating four-dimensional cube out of the electricity.
+**Cinematic spells V6** keeps a mouse or recording spell visible while you
+click, drag, hold still or scroll. Release the button and keep moving to
+carry on from the same point. Lift your thumb to finish. V5 ends the spell
+when you drag or scroll.
+
+Both versions use the latest Power Mode trail. Keep changing direction
+to cast. In V6, fine branches of lightning spread behind the pointer.
+Each cast starts on a different one of 15 shapes, including the rotating
+four-dimensional cube. A development launch with AGENTIC_WAND_TIMING=1
+also shows who made the shape. V5 uses the cube and wider spikes.
 During recording, draw a figure eight to make the flame fold into new
-shapes. For a mouse spell, touch the pad again within half a second
+shapes. If your thumb slips while waving without a click, touch the pad again within half a second
 and keep shaking to carry on.
 Lifting still stops the pointer immediately. V4 keeps the earlier eight scenes
 and the shorter time to return. With the HUD open, both use the illustrated

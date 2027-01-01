@@ -761,11 +761,15 @@ final class WandPointerTrail {
         wheelEpoch &+= 1
         wheelBlocked=false; rangeDue=0; rangeExpires=0; wheelDirection=0
     }
-    func endScrollFeedback() {
-        guard charged else { return }
+    func mousePressed() {
+        guard charged || stories else { return }
         lock.lock(); defer { lock.unlock() }
-        forgetRange()
-        lastWheel=0; lastScroll=0; scrollPower=0
+        if charged {
+            forgetRange()
+            lastWheel=0; lastScroll=0; scrollPower=0
+        }
+        guard stories, allowed, touching, mix.interactiveSpells, !hud, !followsMac, !previewing else { return }
+        send(.mousePress)
     }
     private func showSpeedLines(_ p: CGPoint, x: Double, y: Double, now: Double, gap: Double) -> Bool {
         guard charged, let readRange else { return true }
@@ -846,6 +850,7 @@ final class WandPointerTrail {
         case move(CGPoint, velocity: CGVector, strength: CGFloat, broke: Bool, dragging: Bool)
         case impact(CGPoint, WandTrailElement, Int = 0)
         case puff(CGPoint?)
+        case mousePress, padLift
         case releaseSpell // Preserve a brief lift even if the next touch lands before the next frame.
         case plume // wake only, never carries a sampled desktop position
         case scroll(CGPoint, way: CGVector, strength: CGFloat, travelling: Bool, style: WandTrailElement?)
@@ -1111,6 +1116,10 @@ final class WandPointerTrail {
         if mix.recordingEight && !purge && ((left && burning) ||
             (changed && old != .pointer(recording: burning, hud: self.hud, mix: mix) && (old == .fire || burning))) {
             send(.releaseSpell)
+        } else if mix.interactiveSpells && !purge && left && wandLed {
+            // A lift and the next touch can arrive in one display frame.
+            // Only end a cast held by a press. Free casting keeps its regrip.
+            send(.padLift)
         }
         feel(landed: landed, left: left, wandLed: wandLed, at: now)
         if changed || purge { rouse() }
@@ -1601,7 +1610,7 @@ final class WandPointerTrail {
         }
         if now - lastAt > Self.strokeGap { firePoint = nil }
         let flame = follows ? (recording ? at : nil) : (jet ? plume(at: now) : firePoint), pad = touching && !follows
-        let levels = mix, red = recording, menu = hud
+        let levels = mix, red = recording, menu = hud, sampling = previewing
         // The HUD still owns the shape. Only an actual recording can light the wood.
         let kindleIvy = recordingIvy
         // Sample the exact cursor once on the drawing lane. Don't replay a
@@ -1694,6 +1703,8 @@ final class WandPointerTrail {
             for event in events {
                 switch event {
                 case .plume: break
+                case .mousePress: streams.keepPressedSpell()
+                case .padLift: streams.endPressedSpell()
                 case .releaseSpell: streams.releaseSpell()
                 case let .puff(point):
                     // Only the HUD has no pointer coordinate of its own.
@@ -1809,10 +1820,15 @@ final class WandPointerTrail {
                     meter.clear()
                     reading = nil
                 }
-                statsHome = reading == nil ? nil
+                // The existing development launch flag also lets Ethan compare the
+                // models without turning the performance graphs back on.
+                let credit = reading == nil && !reducedMotion && !sampling && levels.interactiveSpells
+                    ? frame.sky?.effect?.credit(developer: WandTrailTiming.detailed) : nil
+                statsHome = reading == nil && credit == nil ? nil
                     : WandSpellBadge.home(statsHome, head:head, live:glass.compactMap { $0.live ? $0.screen : nil })
                 for pane in glass where pane.live {
-                    pane.stats(pane.screen == statsHome ? reading : nil, pointer:head)
+                    pane.stats(pane.screen == statsHome ? reading : nil, pointer:head,
+                               credit:pane.screen == statsHome ? credit : nil)
                     if let bounds, !pane.screen.intersects(bounds) {
                         pane.eraseInk()
                     } else {
@@ -1820,7 +1836,7 @@ final class WandPointerTrail {
                         panels += 1
                     }
                 }
-            } else if meter.active {
+            } else if meter.active || statsHome != nil {
                 // Nothing is painting. The readings go with the light, even while the timer stays up.
                 meter.clear(); statsHome = nil
                 for pane in glass { pane.stats(nil, pointer:head) }
@@ -1924,7 +1940,7 @@ final class WandPointerTrail {
 
     private func take(_ event: Event) {
         switch event {
-        case .puff, .plume, .releaseSpell: return
+        case .puff, .plume, .releaseSpell, .mousePress, .padLift: return
         case let .move(p, velocity, strength, broke, dragging):
             head = p; energy = strength
             if broke || strength == 0 { open = false }
@@ -2134,7 +2150,13 @@ final class WandPointerTrail {
         // This is a child of the click-through glass, never a new panel.
         // Use the unflipped view layer so the captions stay upright.
         private var badge: WandSpellBadge?
-        func stats(_ reading: WandSpellMeter.Reading?, pointer: CGPoint) {
+        private var byline: WandSpellCredit?
+        func stats(_ reading: WandSpellMeter.Reading?, pointer: CGPoint, credit: String? = nil) {
+            if let credit, let parent = world.superlayer {
+                let label = byline ?? WandSpellCredit()
+                byline = label
+                label.show(credit,in:parent,screen:screen,pointer:pointer,scale:mask.contentsScale)
+            } else { byline?.remove() }
             guard let reading, let parent = world.superlayer else { badge?.remove(); return }
             let card = badge ?? WandSpellBadge()
             badge = card
@@ -2231,7 +2253,7 @@ final class WandPointerTrail {
             if let age = splash?.age { ring.lineWidth = 2.6 * (1 - age); ring.opacity = Float(1 - age * age) }
         }
         func clear() {
-            live = false; body.isHidden = true; eraseInk(); badge?.remove()
+            live = false; body.isHidden = true; eraseInk(); badge?.remove(); byline?.remove()
             for layer in [shade, mask, rim, glint, ring] { layer.path = nil }
         }
         func colour(_ colours: [CGColor], fade: Bool) {
@@ -2293,7 +2315,9 @@ struct WandSpellMeter {
         if let sky = frame.sky {
             let c = sky.canvas
             if let badge = sky.effect {
-                return (c.seed, badge.name + " · " + badge.author + " · Core Animation",c.time,"s")
+                let title = badge.form ? (badge.credit(developer: WandTrailTiming.detailed) ?? badge.name)
+                                       : badge.name + " · " + badge.author
+                return (c.seed,title + " · Core Animation",c.time,"s")
             }
             return (c.seed, renderer(sky.mode, requested:cinematic, photo:frame.photo != nil, failed:failed),
                     frame.wildTime?.duration ?? c.book?.progress ?? c.progress, frame.wildTime == nil ? "laps" : "s")
@@ -2576,6 +2600,39 @@ private final class WandSpellChart {
         number(gapLimit, "25", at: line)
         number(costTop, String(format: "%.0f ms", costScale), at: costFloor + plot - 5)
         number(costHalf, String(format: "%.0f", costScale / 2), at: half)
+    }
+}
+
+/// One short nameplate on the same click-through glass as the spell.
+final class WandSpellCredit {
+    private let label = CATextLayer()
+    private var right = true
+    private var last: String?
+    init() {
+        label.font = NSFont.systemFont(ofSize:13,weight:.medium)
+        label.fontSize = 13
+        label.alignmentMode = .center
+        label.cornerRadius = 9
+        label.foregroundColor = CGColor(srgbRed:0.79,green:0.94,blue:1,alpha:1)
+        label.backgroundColor = CGColor(srgbRed:0.03,green:0.055,blue:0.12,alpha:0.85)
+        label.truncationMode = .end
+    }
+    func remove() { label.removeFromSuperlayer() }
+    func show(_ title: String, in parent: CALayer, screen: CGRect, pointer: CGPoint, scale: CGFloat) {
+        let width = min(278,screen.width-32), height: CGFloat = 24
+        guard width >= 160, screen.height >= 115 else { remove(); return }
+        func corner() -> CGRect {
+            CGRect(x:right ? screen.width-width-16 : 16,y:screen.height-72,width:width,height:height)
+        }
+        let local = CGPoint(x:pointer.x-screen.minX,y:screen.maxY-pointer.y)
+        if corner().insetBy(dx:-20,dy:-20).contains(local) {
+            guard screen.width >= 2*width+80 else { remove(); return }
+            right.toggle()
+        }
+        if last != title { label.string = title; last = title }
+        if label.contentsScale != scale { label.contentsScale = scale }
+        if label.frame != corner() { label.frame = corner() }
+        if label.superlayer !== parent { parent.addSublayer(label) }
     }
 }
 
@@ -3100,6 +3157,8 @@ final class WandLightStreams {
     private let painted: WandPaintedLight?
     func cursorBase(_ p: CGPoint) { painted?.cursorBase(p) }
     func releaseSpell() { painted?.releaseSpell() }
+    func keepPressedSpell() { painted?.keepPressedSpell() }
+    func endPressedSpell() { painted?.endPressedSpell() }
     func screens(_ displays: [(rect: CGRect, scale: CGFloat)]) { painted?.screens = displays }
     var mix = WandTrailMix() { didSet { painted?.mix = mix } }
     init(anchored: Bool = false, charged: Bool = false, expanding: Bool = false, jet: Bool = false, elemental: Bool = false, closeSpray: Bool = false, stories: Bool = false) {
@@ -4146,7 +4205,18 @@ fileprivate final class WandPaintedLight {
     // Ethan highlights text while talking. Only the red spell needs a
     // figure eight. A lift releases the spell, never the recording or flame.
     private var needsEight: Bool { mix.recordingEight && material == .fire && !previewOnly }
-    private var heldSpell: Bool { needsEight && touching && !macFlame && stroke.lit }
+    private var heldSpell: Bool { (needsEight || stroke.keptByPress) && touching && !macFlame && stroke.lit }
+    // Ethan wants to click, select text, let go of the button and carry on
+    // with the same spell. Contact owns it from the first press until lift.
+    // A drag by itself can never earn a cast or take over a Mac or HUD spell.
+    func keepPressedSpell() {
+        guard mix.interactiveSpells, !nature, !previewOnly, touching, !macFlame,
+              stroke.lit, stroke.grip == nil else { return }
+        stroke.keptByPress = true
+    }
+    func endPressedSpell() {
+        if stroke.keptByPress { releaseSpell() }
+    }
     func releaseSpell() {
         stroke = SpellStroke()
         momentum = nil; scatter = Scatter(); castTravel = 0
@@ -4169,7 +4239,7 @@ fileprivate final class WandPaintedLight {
                 let same = previousMode == (self.hud ? .nature : now ? .fire : .electricity)
                 // During recording the Mac flame starts following the cursor as soon
                 // as the thumb lifts. Only actual Mac movement changes the painter.
-                if mix.recordingEight && (previousMode == .fire || now) {
+                if stroke.keptByPress || (mix.recordingEight && (previousMode == .fire || now)) {
                     releaseSpell()
                 } else if same && !self.hud && touching && !pad && !dragging && !macFlame {
                     stroke.interrupt(at: ProcessInfo.processInfo.systemUptime, sustaining: mix.evolvingSpells)
@@ -4249,7 +4319,8 @@ fileprivate final class WandPaintedLight {
                 stroke = SpellStroke()
                 journey?.resumable = false
             }
-            if now {
+            if now { keepPressedSpell() }
+            if now && !stroke.keptByPress {
                 stroke = SpellStroke()
             } else if strength > 0 || broke {
                 let wasLit=stroke.lit
@@ -4262,7 +4333,7 @@ fileprivate final class WandPaintedLight {
                 }
             }
         }
-        let continuedAtEdge = mix.evolvingSpells && stroke.lit && !nature && !now
+        let continuedAtEdge = mix.evolvingSpells && stroke.lit && !nature && (!now || stroke.keptByPress)
         if freestyle && (broke || now) && stroke.grip == nil && !continuedAtEdge {
             scatter = Scatter()
             endCircuits()
@@ -4993,6 +5064,7 @@ fileprivate final class WandPaintedLight {
         // Remember a crossing for this cast. Grip and mode boundaries
         // already belong to this stroke. They never belong to a screen.
         var infinity = false
+        var keptByPress = false
         var fresh = 0.0, active = 0.0
         var lit = false
         var checked = -Double.infinity
@@ -5457,7 +5529,7 @@ fileprivate final class WandPaintedLight {
                 endCircuits()
             }
         }
-        guard scatterActive, castTravel > 0, vigour > 0, !dragging else { return }
+        guard scatterActive, castTravel > 0, vigour > 0, !dragging || stroke.keptByPress else { return }
         let fit = scatteredFit(), now = ProcessInfo.processInfo.systemUptime
         // A vigorous path can look like an eight for a few crossings.
         // Use the existing cast grace while still moving. The scene can
@@ -6023,6 +6095,7 @@ fileprivate final class WandPaintedLight {
 
     func click(_ p: CGPoint, kind: WandTrailElement? = nil, count: Int = 0) {
         hearth = p
+        keepPressedSpell()
         if stroke.grip != nil { stroke = SpellStroke(); endCircuits() }
         guard elemental else {
             burst(p, power: 0.6, zeal: max(0.6, Self.gain(mix.movement)), heading: between(0, Self.circle), click: true)
@@ -6067,7 +6140,8 @@ fileprivate final class WandPaintedLight {
     /// moved, and then only the fronts go out. — Claude Opus 5.6
     func scroll(_ p: CGPoint, way: CGVector, strength: CGFloat, travelling: Bool = true,
                 style: WandTrailElement? = nil, rim: WandPointerTrail.CursorRim = .arrow) {
-        if mix.modeCasting { stroke = SpellStroke(); endCircuits(); journey = nil }
+        keepPressedSpell()
+        if mix.modeCasting && !stroke.keptByPress { stroke = SpellStroke(); endCircuits(); journey = nil }
         let zeal = Self.gain(mix.scroll), across = CGVector(dx: -way.dy, dy: way.dx)
         guard zeal > 0 else { return }
         hearth = p
@@ -8097,6 +8171,15 @@ private extension WandPaintedLight {
         if sky.mode != material { journey = nil; return }
         let active = sky.running && (mix.roaming || tempo > 8) && !beads.isEmpty &&
             (freestyle ? scatterActive : (!footprint.strip && spell > 0 && rest <= 0.3))
+        if stroke.keptByPress && (!active || castTravel == 0) {
+            // Keep the shape visible even after the last stroke has faded.
+            // A stationary hold earns no time, travel or catch-up on resume.
+            sky.quiet = 0
+            sky.fade += (1-sky.fade)*(1-exp(-dt/0.15))
+            sky.ending *= exp(-dt/0.15)
+            journey = sky
+            return
+        }
         // A sample can straddle two display frames. Never bank progress at rest.
         if active && castTravel == 0 && sky.quiet+dt <= (mix.roaming ? 0.32 : 0.075) {
             sky.quiet += dt; journey = sky; return
@@ -8308,7 +8391,7 @@ private extension WandPaintedLight {
             // one path simulation in desktop points; each clips its own part.
             guard mix.cinematicSpells else { return }
             let desktop = screens.reduce(CGRect.null) { $0.union($1.rect) }
-            let effect = orbitEffects.draw(ink,mode:sky.mode,desktop:desktop,fitted:mix.modeCasting,expanded:mix.expandedOrbit,evolving:mix.evolvingSpells)
+            let effect = orbitEffects.draw(ink,mode:sky.mode,desktop:desktop,fitted:mix.modeCasting,expanded:mix.expandedOrbit,evolving:mix.evolvingSpells,forms:mix.interactiveSpells)
             image.sky = WandLightStreams.Sky(opacity:Float(sky.fade),mode:sky.mode,canvas:ink,effect:effect)
             return
         }
@@ -8520,8 +8603,9 @@ private extension WandPaintedLight {
     func drawOutburst(_ image: Frame, energy: CGFloat, duration: CGFloat, infinity: Bool) {
         // Late frames thin it out. They never switch it off.
         let force: CGFloat = min(1, max(0, energy)) * (1 - 0.4 * strain)
-        let growing = mix.evolvingSpells && material == .electricity && !previewOnly
-        guard force > 0.03, beads.count > (growing ? 2 : 6) else { return }
+        let electric = mix.evolvingSpells && material == .electricity && !previewOnly
+        let growing = electric && !mix.interactiveSpells  // V5's wide, spiky wave
+        guard force > 0.03, beads.count > (electric ? 2 : 6) else { return }
         let time: CGFloat = max(0, duration), fury: CGFloat = 1 - exp(-time / 12)
         // Ethan wants the spreading electricity to grow, with the same
         // fine centre. Stretch the existing five waves, never their pens.
@@ -8542,7 +8626,84 @@ private extension WandPaintedLight {
         let gust = Gust(force: force, fury: fury, hue: Self.ease(time, 2.5, 9), clock: time,
                         reach: reach, infinity: infinity, first: first, opening: opening, growth: growth)
         outburstWave(image, gust)
-        outburstForks(image, gust)
+        if electric && mix.interactiveSpells {
+            trailingLightning(image, gust)
+        } else {
+            outburstForks(image, gust)
+        }
+    }
+
+    /// Ethan: keep the earlier fine wave at the tip. Let older parts of
+    /// the stroke branch farther and finer as the cast goes on. The seed
+    /// belongs to the place the pen passed, so nothing re-rolls each frame.
+    private func trailingLightning(_ image: Frame, _ g: Gust) {
+        let maturity = min(1,log1p(g.clock/7)/2.75)
+        let rootLimit = 6
+        let range = min(255, (screens.first { $0.rect.contains(hearth) }?.rect.height ?? 900)*0.26)
+        let power = g.force * (1-0.45*strain)
+        let growth = maturity * power
+        let shape = journey?.fit
+        var roots = 0
+        for i in stride(from:beads.count-1,to:g.first,by:-1) {
+            let b = beads[i]
+            let cell = Int(b.travel/46)
+            guard !b.start, b.life > 0, b.zest > 0, b.age > 0.045,
+                  cell != Int(beads[i-1].travel/46) else { continue }
+            let age = b.age/b.life
+            let wake = Self.ease(travel-b.travel,24,78)*Self.ease(b.age,0.045,0.16)
+            let dry = (1-Self.ease(age,0.52,0.97))*min(1,CGFloat(i-g.first)/9)
+            guard wake*dry > 0.01 else { continue }
+            let seed = cell &* 131
+            let dir = atan2(b.normal.dy,b.normal.dx)
+            let aim: CGFloat
+            if let shape {
+                // Leave the projected shape legible. Emerge from the outside
+                // of its footprint even when he draws across the same waist.
+                let radial = atan2(b.p.y-shape.center.y,b.p.x-shape.center.x)
+                aim = radial + 0.30*sin(2*(dir-radial))
+            } else { aim = dir + (Self.grain(seed,720) < 0.5 ? .pi : 0) }
+            let angle = aim + (Self.grain(seed,721)-0.5)*0.82
+            let taper = min(1,CGFloat(rootLimit-roots)*0.45)
+            let width = min(1,b.zest*3)*power*wake*dry*taper
+            let extent = (18+range*growth)*(0.6+0.4*Self.grain(seed,722))
+            let unfold = Self.ease(age,0.06,0.59)
+            let spread = min(1,growth*1.6)*(1-0.65*strain)
+            // Six sites, four levels, at most 90 strokes across the whole
+            // frame. Add no independent emitters, halos or white cores.
+            func fork(_ start: CGPoint, _ direction: CGFloat, _ length: CGFloat,
+                      _ pen: CGFloat, _ key: Int, _ level: Int) {
+                let depth = CGFloat(level)
+                let grown = Self.ease(unfold,depth*0.18,0.44+depth*0.18)
+                let strength: CGFloat = level == 0 ? 1 : Self.ease(spread,depth*0.22-0.16,depth*0.22+0.14)
+                let w = pen*grown*strength
+                guard w > 0.06 else { return }
+                let dx = cos(direction), dy = sin(direction)
+                let reach = length*grown
+                var tip = start
+                for j in 0...5 {
+                    let t = CGFloat(j)/5
+                    let jag = j == 0 || j == 5 ? 0 : reach*0.19*(Self.grain(key,j+723)-0.5)
+                    tip = CGPoint(x:start.x+dx*reach*t-dy*jag,y:start.y+dy*reach*t+dx*jag)
+                    var half = w*(1-0.49*t)*pocket(tip)
+                    if let shape {
+                        let q = shape.local(tip)
+                        half *= 0.12+0.88*Self.ease(hypot(q.x,q.y),0.78,1.18)
+                    }
+                    line.append(Slice(p:tip,half:half,core:0))
+                }
+                dress(level == 0 ? 1 : 0,coat:0,core:false,sharp:true,in:image)
+                guard level < 3 else { return }
+                for side in 0...1 {
+                    let branch = key &* 2 &+ side &+ 1
+                    let bend = (side == 0 ? -1.0 : 1.0)*(0.23+0.74*Self.grain(branch,731))
+                    let scale = 0.43+0.14*Self.grain(branch,732)
+                    fork(tip,direction+bend,length*scale,w*0.69,branch,level+1)
+                }
+            }
+            fork(b.p,angle,extent,width*0.95,seed,0)
+            roots += 1
+            if roots >= rootLimit { break }
+        }
     }
 
     /// Where strand `k` passes a bead. The noise is measured along the path, so a shape stays where

@@ -310,7 +310,7 @@ const experiments={
   'editor-history':'In a short file in VS Code, visit two locations. Hold the mouse button, swipe sideways and release. Compare with an unwrapped line wider than the editor.',
   'pause-hud':'Open Home. Reach out to an outer button. Touch the pad, move your wrist back, then lift and continue from that button.',
   'pause-review':'Open Review changes or Stage files. Rest your thumb on the pad and draw circles. Lift it and start a new circle to navigate.',
-  'hud-transitions':'Move out through VS Code mode to Stage files and Review changes. Sweep back towards the centre. Compare with Power Mode off.',
+  'hud-transitions':'Move out through VS Code mode to Review changes. Go all the way out for Stage files. Sweep back towards the centre. Compare with Power Mode off.',
   'hud-right-click':'With the HUD closed, point at a safe spot and double-click the HUD button to open the shortcut menu. With the HUD open, double-click to close it.',
   'hud-backgrounds':'Open Home. Turn Realivy mode off and switch the pictures on and off. Try HUD close-ups for a tighter crop.',
   'calm-hud':'Open the Home HUD and compare the cards. Close-ups show less of each scene. Turn this off to see the full landscapes again.',
@@ -334,7 +334,7 @@ const experiments={
   'flow-circling':'Record in Agent Flow. Circle a sentence and go a little past the start. Open the HUD and sweep back and forth twice along a different line. Look for two screenshots in the recording.',
   'recording-preview':'While recording in Agent Flow, click the bolt, flame or leaf to try a trail. Click it again to go back to Auto.',
   'spell-stats':'Try a long spell. The figures update twice a second and clear with the spell. Turn this off to keep the corner clear.',
-  'cinematic-spells':'Choose Latest for both settings. Trace a wandering line with several turns. Keep moving to see light travel farther. Turn this off to compare the trail alone.',
+  'cinematic-spells':'Choose Latest for both settings. Keep moving to see the shape change, then click and drag. Hold still and let go of the button. Keep moving with your thumb on the pad, then lift it to finish.',
   'nature-trail':'Turn the HUD border off. On the latest Magic Trail, the leaves still follow your pointer in the HUD.',
   'trail-transitions':'Try turning while moving quickly. Blue sparks shoot past the turn, while a green trail sheds leaves.',
   'landing-aim':'Sweep towards a small button, then slow your hand to line up the last few points. Turn this off if you prefer the usual sensitivity as you slow down.',
@@ -438,6 +438,7 @@ const ageUnits=[[365.25*86400,'year'],[365.25*7200,'month'],[604800,'week'],[864
 // Record the most recent change a person can feel or use. A build,
 // reordered pin or copy edit alone is not a new version of a feature.
 const updatedAt=new Map([
+  [1798845362,'cinematic-spells','The mouse spell cycles through 15 shapes. Fine lightning branches out behind the pointer. Keep your thumb on the pad to click, drag or scroll during a mouse or recording spell. V5 ends the spell on a drag.'],
   [1798840069,'recording-eight','Start a recording spell with a figure eight so you can point things out with just the flame.'],
   [1798838530,'cinematic-spells','Keep moving to turn lightning into a rotating 4D cube or draw new shapes out of the recording flame. V4 keeps the earlier spells.'],
   [1798838405,'zone-play','Explore new ways to play in every Debug scene.'],
@@ -688,7 +689,7 @@ const decisionHistory=Object.freeze({
   'flow-circling':['29 Dec 2026 · The first curl could capture too soon and miss the far edge. V3 keeps that earlier timing.', '29 Dec 2026 · You also point out a line by moving back and forth, sometimes with the HUD open. Only actual pointer movement counts.', '29 Dec 2026 · Two and a half turns took too long and the outlines had to match too closely. Try one rough loop. V1 keeps the longer gesture.', '29 Dec 2026 · You wanted the larger area to replace the first screenshot when you widen a loop.', '29 Dec 2026 · Circle something during a recording to add one screenshot. Your screenshot buttons still work at any time.'],
   'recording-preview':['29 Dec 2026 · Starts on so you can try different trails while talking about them. Your recording and the light on your Wand stay the same.'],
   'spell-stats':['29 Dec 2026 · You wanted larger figures with the name and author of each new effect.', '29 Dec 2026 · A line spell or the first turns of a circle can show the figures too.','27 Dec 2026 · Off by default. Show the frame rate, timing and Receiver CPU in a corner while casting.'],
-  'cinematic-spells':['1 Jan 2027 · You wanted the electricity to spread farther and the recording flame to grow into new shapes as you keep moving. V4 keeps the previous effects.', '29 Dec 2026 · You wanted the trail to be the centre of a transparent scene and light to travel between screens.', '29 Dec 2026 · You wanted to see elephants and other animals on safari as you cast with the HUD open.', '29 Dec 2026 · You liked the story and wanted something different after the black hole. The storm also moves on sooner.', '28 Dec 2026 · You wanted a different world to form as you keep circling beyond the white room.', '27 Dec 2026 · Now on by default and pinned so you can try it straight away.','27 Dec 2026 · Magic Trail now lights all three worlds. Choose V10 for the original fire spell and simpler storm and forest.','27 Dec 2026 · First released switched off. Give the sun, planets and clouds of dust more depth while you cast.'],
+  'cinematic-spells':['1 Jan 2027 · You wanted a quieter trail with more branches and a different shape each time you cast. Keep your thumb on the pad to click and drag during a spell. V5 ends the spell when you drag.', '1 Jan 2027 · You wanted the electricity to spread farther and the recording flame to grow into new shapes as you keep moving. V4 keeps the previous effects.', '29 Dec 2026 · You wanted the trail to be the centre of a transparent scene and light to travel between screens.', '29 Dec 2026 · You wanted to see elephants and other animals on safari as you cast with the HUD open.', '29 Dec 2026 · You liked the story and wanted something different after the black hole. The storm also moves on sooner.', '28 Dec 2026 · You wanted a different world to form as you keep circling beyond the white room.', '27 Dec 2026 · Now on by default and pinned so you can try it straight away.','27 Dec 2026 · Magic Trail now lights all three worlds. Choose V10 for the original fire spell and simpler storm and forest.','27 Dec 2026 · First released switched off. Give the sun, planets and clouds of dust more depth while you cast.'],
   'hud-backgrounds':['31 Dec 2026 · The pictures felt too busy. New setups start with plain buttons.','31 Dec 2026 · Home pictures now have their own switch. You can keep the pictures, the ivy, both or neither.'],
   'calm-hud':['29 Dec 2026 · You wanted fewer details behind each label and a way to bring back the full pictures. The ivy stays either way.'],
   'nature-trail':['31 Dec 2026 · You liked the moving leaves and wanted to keep them with the HUD border off.','29 Dec 2026 · The leaves looked still. You wanted them to move in the wind while you use the HUD.', '27 Dec 2026 · Now on by default and pinned so you can try it straight away.','27 Dec 2026 · First released switched off. See the same green vines on the wheel and the trail.'],
@@ -1356,14 +1357,16 @@ export function receiverFeatures(actions,ageMs=0){
     facts?.settings?.values?.natureTrail!==true?'Turn on Realivy mode to see the Home pictures.':
     facts?.hudPicturesEnabled===false?'In Settings, raise the HUD trail intensity above Off.':
     facts?.supportsCalmHUDScenes!==true?'Open Agentic Mouse build 548 or later to see the close-ups.':null;
-  const currentSpell=!trailPreview&&!facts?.settings?.values?.cinematicVersion&&
-    facts?.settings?.previews?.cinematicSpells?.labels?.length>=5;
+  const film=facts?.settings?.values?.cinematicVersion||0;
+  const films=facts?.settings?.previews?.cinematicSpells?.labels?.length||0;
+  const currentSpell=!trailPreview&&(film===0||film===5)&&films>=5;
+  const pressSpell=currentSpell&&film===0&&films>=6;
   const canUseEight=currentSpell&&!noTrail&&facts?.settings?.values?.cinematicSpells===true;
   const recordingEntry=canUseEight&&facts?.settings?.values?.recordingEight===true?
     'During recording, trace a figure eight to cast. Lift your thumb to end the spell. ':'';
   const castHint=(!trailPreview||trailPreview>=22)?
-    'In mouse mode, keep changing direction to cast. '+(currentSpell?'Trace loose figure eights in any direction to spread the lightning farther. Move side to side to underline. If your thumb slips during a spell, touch again within half a second and keep moving. ':'If your thumb slips, touch the pad again within 0.36 seconds and keep shaking. ')+
-    recordingEntry+'The pointer stops as soon as you lift. Circles stay clear while recording. With the HUD open, draw two loose loops to start the illustrated journey.':trailPreview>=19?'Keep changing direction to cast. Circles alone leave the page clear.':
+    'In mouse mode, keep changing direction to cast. '+(currentSpell?'Trace loose figure eights in any direction to spread the lightning farther. Move side to side to underline. If your thumb slips while waving, touch again within half a second and keep moving. ':'If your thumb slips, touch the pad again within 0.36 seconds and keep shaking. ')+
+    recordingEntry+(pressSpell?'Each mouse spell starts with a different shape. Keep moving to see all 15 and watch the lightning branch out behind the pointer. Once you cast, click, drag or scroll with your thumb on the pad. Let go of the button to keep casting. Lift your thumb to finish. ':'')+'The pointer stops as soon as you lift. Circles stay clear while recording. With the HUD open, draw two loose loops to start the illustrated journey.':trailPreview>=19?'Keep changing direction to cast. Circles alone leave the page clear.':
     'Magic Trail V'+trailPreview+' uses '+(trailPreview>=14&&trailPreview<17?'quick changes of direction':'circles')+' to cast.';
   const flags=[
     flag('switch-wands','Switch Wands automatically',facts?.settings?.values?.autoSwitchWands,'Press a button on another saved Wand to switch. The first press only switches Wands. Recording continues. Wait for its name before pressing again. Listening uses more battery on the spare.',!sense),
@@ -1626,6 +1629,7 @@ export function receiverFeatures(actions,ageMs=0){
     if(row.id==='pointer-trail'&&value===17)row.processingPath='V17 keeps the touch response while recording. The blue glint and leaf twitch need V18 or Latest. '+row.processingPath;
     if(row.id==='pointer-trail'&&value===16)row.processingPath='V16 keeps circles clear. Quick changes of direction cast spells. Sharp turns send out loops of fire or falling leaves. '+row.processingPath;
     if(row.id==='pointer-trail'&&value===15)row.processingPath='V15 keeps the sparks at each turn and the small flame while you aim. Quick changes of direction cast spells. '+row.processingPath;
+    if(row.id==='cinematic-spells'&&value===5)row.processingPath='V5 ends the spell when you drag or scroll. '+row.processingPath;
     if(row.id==='cinematic-spells'&&value===4)row.processingPath='V4 keeps the earlier spells and the safari in the HUD. '+row.processingPath;
     if(row.id==='cinematic-spells'&&value===3)row.processingPath='V3 keeps the forest and the changing worlds without the safari. '+row.processingPath;
     if(row.id==='pointer-trail'&&value===14)row.processingPath='V14 hides the small flame during contact. Quick changes of direction cast spells. '+row.processingPath;

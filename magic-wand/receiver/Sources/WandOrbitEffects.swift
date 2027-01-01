@@ -9,7 +9,42 @@ struct WandOrbitEffects {
     struct Badge: Equatable {
         let name: String
         let author: String
+        var form = false
+        func credit(developer: Bool) -> String? { developer && form ? author + " · " + name : nil }
     }
+
+    // The live drawing lane, previews and offscreen checks can all create
+    // brushes. Keep the no-repeat rule across brush resets, off the input lane.
+    private final class Openings: @unchecked Sendable {
+        private let lock = NSLock()
+        private var previous: Int?, visible: Int?
+        func deal() -> [Int] {
+            var groups = Dictionary(grouping: WandSpellForms.names.indices) { WandSpellForms.creators[$0] }
+                .values.map { $0.shuffled() }.shuffled()
+            lock.lock()
+            defer { lock.unlock() }
+            let avoid = [previous, visible].compactMap { $0 }
+            if let first = groups[0].last, avoid.contains(first),
+               let swap = groups[0].firstIndex(where: { !avoid.contains($0) }) {
+                groups[0].swapAt(swap, groups[0].count - 1)
+            }
+            var order: [Int] = []
+            for _ in 0..<(groups.map(\.count).max() ?? 0) {
+                for i in groups.indices { if let id = groups[i].popLast() { order.append(id) } }
+            }
+            previous = order.first
+            return order
+        }
+        func showing(_ id: Int) {
+            lock.lock()
+            visible = id
+            lock.unlock()
+        }
+    }
+    private static let openings = Openings()
+    private var order: [Int] = []
+    private var showing: Int?
+    private var phaseOffset = 0.0
 
     private struct Flight {
         var x, y, vx, vy: CGFloat
@@ -211,7 +246,7 @@ struct WandOrbitEffects {
     // resets. Successive passes through a motif also change its source, twist,
     // speed and orientation. There's no fixed-duration movie or reset frame.
     @discardableResult
-    mutating func draw(_ ink: WandSpellCanvas, mode: WandTrailElement, desktop: CGRect, fitted: Bool = false, expanded: Bool, evolving: Bool = false) -> Badge {
+    mutating func draw(_ ink: WandSpellCanvas, mode: WandTrailElement, desktop: CGRect, fitted: Bool = false, expanded: Bool, evolving: Bool = false, forms: Bool = false) -> Badge {
         let c = CGPoint(x:ink.fit.tx,y:ink.fit.ty)
         guard ink.time.isFinite, ink.time >= 0, c.x.isFinite, c.y.isFinite,
               ink.pointer.x.isFinite, ink.pointer.y.isFinite, ink.minor.isFinite,
@@ -246,7 +281,7 @@ struct WandOrbitEffects {
             let b = Brush(ink:ink,mode:mode,center:c,shape:Self.roomy(shape),time:t,phase:0,
                           size:max(24,size),power:force,intensity:intensity,spin:spin,weight:1,
                           seed:ink.seed)
-            return evolve(b,desktop:desktop,dt:step,glide:glide,elapsed:long,ending:out)
+            return evolve(b,desktop:desktop,dt:step,glide:glide,elapsed:long,ending:out,forms:forms)
         }
         let clock = min(t,1e9)
         let page = Int(clock/8)
@@ -1755,7 +1790,7 @@ private extension WandOrbitEffects {
     }
 
     mutating func evolve(_ b: Brush, desktop: CGRect, dt: CGFloat, glide: CGFloat,
-                         elapsed: CGFloat, ending: CGFloat) -> Badge {
+                         elapsed: CGFloat, ending: CGFloat, forms: Bool) -> Badge {
         let fine: CGFloat = b.simple ? 0:1
         if detail < 0 {
             // The first line leaves the core towards his hand. Keep the spin it
@@ -1771,7 +1806,8 @@ private extension WandOrbitEffects {
                           size:b.size,power:b.power,intensity:b.intensity,spin:b.spin,
                           weight:1-Self.smooth(ending),seed:b.seed)
         let blue = b.mode == .electricity
-        if solid.weight > 0.018 {
+        let form = blue && forms ? drawForms(solid) : nil
+        if solid.weight > 0.018 && form == nil {
             if blue {
                 Self.tesseract(solid,at:flow,aim:aim,hand:hand,long:Double(elapsed),detail:detail,ending:ending)
             } else {
@@ -1784,7 +1820,50 @@ private extension WandOrbitEffects {
         advance(b,desktop:desktop,dt:dt,elapsed:elapsed,ending:ending,chapter:Int(flow/8.5),
                 share:0.5,limit:56,bound:420+1.6*b.size)
         prior = b.center
-        return Badge(name:blue ? "Tesseract":"Hyperflame",author:"Claude Opus")
+        return form ?? Badge(name:blue ? "Tesseract":"Hyperflame",author:"Claude Opus")
+    }
+
+    // Ethan wants a different opening each cast. Alternate authors, show
+    // every form once before repeating, and never roll again on a regrip.
+    private mutating func drawForms(_ b: Brush) -> Badge {
+        if order.isEmpty {
+            order = Self.openings.deal()
+            phaseOffset = Double.random(in: 0..<(2 * .pi))
+        }
+        let period = 8.5, overlap = 1.5
+        let step = Int(flow / period)
+        let local = flow - Double(step) * period
+        let next = Self.ramp(local, period-overlap, overlap)
+        let current = order[step % order.count], following = order[(step+1) % order.count]
+        let id = next > 0.5 ? following : current
+        if showing != id { showing = id; Self.openings.showing(id) }
+        let emerge = Self.ramp(flow, 0.04, 0.86)
+        func render(_ form: Int, _ t: Double, _ fraction: Double, _ fold: Double) {
+            guard fraction > 0.008 && b.weight > 0.01 else { return }
+            let phase = phaseOffset + Double(form)*2.399963
+            let tilt = 0.19*sin(phase+0.43*flow) + 0.50*fold
+            let angle = hand*0.11*flow + 0.19*sin(aim) + fold*0.62
+            let ct = cos(tilt), st = sin(tilt), ca = cos(angle), sa = sin(angle)
+            let radius = Double(b.size)*(0.28+0.72*emerge)*(1-0.32*abs(fold))
+            let pen = b.weight * CGFloat(fraction) * min(1, 0.34+b.size/110)
+            func project(_ p: SIMD3<Double>) -> CGPoint {
+                let y = ct*p.y-st*p.z
+                let distance = radius / max(0.64,1-0.14*(st*p.y+ct*p.z))
+                return b.point(CGFloat(distance*(p.x*ca-y*sa)),CGFloat(distance*(p.x*sa+y*ca)))
+            }
+            WandSpellForms.draw(form,time:t,phase:phase) { p,q,light in
+                let depth = Self.unit(CGFloat(0.5+0.24*(p.z+q.z)))
+                let width = pen * CGFloat(light) * (0.55+0.68*depth)
+                guard width > 0.085 else { return }
+                let a = project(p), end = project(q)
+                b.blade(a,end,width*1.72,0)
+                b.blade(a,end,width,2)
+                b.blade(a,end,width*0.54,3)
+            }
+        }
+        render(current,local+overlap,emerge*(1-next),next)
+        if next > 0 { render(following,local-period+overlap,next,next-1) }
+        return Badge(name:WandSpellForms.names[id],author:WandSpellForms.creators[id],form:true)
     }
 
     // MARK: Pieces both solids share

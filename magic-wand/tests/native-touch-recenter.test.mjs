@@ -23,7 +23,7 @@ final class WandPointerTrail: WandPointerFeedback {
  func endSelection(){}
  func click(at point:CGPoint,count:Int64,tap:Bool){}
  func scroll(at point:CGPoint,x:Double,y:Double){}
- func endScrollFeedback(){}
+ func mousePressed(){}
  func reset(){}
  var landings:[Double]=[]
  func padDown(at time:Double){landings.append(time)}
