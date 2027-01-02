@@ -94,6 +94,8 @@ Until Ethan says otherwise, use Opus without him asking for “implementing all 
 
 When a HUD interaction is removed or turned off, follow every path it changed. Check normal clicks, double and triple clicks, dragging and scrolling with Home and Current app left open as well as closed. Only an active menu interaction should take those inputs away.
 
+Before designing, changing or reviewing Wand animations, including trails, scroll particles, spells and the HUD, follow [Development Workflow’s efficient UI animation guidance](../../../../../.codex/skills/development-workflow/references/frontend-design/guide.md#efficient-ui-animation). Trace which parts Swift still computes each frame and which Core Animation or Metal handles. For scroll particles, compare speed, travel distance and size separately using the same final scroll events.
+
 For every new Wand animation and every pointer trail change, “do like a performance pass every time we implement” with Opus and Astra. Reuse the relevant session on the existing subscription. For the trail compare ordinary movement, fast sweeps repeated circles, scrolling with and without sparks, and monitor crossings before and after under the same conditions. Check frame-time spikes, gaps and idle work. Investigate regressions and improve what you can without slowing the pointer. Report what you measured, keeping visual frame costs separate from actual input-to-pointer latency. User-requested — 2026-12-25.
 
 ## Final request check
