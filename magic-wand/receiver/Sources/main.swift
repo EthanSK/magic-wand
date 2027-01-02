@@ -253,6 +253,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         configuration:support.appendingPathComponent("review-trace.json"),
         build:Bundle.main.object(forInfoDictionaryKey:"CFBundleVersion") as? String ?? "unknown")
     var wandShortcutCircle=WandReviewNavigation()
+    private let reviewOutline = WandReviewOutline()
     var hudButtonReviewExit=false // Previously middleReviewExit.
     var reviewExitGesture=WandReviewExitGesture()
     var reviewExitTimer:Timer?
@@ -762,7 +763,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         let oldActivity=debugControlFlags[.activityPulses]
         let oldCircle=debugControlFlags[.circleScreenshot]
         for setting:WandSetting in [.swapBottomKeys,.verticalInversion,.touchRecenter,.touchLight,.layeredRecording,.hudRightClick,
-            .screenshotTripleClick,.nativeScrollCurve,.scrollDirectionLock,.pageRamp,.smoothPageScroll,.finePageScroll,.circleScreenshot,.movableHUD, .writingScreenshots, .smoothHUDSelection, .nearestHUDSelection, .wandAnimations, .pauseHUDOnTouch, .pauseReviewOnTouch, .editorHistory, .autoSwitchWands, .hudTransitions, .hudBackgrounds, .calmHUDScenes, .debugShortcut, .appGestures, .heldShortcuts, .landingAim, .recordingEight, .zonePlay, .outerLevels, .cinematicSpells, .bedtimeTrail, .recordingPreview, .agentFlowCircling, .calibrationNotice, .spellStats, .natureTrail, .trailTransitions, .writingDoubleClickExit, .writingHistory, .localInkReader, .recordingLevel, .speechUnavailable, .freeAimCorrections, .slowAimRecovery, .customHUDAim, .keepFollowUpsOpen, .activityPulses, .updateRoom, .betterDoubleTap, .relativeScrollBrake, .clickAtPress, .hudColours,.parkedHUDTouch,.pointerDuringHUD,.sustainedScroll,.fractionalPointer,.longGapProtection,.buttonJoltGuard,.dropJoltGuard,.resumeHUDSelection] {
+            .screenshotTripleClick,.nativeScrollCurve,.scrollDirectionLock,.pageRamp,.smoothPageScroll,.finePageScroll,.circleScreenshot,.movableHUD, .writingScreenshots, .smoothHUDSelection, .nearestHUDSelection, .wandAnimations, .pauseHUDOnTouch, .pauseReviewOnTouch, .editorHistory, .autoSwitchWands, .hudTransitions, .hudBackgrounds, .calmHUDScenes, .debugShortcut, .appGestures, .heldShortcuts, .landingAim, .reviewOutline, .recordingEight, .zonePlay, .outerLevels, .cinematicSpells, .bedtimeTrail, .recordingPreview, .agentFlowCircling, .calibrationNotice, .spellStats, .natureTrail, .trailTransitions, .writingDoubleClickExit, .writingHistory, .localInkReader, .recordingLevel, .speechUnavailable, .freeAimCorrections, .slowAimRecovery, .customHUDAim, .keepFollowUpsOpen, .activityPulses, .updateRoom, .betterDoubleTap, .relativeScrollBrake, .clickAtPress, .hudColours,.parkedHUDTouch,.pointerDuringHUD,.sustainedScroll,.fractionalPointer,.longGapProtection,.buttonJoltGuard,.dropJoltGuard,.resumeHUDSelection] {
             debugControlFlags[setting]=settings.sessionFlag(setting,otherwise:saved[setting.rawValue] as? Bool ?? setting.defaultFlag)
         }
         if oldMotion != debugControlFlags[.wandAnimations] {
@@ -986,6 +987,17 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
             motionFilter.path=pointerPath;motionFilter.hasSenseFiltering=senseFiltering;motionFilter.reset();dwell.reset();scheduleDwell();log("POINTER_PATH",pointerPath.rawValue)
         }
         let reviewAxes=settings.sessionFlag(.reviewAxisGestures, otherwise: saved["reviewAxisGestures"] as? Bool ?? false)
+        // Ethan's review circle follows the actual classifier, including every
+        // touch, screenshot, mode and cancellation reset. It cannot send a step.
+        if isSense && !reviewAxes && debugControlFlags[.reviewOutline] == true {
+            wandShortcutCircle.onTurn = { [weak self] turn in
+                guard let self else { return }
+                self.reviewOutline.receive(self.wandShortcutMode == "changes" ? turn : nil)
+            }
+        } else {
+            wandShortcutCircle.onTurn = nil
+            reviewOutline.receive(nil)
+        }
         if reviewAxisEnabled != reviewAxes {
             reviewTrace.record(.init(kind:"boundary",t:ProcessInfo.processInfo.systemUptime,
                                      reason:"axes changed",axisGestures:reviewAxes))
@@ -1176,7 +1188,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
                                 backgrounds: isSense && debugControlFlags[.hudBackgrounds] == true,
                                 calmScenes: isSense && debugControlFlags[.calmHUDScenes] == true,
                                 natureTrail: debugControlFlags[.natureTrail] == true &&
-                                    enabled && (preview == 0 || (trailMix.hud > 0 && preview >= 10)))
+                                    enabled && (WandTrailMix.offersLooks(preview) || (trailMix.hud > 0 && preview >= 10)))
         let selected: WandPointerTrail? = shows ? (preview == 1 ? singleTrail : preview == 2 ? travellingTrail : preview == 3 ? anchoredTrail : preview == 4 ? figureTrail : preview == 5 ? lapTrail : preview == 6 ? trail : preview == 7 ? elementTrail : preview == 8 ? selectionTrail : preview == 9 ? previousStoryTrail : storyTrail) : nil
         if WandPointerEffects.sink !== selected {
             WandPointerEffects.sink?.reset()
@@ -1224,7 +1236,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         if preview == 0 || preview >= 10 {
             // Ethan likes the Realivy trail even with the HUD border off.
             // Only earlier versions tie the moving leaves to the frame.
-            mix.customLooks = preview == 0
+            mix.customLooks = WandTrailMix.offersLooks(preview)
             mix.configureSpells(version:film, enabled:debugControlFlags[.cinematicSpells] == true)
             mix.recordingEight = mix.evolvingSpells && debugControlFlags[.recordingEight] == true
             mix.natureTrail = mix.customLooks || debugControlFlags[.natureTrail] == true
@@ -3125,7 +3137,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
             event.post(tap:.cghidEventTap)
             WandScrollTiming.shared.posted(since:start)
         }
-        if !events.isEmpty, let point { WandPointerEffects.sink?.scroll(at:point,x:Double(x),y:Double(y)) }
+        WandPointerEffects.postedScroll(events)
     }
     /// Smooth scrolling uses pixels for fine travel and wheel events for
     /// fast movement. Classify by the full stroke, before rounding deltas.
@@ -3135,10 +3147,9 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         guard x != 0 || y != 0 else{return}
         if heldScroll.sustained.velocityY == 0 {postHeldScroll(x:x,y:y,at:point);return}
         finishNativeScroll(cancelled:true)
-        func delivered() {
-            guard let point else{return}
-            heldScroll.sustained.postedWheel(x:x,y:y,at:point,now:ProcessInfo.processInfo.systemUptime)
-            WandPointerEffects.sink?.scroll(at:point,x:Double(x),y:Double(y))
+        func delivered(_ events:[CGEvent]) {
+            if let point { heldScroll.sustained.postedWheel(x:x,y:y,at:point,now:ProcessInfo.processInfo.systemUptime) }
+            WandPointerEffects.postedScroll(events,chromium:heldScroll.sustained.hasChromiumWheel)
         }
         if heldScroll.lastStepWasFine {
             // Keep diagonal page movement in one precise, unphased event.
@@ -3148,7 +3159,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
             let start=ProcessInfo.processInfo.systemUptime
             event.post(tap:.cghidEventTap)
             WandScrollTiming.shared.posted(since:start)
-            delivered()
+            delivered([event])
             return
         }
         let events=Self.wheelEvents(x:x,y:y,at:point)
@@ -3157,7 +3168,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
             event.post(tap:.cghidEventTap)
             WandScrollTiming.shared.posted(since:start)
         }
-        if !events.isEmpty {delivered()}
+        if !events.isEmpty {delivered(events)}
     }
     /// A clear early flick owns this press, including its later up.
     /// Clear all tap recognizers now, before any physical-release ordering.
@@ -3184,7 +3195,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
             let start=ProcessInfo.processInfo.systemUptime
             event.post(tap:.cghidEventTap)
             WandScrollTiming.shared.posted(since:start)
-            if let point { WandPointerEffects.sink?.scroll(at:point,x:Double(x),y:Double(y)) }
+            WandPointerEffects.postedScroll([event])
             if beginning {log("NATIVE_SCROLL_BEGIN")}
         }
     }
@@ -3202,7 +3213,9 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         // two-axis stream has no snapped axis, so it could not own a clean
         // sideways-only native gesture without flipping transports mid-chord.
         guard !actionPause.paused else{finishNativeScroll(cancelled:true);return}
-        for event in Self.wheelEvents(x:x,y:y,at:scrollAnchor ?? circleAnchor) {event.post(tap:.cghidEventTap)}
+        let events=Self.wheelEvents(x:x,y:y,at:scrollAnchor ?? circleAnchor)
+        for event in events {event.post(tap:.cghidEventTap)}
+        WandPointerEffects.postedScroll(events)
         scrollPostedX+=Int(x);scrollPostedY+=Int(y)
     }
     /// Formerly enableMouseAfterScroll; restoreMouseAfterScroll is retained as
@@ -3230,7 +3243,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         if scrollActive{log("SCROLL_END lines",scrollPostedX,scrollPostedY)}
         let wasActive=scrollActive
         scrollActive=false;scrollAnchor=nil;scrollWatchdog?.invalidate();scrollWatchdog=nil
-        if wasActive {finishNativeScroll(cancelled:!released);if released {restoreMouseAfterScroll()}else{resumeHUDNavigation()}}
+        if wasActive {finishNativeScroll(cancelled:!released);WandPointerEffects.sink?.endScrollFeedback();if released {restoreMouseAfterScroll()}else{resumeHUDNavigation()}}
     }
     /// A mouse-button double tap is a global escape into pointing, not a mode action.
     /// Keep its recognition alive when the first tap closes a HUD or scroll.
@@ -3890,6 +3903,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         }
         let completedBanner=heldScroll.bannerSwipe && heldScroll.dragging && !physicalTap
         finishNativeScroll(cancelled:!released || (!completedScroll && !completedBanner))
+        WandPointerEffects.sink?.endScrollFeedback()
         heldScroll.finishEditorPress(accepted:released && completedScroll && !scrollActive,now:now)
         if heldScrollDiagnostics && heldScroll.sustaining && completedScroll {
             let reason=heldScroll.wheelTicks>0 ? (heldScroll.sustained.usedSmallPage ? "small-page":"sent") :

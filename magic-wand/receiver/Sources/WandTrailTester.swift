@@ -36,6 +36,8 @@ final class WandTrailSample {
             var mix = WandTrailMix()
             mix.elementScroll = true; mix.freshTrail = true; mix.windFlame = true
             mix.natureTrail = true; mix.touchFlame = true; mix.prominences = true; mix.fallingIvy = true
+            // Show the same green stem and crumbs in Try a trail as in the HUD.
+            mix.loopCasting = true; mix.soil = true
             pen.mix = mix
             ribbons = pen
         }

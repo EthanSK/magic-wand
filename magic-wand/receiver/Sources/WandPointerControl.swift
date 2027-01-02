@@ -6112,13 +6112,48 @@ struct WandReviewNavigation {
     var useAxisGestures = false
     private var axisGesture = WandAxisReviewGesture()
     private var circle = WandReviewCircle()
+    // Ethan wants a faint circular outline that shows which way his hand is
+    // turning. Observe the same signed arc as the review, never another vote
+    // on the direction. A level or straight stroke has no arc to draw.
+    struct Turn {
+        let degrees: Double
+        let direction: Int
+        let time: Double
+    }
+    var onTurn: ((Turn?) -> Void)? {
+        willSet { if newValue == nil { clearTurn() } }
+    }
+    private var lastTurn: Turn?
+    private mutating func clearTurn() {
+        guard lastTurn != nil else { return }
+        lastTurn = nil
+        onTurn?(nil)
+    }
     /// Starts a fresh gesture; the default classifier keeps its learned hand noise.
-    mutating func reset() { axisGesture.reset();circle.reset() }
+    mutating func reset() { axisGesture.reset();circle.reset();clearTurn() }
     mutating func sample(dx:Double,dy:Double,now:Double)->Int32 {
         if useAxisGestures { return axisGesture.sample(dx:dx,dy:dy,now:now) }
-        return circle.sample(dx:dx,dy:dy,now:now)
+        let result = circle.sample(dx:dx,dy:dy,now:now)
+        if onTurn != nil { follow(circle.snapshot, now:now) }
+        return result
     }
-    /// Diagnostics only: the default classifier's state after the last sample.
+    private mutating func follow(_ arc: WandReviewCircle.Snapshot, now: Double) {
+        guard arc.active, !arc.paused, arc.turn.isFinite, now.isFinite else { clearTurn(); return }
+        switch arc.event {
+        case .gap, .invalid, .jump, .cusp, .resumed, .start, .rest: clearTurn(); return
+        default: break
+        }
+        // Ignore small changes of heading on a straight reach. Once visible
+        // it can turn straight back through zero on the very same stroke.
+        let delta = arc.turn - (lastTurn?.degrees ?? 0)
+        guard abs(delta) >= (lastTurn == nil ? 9 : 0.65) else { return }
+        let direction = delta > 0 ? 1 : -1
+        if let lastTurn, direction != lastTurn.direction && abs(delta) < 3 { return }
+        let turn = Turn(degrees: arc.turn, direction: direction, time: now)
+        lastTurn = turn
+        onTurn?(turn)
+    }
+    /// The default classifier's state after the last sample.
     var snapshot: WandReviewCircle.Snapshot { circle.snapshot }
     /// Replay only: seed the default classifier's learned noise from a trace.
     mutating func restoreNoise(jitter:Double,wobble:Double) { circle.restoreNoise(jitter:jitter,wobble:wobble) }
@@ -6367,13 +6402,56 @@ final class WandInputTiming {
     }
 }
 
+/// One observation of the wheel events that actually went to macOS. No
+/// velocity, requested axes or predicted phase comes from the recogniser.
+/// Ethan wants the trail to track the final output, including future changes.
+struct WandScrollOutput {
+    enum Unit { case lines, pixels }
+    enum Target { case system, chromium(pointsPerLine: Double) }
+    let point: CGPoint
+    let postedAt: TimeInterval
+    let unit: Unit
+    let delta: CGVector
+    let travel: CGVector
+
+    init?(_ events: [CoreGraphics.CGEvent], postedAt: TimeInterval, target: Target = .system) {
+        guard let first = events.first, postedAt.isFinite else { return nil }
+        let precise = first.getIntegerValueField(.scrollWheelEventIsContinuous) != 0
+        var raw = CGVector.zero, points = CGVector.zero
+        // A diagonal line tick is two posted events. A precise tick is one.
+        for event in events {
+            guard (event.getIntegerValueField(.scrollWheelEventIsContinuous) != 0) == precise else { return nil }
+            let dx = event.getDoubleValueField(.scrollWheelEventPointDeltaAxis2)
+            let dy = event.getDoubleValueField(.scrollWheelEventPointDeltaAxis1)
+            raw.dx += precise ? dx : event.getDoubleValueField(.scrollWheelEventDeltaAxis2)
+            raw.dy += precise ? dy : event.getDoubleValueField(.scrollWheelEventDeltaAxis1)
+            points.dx += dx
+            points.dy += dy
+        }
+        // Core Graphics already supplies the point distance, including
+        // the actual scale used for a swipe. Only a known Chromium page
+        // interprets a line differently. Use the dispatcher's own value.
+        if !precise, case let .chromium(scale) = target {
+            points = CGVector(dx:raw.dx*scale,dy:raw.dy*scale)
+        }
+        guard points.dx.isFinite, points.dy.isFinite, points != .zero else { return nil }
+        self.point = first.location
+        self.postedAt = postedAt
+        unit = precise ? .pixels : .lines
+        delta = raw
+        travel = points
+    }
+}
+
+
 // Visuals listen to posted input. A renderer must never decide, delay,
 // redirect or synthesize movement. A nil sink costs no timer or work.
 protocol WandPointerFeedback: AnyObject {
     func move(to point:CGPoint,dragging:Bool,selectionOrigin:CGPoint?)
     func endSelection()
     func click(at point:CGPoint,count:Int64,tap:Bool)
-    func scroll(at point:CGPoint,x:Double,y:Double)
+    func scroll(_ output: WandScrollOutput)
+    func endScrollFeedback()
     func mousePressed()
     func reset()
 }
@@ -6412,4 +6490,9 @@ enum WandPointerEffects {
     static var sampleBounds = CGRect.null
     static func inPreview(_ point: CGPoint) -> Bool { sampleBounds.contains(point) }
     static weak var sink:WandPointerFeedback?
+    static func postedScroll(_ events:[CoreGraphics.CGEvent], chromium:Bool = false) {
+        guard let sink, let tick = WandScrollOutput(events,postedAt:ProcessInfo.processInfo.systemUptime,
+            target:chromium ? .chromium(pointsPerLine:WandSustainedScroll.chromiumPixelsPerLine) : .system) else { return }
+        sink.scroll(tick)
+    }
 }

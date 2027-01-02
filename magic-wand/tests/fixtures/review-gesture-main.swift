@@ -250,5 +250,29 @@ do {
     _=(s.event.rawValue,s.active,s.turn,s.effective,s.scale,s.segment,s.pending,s.direction,s.runSteps,s.credit,s.sideways,s.paused)
 }
 
+// A visual observer never changes which code change a turn selects.
+for sign in [-1.0, 1.0] {
+    var observed = Feed(start:(5,0)), plain = observed
+    var turns = [WandReviewNavigation.Turn](), clears = 0
+    observed.nav.onTurn = { if let t = $0 { turns.append(t) } else { clears += 1 } }
+    for i in 0..<2 {
+        let a = i == 0 ? 0 : 2*Double.pi*sign, b = i == 0 ? 2*Double.pi*sign : 0
+        observed.arc((0,0),5,a,b,packets:120,seconds:1.2)
+        plain.arc((0,0),5,a,b,packets:120,seconds:1.2)
+        check(observed.steps==plain.steps && observed.times==plain.times, "observer changed a review step")
+        check(turns.count>45 && turns.last?.direction==Int(i==0 ? sign : -sign), "follow either direction")
+        check(turns.last?.degrees == observed.nav.snapshot.turn, "follow the current turn")
+        turns.removeAll()
+    }
+    let last=clears
+    observed.nav.reset()
+    check(clears==last+1, "leaving or pausing clears immediately")
+    for i in 1...50 { observed.packet((5+Double(i)*0.1,0),dt:0.01) }
+    check(turns.isEmpty, "no arc on a straight stroke")
+    observed.nav.useAxisGestures=true
+    observed.arc((0,0),5,0,2*Double.pi,packets:120,seconds:1.2)
+    check(turns.isEmpty, "axis review has no outline")
+}
+
 if failures>0 {exit(1)}
 print("PASS review gestures: reversible quarters, corners, loops, slow, sparse, poses, noise and device-model traces")

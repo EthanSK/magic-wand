@@ -112,6 +112,13 @@ When Ethan asks for clarification about Wand behaviour, read and follow [Tooltip
 
 Use GPT-6.3 Astra for all user-facing wording in this project unless Ethan specifies otherwise, including the app, website, Debug, help, live readings, narration and demo captions. Ethan asks, “Make it simple for me and respectful of my attention and time.” When he requests Opus, it can do design. Keep the words with Astra. User-requested — 2026-12-23.
 
+## Spells
+
+Ethan calls the visuals you cast **spells**. Use that term in code, controls, guides and replies. The trail follows your pointer immediately. The gesture is how you cast a spell. Keep saved keys, commands and historical previews compatible.
+
+- Check the current [spell settings](../../../magic-wand/receiver/Sources/WandSettings.swift) and [live renderer](../../../magic-wand/receiver/Sources/WandCircleOverlay.swift) before changing how a spell starts or continues. Check slow reading and brisk motion separately. Keep gestures, mechanical clicks and recording independent of visual effects.
+- Blue mouse spells show the maths. Recording spells grow out of the flame. Green HUD spells keep the illustrated journey, including with recording active. Verify mode changes and the actual creator on the floating development HUD with stats off. Take the credit from the spell being drawn, never from a guess or a second list in Debug. Keep creator labels out of ordinary releases.
+
 ## Gesture and tutorial guidance
 
 User-requested — 2026-12-29. For Ethan’s “one click and drag header”, let any Mac app [mark the existing drag target](../../../magic-wand/WINDOW_DRAG.md). Keep the design and size the user liked. Use the same Drag window headers setting. Check the first press on the title and empty space, adjacent controls, scrolling, resizing and release. Keep the public integration guide, examples and tests in step when the contract changes.

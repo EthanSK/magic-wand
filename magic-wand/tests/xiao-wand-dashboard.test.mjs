@@ -17,9 +17,9 @@ test('feature flags separate output smoothing, filtering, effective options and 
  const tuned=receiverFeatures({...actions,pointerPath:'tuned'});assert.equal(tuned.flags.find(f=>f.id==='smoothing').state,'inactive');assert.equal(tuned.flags.find(f=>f.id==='filtering').state,'on');
  const zero=receiverFeatures({...actions,features:{...actions.features,rates:{sensorHz:416,reportsPerSecond:0,pointerEventsPerSecond:0}}});assert.match(zero.rates,/Motion reports: 0 \/s/,'resting is not labelled 416 motion reports per second');
  const pins=view.flags.filter(f=>f.large);
- assert.deepEqual(pins.slice(0,30).map(f=>f.id),['cinematic-spells','recording-eight','zone-play','pointer-trail','switch-wands','notification-drag','page-ramp','early-scroll','better-taps','editor-history','upward-aim','pause-hud','pause-review','hud-transitions','hud-right-click','relative-brake','on-pad-double','nature-trail','hud-backgrounds','pulse-speed','app-gestures','held-shortcuts','debug-shortcut','calibration-notice','calm-hud','flow-circling','header-drag','move-hud','recording-preview','spell-stats']);
+ assert.deepEqual(pins.slice(0,31).map(f=>f.id),['review-outline','pointer-trail','cinematic-spells','recording-eight','zone-play','switch-wands','notification-drag','page-ramp','early-scroll','better-taps','editor-history','upward-aim','pause-hud','pause-review','hud-transitions','hud-right-click','relative-brake','on-pad-double','nature-trail','hud-backgrounds','pulse-speed','app-gestures','held-shortcuts','debug-shortcut','calibration-notice','calm-hud','flow-circling','header-drag','move-hud','recording-preview','spell-stats']);
  for(const id of ['recording-eight','outer-levels','cinematic-spells','nature-trail','trail-transitions','landing-aim'])
-   assert(pins.slice(0,38).some(f=>f.id===id&&f.experiment),id);
+   assert(pins.slice(0,39).some(f=>f.id===id&&f.experiment),id);
  for(const id of ['drop-guard','direct-scroll','stillness'])assert(view.flags.find(f=>f.id===id)?.large,id);
  assert(view.flags.every(f=>!f.delay||f.large||movedToMore.includes(f.id)));
  for(const id of ['smoothing','output-interpolation']){
@@ -739,7 +739,7 @@ test('New pins keep their slots above the earlier default-on order, independent 
  const actions={available:true,ready:true,connected:true,features:{device:'sense',controlVersion:3,settings}};
  const rows=()=>receiverFeatures(actions).flags;
  const flags=rows();
- const recent=['cinematic-spells','recording-eight','zone-play','pointer-trail','switch-wands','notification-drag','page-ramp','early-scroll','better-taps','editor-history','upward-aim','pause-hud','pause-review','hud-transitions','hud-right-click','relative-brake','on-pad-double','nature-trail','hud-backgrounds','pulse-speed','app-gestures','held-shortcuts','debug-shortcut','calibration-notice','calm-hud','flow-circling','header-drag','move-hud','recording-preview','spell-stats','bedtime-trail','free-aim','ink-reader','ink-exit','nearest-hud','outer-levels','trail-transitions','landing-aim','live-voice','voice-notice','ink-screenshot','ink-history'];
+ const recent=['review-outline','pointer-trail','cinematic-spells','recording-eight','zone-play','switch-wands','notification-drag','page-ramp','early-scroll','better-taps','editor-history','upward-aim','pause-hud','pause-review','hud-transitions','hud-right-click','relative-brake','on-pad-double','nature-trail','hud-backgrounds','pulse-speed','app-gestures','held-shortcuts','debug-shortcut','calibration-notice','calm-hud','flow-circling','header-drag','move-hud','recording-preview','spell-stats','bedtime-trail','free-aim','ink-reader','ink-exit','nearest-hud','outer-levels','trail-transitions','landing-aim','live-voice','voice-notice','ink-screenshot','ink-history'];
  const pins=flags.filter(f=>f.large).map(f=>f.id);
  assert.deepEqual(pins.slice(0,recent.length),recent);
  const saved=pins.slice(recent.length).reverse();
@@ -1352,7 +1352,7 @@ test('The saved Home pictures and close-ups are independent of ivy, movement and
  const features={device:'sense',controlVersion:3,settings,supportsHUDBackgrounds:true,supportsCalmHUDScenes:true};
  const cards=()=>receiverFeatures({available:true,ready:true,connected:true,features}).flags.filter(f=>f.large);
  const row=()=>cards().find(f=>f.id==='hud-backgrounds');
- assert.equal(cards()[18].id,'hud-backgrounds');
+ assert.equal(cards()[19].id,'hud-backgrounds');
  assert.ok(row().experiment && row().canToggle && row().defaultValue===false);
  assert.match(featureHint(row()).join(' '),/Realivy mode/);
  assert.match(switchHint(row()).join(' '),/Settings.*31 Dec/);
@@ -1375,13 +1375,13 @@ test('Home close-ups are a separate visual trial and never change the saved ivy 
  const actions={available:true,ready:true,connected:true,features};
  const cards=()=>receiverFeatures(actions).flags.filter(f=>f.large);
  const card=()=>cards().find(f=>f.id==='calm-hud');
- assert.equal(cards()[24].id,'calm-hud');
+ assert.equal(cards()[25].id,'calm-hud');
  assert.equal(card().state,'on');
  assert.ok(card().experiment && card().canToggle && card().defaultValue);
  assert.match(featureHint(card()).join(' '),/HUD backgrounds.*full scene/);
  assert.match(switchHint(card()).join(' '),/29 Dec.*full pictures/);
- const pins=cards().map(c=>c.id),saved=pins.slice(25).reverse();
- assert.deepEqual(pinnedOrder(pins,saved),['cinematic-spells','recording-eight','zone-play','pointer-trail','switch-wands','notification-drag','page-ramp','early-scroll','better-taps','editor-history','upward-aim','pause-hud','pause-review','hud-transitions','hud-right-click','relative-brake','on-pad-double','nature-trail','hud-backgrounds','pulse-speed','app-gestures','held-shortcuts','debug-shortcut','calibration-notice','calm-hud',...saved]);
+ const pins=cards().map(c=>c.id),saved=pins.slice(26).reverse();
+ assert.deepEqual(pinnedOrder(pins,saved),['review-outline','pointer-trail','cinematic-spells','recording-eight','zone-play','switch-wands','notification-drag','page-ramp','early-scroll','better-taps','editor-history','upward-aim','pause-hud','pause-review','hud-transitions','hud-right-click','relative-brake','on-pad-double','nature-trail','hud-backgrounds','pulse-speed','app-gestures','held-shortcuts','debug-shortcut','calibration-notice','calm-hud',...saved]);
  const manual=movePin(pins,pins.indexOf('pulse-speed'),pins.length-1);
  assert.deepEqual(pinnedOrder(pins,restorePins(manual)),pins);
  assert.deepEqual(pinnedOrder(pins,restorePins({order:manual})),pins);
@@ -1527,7 +1527,7 @@ test('Power Mode pauses the effects, independently of input, capture and the sav
  assert.ok(!featureHint(card('pointer-trail')).join(' ').includes('Show trail'));
 });
 test('every flag states what changes in Pinned and More, including mixed changes',()=>{
- const visual=new Set(['hud-transitions','hud-backgrounds','calibration-notice','calm-hud','recording-preview','bedtime-trail','spell-stats','outer-levels','cinematic-spells','nature-trail','trail-transitions','pointer-trail','smooth-hud','update-room','pulse-speed','live-voice','voice-notice','hud-colours','op1-aim','shot-preview','guide','touch-light','rainbow-shot']);
+ const visual=new Set(['review-outline','hud-transitions','hud-backgrounds','calibration-notice','calm-hud','recording-preview','bedtime-trail','spell-stats','outer-levels','cinematic-spells','nature-trail','trail-transitions','pointer-trail','smooth-hud','update-room','pulse-speed','live-voice','voice-notice','hud-colours','op1-aim','shot-preview','guide','touch-light','rainbow-shot']);
  const both=new Set(['zone-play','hud-follow-up','move-hud','shot-cursor']);
  for(const f of receiverFeatures(null).flags){
    assert.deepEqual(f.impact,both.has(f.id)?['Visual','Behaviour']:visual.has(f.id)?['Visual']:['Behaviour'],f.id);
@@ -1734,8 +1734,8 @@ test('circling once and casting with changes of direction are independent, inclu
  const rows=()=>receiverFeatures(actions).flags;
  const flag=id=>rows().find(f=>f.id===id);
  const pins=rows().filter(f=>f.large).map(f=>f.id);
- const revised=['cinematic-spells','recording-eight','zone-play','pointer-trail','switch-wands','notification-drag','page-ramp','early-scroll','better-taps','editor-history','upward-aim','pause-hud','pause-review','hud-transitions','hud-right-click','relative-brake','on-pad-double','nature-trail','hud-backgrounds','pulse-speed','app-gestures','held-shortcuts','debug-shortcut','calibration-notice','calm-hud','flow-circling','header-drag','move-hud'];
- const oldOrder=pins.filter(id=>!['recording-eight','zone-play','switch-wands','editor-history','pause-hud','pause-review','hud-transitions'].includes(id)&&id!=='page-ramp'&&id!=='app-gestures'&&id!=='hud-backgrounds'&&id!=='debug-shortcut'&&id!=='on-pad-double'&&id!=='calibration-notice'&&id!=='move-hud'&&id!=='calm-hud'&&id!=='wand-animations').reverse();
+ const revised=['review-outline','pointer-trail','cinematic-spells','recording-eight','zone-play','switch-wands','notification-drag','page-ramp','early-scroll','better-taps','editor-history','upward-aim','pause-hud','pause-review','hud-transitions','hud-right-click','relative-brake','on-pad-double','nature-trail','hud-backgrounds','pulse-speed','app-gestures','held-shortcuts','debug-shortcut','calibration-notice','calm-hud','flow-circling','header-drag','move-hud'];
+ const oldOrder=pins.filter(id=>!['review-outline','recording-eight','zone-play','switch-wands','editor-history','pause-hud','pause-review','hud-transitions'].includes(id)&&id!=='page-ramp'&&id!=='app-gestures'&&id!=='hud-backgrounds'&&id!=='debug-shortcut'&&id!=='on-pad-double'&&id!=='calibration-notice'&&id!=='move-hud'&&id!=='calm-hud'&&id!=='wand-animations').reverse();
  assert.deepEqual(pinnedOrder(pins,oldOrder),[...revised,...oldOrder.filter(id=>!revised.includes(id))]);
  const changed=movePin(pins,0,7);
  assert.deepEqual(pinnedOrder(pins,changed),changed);
@@ -1775,7 +1775,7 @@ test('Magic Trail keeps its on/off choice through earlier previews and back to s
  assert.equal(card().version.choice,'Latest');
  assert(card().large && card().version.allowed);
  assert.match(card().processingPath,/storm.*solar system.*forest/);
- assert.match(featureAge('pointer-trail',Date.now(),true).note,/one saved switch/);
+ assert.match(featureAge('pointer-trail',Date.now(),true).note,/crumbs of earth/);
  for(const on of [false,true])for(const v of [1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,0]){
    Object.assign(settings.values,{wandAnimations:on,pointerTrailVersion:v});
    assert.equal(card().state,on?'on':'off');
@@ -1894,7 +1894,7 @@ test('version menus stay readable when offline or stale, only a current Receiver
  assert.match(banner().processingPath,/returns to where/);
  const pins=receiverFeatures(actions).flags.filter(f=>f.large).map(f=>f.id);
  const custom=pins.slice().reverse(),before=savePins(custom);
- assert.equal(pins[5],'notification-drag');
+ assert.equal(pins[6],'notification-drag');
  assert.deepEqual(pinnedOrder(pins,restorePins(before)),custom);
  delete before.banner;
  assert.deepEqual(pinnedOrder(pins,restorePins(before)),custom.filter(id=>id!=='notification-drag').toSpliced(pins.indexOf('notification-drag'),0,'notification-drag'));
@@ -2058,7 +2058,7 @@ test('the lower pair is a separate Debug shortcut at the top of Main',()=>{
   const actions={available:true,ready:true,connected:true,features:{device:'sense',controlVersion:3,settings}};
   const cards=()=>receiverFeatures(actions).flags.filter(f=>f.large);
   const card=()=>cards().find(f=>f.id==='debug-shortcut');
-  assert.equal(cards()[22].id,'debug-shortcut');
+  assert.equal(cards()[23].id,'debug-shortcut');
   assert.ok(card().experiment && !card().diagnostic && card().canToggle && card().defaultValue);
   assert.deepEqual(card().impact,['Behaviour']);
   assert.equal(card().state,'on');
@@ -2083,7 +2083,7 @@ test('held pair and second-press versions describe the actual release and pickup
  const features={device:'sense',controlVersion:3,nativeMouseDrag:true,hasContextualMouseHold:true,settings};
  const rows=()=>receiverFeatures({available:true,ready:true,connected:true,features}).flags.filter(f=>f.large);
  const pins=rows().map(f=>f.id);
- assert.deepEqual(pins.slice(0,17),['cinematic-spells','recording-eight','zone-play','pointer-trail','switch-wands','notification-drag','page-ramp','early-scroll','better-taps','editor-history','upward-aim','pause-hud','pause-review','hud-transitions','hud-right-click','relative-brake','on-pad-double']);
+ assert.deepEqual(pins.slice(0,18),['review-outline','pointer-trail','cinematic-spells','recording-eight','zone-play','switch-wands','notification-drag','page-ramp','early-scroll','better-taps','editor-history','upward-aim','pause-hud','pause-review','hud-transitions','hud-right-click','relative-brake','on-pad-double']);
  const custom=pins.slice().reverse(),saved=savePins(custom);
  assert.deepEqual(pinnedOrder(pins,restorePins(saved)),custom);
  delete saved.pad;delete saved.start;
@@ -2132,7 +2132,7 @@ test('Current app gestures have a separate Main switch and a live button example
  const features={device:'sense',controlVersion:3,settings,supportsAppGestures:true};
  const rows=()=>receiverFeatures({available:true,ready:true,connected:true,features}).flags.filter(f=>f.large);
  const first=()=>rows().find(row=>row.id==='app-gestures');
- assert.equal(rows()[20].id,'app-gestures');
+ assert.equal(rows()[21].id,'app-gestures');
  assert.ok(first().experiment && first().defaultValue && first().canToggle);
  assert.equal(first().state,'on');
  assert.match(featureHint(first()).join(' '),/Each stroke.*one forward cycle.*either button/);
@@ -2212,7 +2212,7 @@ test('Raw reports on the two centre contacts are independent and D4 alone contro
 });
 
 test('The sky above Debug and the spell on the pointer can each return to their earlier versions',()=>{
- const labels=['First','Beyond','Changing','Safari','Electric tesseract and folding flames','Folding shapes and casting through drags'];
+ const labels=['First','Beyond','Changing','Safari','Electric tesseract and folding flames','Folding shapes and casting through drags','Flowing lightning and living flames'];
  const values={recordingEight:true,zonePlay:true,wandAnimations:true,pointerTrailVersion:0,cinematicSpells:true,cinematicVersion:0};
  const settings={values,defaults:{...values},sessionSupported:Object.keys(values),sessionSelectable:Object.keys(values),
    previews:{cinematicSpells:{key:'cinematicVersion',labels}}};
@@ -2230,7 +2230,13 @@ test('The sky above Debug and the spell on the pointer can each return to their 
  assert.equal(spell().state,'on');
  assert.doesNotMatch(spell().note,/During recording, trace a figure eight/);
  values.recordingEight=true;
- assert.equal(spell().version.labels.length,6);
+ assert.equal(spell().version.labels.length,7);
+ assert.match(spell().note,/Start briskly/);
+ assert.match(spell().note,/six living spells/);
+ values.cinematicVersion=6;
+ assert.match(spell().processingPath,/V6 keeps branching/);
+ assert.doesNotMatch(spell().note,/Start briskly/);
+ values.cinematicVersion=0;
  assert.match(spell().note,/click, drag or scroll/);
  assert.match(spell().note,/all 15/);
  values.cinematicVersion=5;
@@ -2238,8 +2244,9 @@ test('The sky above Debug and the spell on the pointer can each return to their 
  assert.match(spell().processingPath,/V5 ends the spell when you drag/);
  assert.doesNotMatch(spell().note,/click, drag or scroll/);
  assert.equal(eight().state,'on');
+ values.cinematicVersion=6;
+ assert.match(spell().note,/V6 preview · Folding shapes and casting through drags/);
  values.cinematicVersion=0;
- assert.match(spell().note,/figure eights.*underline.*half a second/);
  values.zonePlay=false;
  assert.equal(sky().state,'off');
  assert.equal(spell().state,'on');
@@ -2250,6 +2257,10 @@ test('The sky above Debug and the spell on the pointer can each return to their 
  values.pointerTrailVersion=22;
  assert.doesNotMatch(spell().note,/figure eights/);
  values.pointerTrailVersion=0;
+ labels.pop();
+ assert.match(spell().note,/figure eights.*underline.*half a second/);
+ assert.doesNotMatch(spell().note,/Start briskly/);
+ assert.match(spell().note,/click, drag or scroll/);
  labels.pop();
  assert.doesNotMatch(spell().note,/click, drag or scroll/);
  assert.match(spell().note,/figure eights/);

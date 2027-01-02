@@ -766,7 +766,7 @@ final class WandPointerTrail {
         lock.lock(); defer { lock.unlock() }
         if charged {
             forgetRange()
-            lastWheel=0; lastScroll=0; scrollPower=0
+            lastWheel=0; lastScroll=0; scrollPower=0; scrollMeter=ScrollMeter()
         }
         guard stories, allowed, touching, mix.interactiveSpells, !hud, !followsMac, !previewing else { return }
         send(.mousePress)
@@ -853,7 +853,7 @@ final class WandPointerTrail {
         case mousePress, padLift
         case releaseSpell // Preserve a brief lift even if the next touch lands before the next frame.
         case plume // wake only, never carries a sampled desktop position
-        case scroll(CGPoint, way: CGVector, strength: CGFloat, travelling: Bool, style: WandTrailElement?)
+        case scroll(CGPoint, way: CGVector, strength: CGFloat, travelling: Bool, style: WandTrailElement?, pointsPerSecond: CGFloat?)
     }
     private struct Node { var p: CGPoint, v: CGVector; let half: CGFloat, travel: CGFloat; var age = 0.0; let start: Bool }
     private struct Drop { var p: CGPoint, v: CGVector; let radius: CGFloat; var age = 0.0; let life: Double }
@@ -1301,9 +1301,42 @@ final class WandPointerTrail {
         guard !anchored || mix.movement > 0 else {return}
         send(.impact(point, .pointer(recording: recording, hud: hud, mix: mix), counted ? Int(min(3,max(1,count))) : 0))
     }
-    func scroll(at point: CGPoint, x: Double, y: Double) {
-        let now = ProcessInfo.processInfo.systemUptime, size = hypot(x, y)
+    // Keep a short, bounded history of signed distance, before the paint
+    // rate limit. A brake displaces the fast samples. A reversal starts a
+    // fresh stream. There is no timer, interpolation or future input here.
+    private struct ScrollMeter {
+        struct Step { let time: TimeInterval, delta: CGVector }
+        private var steps: [Step] = []
+        private static let window = 0.1
+        mutating func add(_ tick: WandScrollOutput) -> (speed: CGFloat, turned: Bool) {
+            let p = tick.travel, now = tick.postedAt
+            let turn = steps.last.map { p.dx*$0.delta.dx+p.dy*$0.delta.dy < 0 } ?? false
+            if turn || (steps.last?.time ?? now) > now { steps.removeAll(keepingCapacity:true) }
+            while let first = steps.first, now-first.time >= Self.window-1e-7 { steps.removeFirst() }
+            if steps.count == 32 {
+                // Extremely dense batches still contribute their whole distance.
+                let a = steps.removeFirst(), b = steps[0]
+                steps[0] = Step(time:b.time,delta:CGVector(dx:a.delta.dx+b.delta.dx,dy:a.delta.dy+b.delta.dy))
+            }
+            steps.append(Step(time:now,delta:p))
+            var x: CGFloat=0, y: CGFloat=0
+            for step in steps { x+=step.delta.dx; y+=step.delta.dy }
+            return (hypot(x,y)/Self.window,turn)
+        }
+    }
+    private var scrollMeter = ScrollMeter()
+    func endScrollFeedback() {
         lock.lock(); defer { lock.unlock() }
+        scrollMeter = ScrollMeter()
+        lastWheel = 0; lastScroll = 0; scrollPower = 0
+        forgetRange()
+    }
+    func scroll(_ output: WandScrollOutput) {
+        let now = output.postedAt, point = output.point
+        lock.lock(); defer { lock.unlock() }
+        let followsOutput = anchored && mix.followsWheel
+        let delta = followsOutput ? output.travel : output.delta
+        let x = delta.dx, y = delta.dy, size = hypot(x,y)
         guard !anchored || (allowed && !reducedMotion), size > 0, size.isFinite else {return}
         if jet {
             wandPoint = point; lastInput = now
@@ -1315,14 +1348,15 @@ final class WandPointerTrail {
         // from every tick before limiting visual emissions to 30 per second.
         let firstWheel = lastWheel == 0
         let gap = max(0, now - lastWheel)
+        let rate = followsOutput ? scrollMeter.add(output) : nil
         if anchored {
-            scrollPower = (gap > 0.18 ? 0 : scrollPower * exp(-gap / 0.08)) + size
+            if !followsOutput { scrollPower = (gap > 0.18 ? 0 : scrollPower * exp(-gap / 0.08)) + size }
             lastWheel = now
         }
         lastInput = now
-        guard now - lastScroll >= (anchored ? 1.0/30 : 0.05) else {return}
+        guard rate?.turned == true || now - lastScroll >= (anchored ? 1.0/30 : 0.05) else {return}
         lastScroll = now
-        let amount = anchored ? scrollPower : size
+        let amount = rate.map { $0.speed / 80 } ?? (anchored ? scrollPower : size)
         let travelling = showSpeedLines(point,x:x,y:y,now:now,gap:gap)
         // Hold-to-scroll never posts a desktop click. Splash once on the first
         // moving tick. A confirmed edge keeps just its quiet wave.
@@ -1331,14 +1365,14 @@ final class WandPointerTrail {
         let style: WandTrailElement? = mix.elementScroll ? .pointer(recording:recording, hud:hud, mix:mix) : nil
         if style == nil && elemental && travelling && firstWheel { send(.impact(point, .water)) }
         send(.scroll(point, way: CGVector(dx:x / size, dy:y / size), strength: CGFloat(amount / (amount + 12)),
-                     travelling: travelling, style:style))
+                     travelling: travelling, style:style, pointsPerSecond:rate?.speed))
     }
     private func discard() {
         contact = nil
         forgetRange()
         lastInput = nil; appAction = nil; firePoint = nil; wandPoint = nil; sparkAt = nil; sparking = false; selecting = nil; redLight = nil; cue = nil
         inbox.removeAll(); pace = 0; flowX = 0; flowY = 0; lastAt = 0; lastScroll = 0; painting = false
-        scrollPower = 0; lastWheel = 0; sweepX = 0; sweepY = 0
+        scrollMeter = ScrollMeter(); scrollPower = 0; lastWheel = 0; sweepX = 0; sweepY = 0
     }
     func reset() {
         lock.lock()
@@ -1715,14 +1749,14 @@ final class WandPointerTrail {
                     heading = CGVector(dx:velocity.dx/speed,dy:velocity.dy/speed)
                     streams.move(p,velocity:velocity,strength:strength,broke:broke,dragging:dragging)
                 case let .impact(p, kind, n): head = p; streams.click(p, kind: kind, count:n)
-                case let .scroll(p, way, strength, travelling, style):
+                case let .scroll(p, way, strength, travelling, style, rate):
                     scrolling = true; edge = !travelling
                     if style != nil && now >= nextRim {
                         rim = CursorRim.read(NSCursor.currentSystem)
                         nextRim = now + 0.25
                     }
                     head = p
-                    streams.scroll(p, way:way, strength:strength, travelling:travelling, style:style, rim:rim)
+                    streams.scroll(p, way:way, strength:strength, travelling:travelling, style:style, rim:rim, pointsPerSecond: rate)
                 }
             }
             let selectionPath = selection ? selectionPath(mark, now: now, level: levels.drag, latest: levels.elementScroll) : nil
@@ -1822,13 +1856,13 @@ final class WandPointerTrail {
                 }
                 // The existing development launch flag also lets Ethan compare the
                 // models without turning the performance graphs back on.
-                let credit = reading == nil && !reducedMotion && !sampling && levels.interactiveSpells
-                    ? frame.sky?.effect?.credit(developer: WandTrailTiming.detailed) : nil
+                let credit = WandSpellCredit.current(frame, illustrated:illustrated,
+                    photo:cosmos.visibleExposure, developer:WandTrailTiming.detailed && !reducedMotion && !sampling)
                 statsHome = reading == nil && credit == nil ? nil
                     : WandSpellBadge.home(statsHome, head:head, live:glass.compactMap { $0.live ? $0.screen : nil })
                 for pane in glass where pane.live {
                     pane.stats(pane.screen == statsHome ? reading : nil, pointer:head,
-                               credit:pane.screen == statsHome ? credit : nil)
+                               credit:pane.screen == statsHome ? credit : nil, mode:frame.sky?.mode ?? .electricity)
                     if let bounds, !pane.screen.intersects(bounds) {
                         pane.eraseInk()
                     } else {
@@ -1952,7 +1986,7 @@ final class WandPointerTrail {
             // and quick clicks restart one ring instead of stacking up.
             head = p; ring = (p, 0)
             fling(5, from: p, along: CGVector(dx: 1, dy: 0), spread: .pi, speed: 170, size: 2.6, life: 0.32, clear: 13)
-        case let .scroll(p, way, strength, _, _):
+        case let .scroll(p, way, strength, _, _, _):
             // Beads run with the page on either side of the pointer, never over the text it is on.
             head = p; tint(.scroll)
             let side: CGFloat = Bool.random() ? 1 : -1, off = side * CGFloat.random(in: 20...32)
@@ -2151,11 +2185,11 @@ final class WandPointerTrail {
         // Use the unflipped view layer so the captions stay upright.
         private var badge: WandSpellBadge?
         private var byline: WandSpellCredit?
-        func stats(_ reading: WandSpellMeter.Reading?, pointer: CGPoint, credit: String? = nil) {
+        func stats(_ reading: WandSpellMeter.Reading?, pointer: CGPoint, credit: String? = nil, mode: WandTrailElement = .electricity) {
             if let credit, let parent = world.superlayer {
                 let label = byline ?? WandSpellCredit()
                 byline = label
-                label.show(credit,in:parent,screen:screen,pointer:pointer,scale:mask.contentsScale)
+                label.show(credit,in:parent,screen:screen,pointer:pointer,scale:mask.contentsScale,mode:mode,chart:reading != nil)
             } else { byline?.remove() }
             guard let reading, let parent = world.superlayer else { badge?.remove(); return }
             let card = badge ?? WandSpellBadge()
@@ -2315,8 +2349,8 @@ struct WandSpellMeter {
         if let sky = frame.sky {
             let c = sky.canvas
             if let badge = sky.effect {
-                let title = badge.form ? (badge.credit(developer: WandTrailTiming.detailed) ?? badge.name)
-                                       : badge.name + " · " + badge.author
+                // The performance chart is public. The separate creator HUD is private.
+                let title = badge.name
                 return (c.seed,title + " · Core Animation",c.time,"s")
             }
             return (c.seed, renderer(sky.mode, requested:cinematic, photo:frame.photo != nil, failed:failed),
@@ -2603,38 +2637,118 @@ private final class WandSpellChart {
     }
 }
 
-/// One short nameplate on the same click-through glass as the spell.
-final class WandSpellCredit {
-    private let label = CATextLayer()
-    private var right = true
-    private var last: String?
-    init() {
-        label.font = NSFont.systemFont(ofSize:13,weight:.medium)
-        label.fontSize = 13
-        label.alignmentMode = .center
-        label.cornerRadius = 9
-        label.foregroundColor = CGColor(srgbRed:0.79,green:0.94,blue:1,alpha:1)
-        label.backgroundColor = CGColor(srgbRed:0.03,green:0.055,blue:0.12,alpha:0.85)
-        label.truncationMode = .end
-    }
-    func remove() { label.removeFromSuperlayer() }
-    func show(_ title: String, in parent: CALayer, screen: CGRect, pointer: CGPoint, scale: CGFloat) {
-        let width = min(278,screen.width-32), height: CGFloat = 24
-        guard width >= 160, screen.height >= 115 else { remove(); return }
-        func corner() -> CGRect {
-            CGRect(x:right ? screen.width-width-16 : 16,y:screen.height-72,width:width,height:height)
+// The overlay owns attribution. Keep the Metal renderer usable on its own.
+extension WandCosmos.Exposure {
+    // Use the same chapter and aperture as the Metal spell. The opening
+    // and travelField are Astra's. Beyond and wilds are Opus's. At a
+    // transition credit the spell filling most of the illustrated disc.
+    var illustratedSpell: WandOrbitEffects.Badge {
+        if page != nil && world.w >= 0.5 {
+            return .init(name:"Changing worlds",author:"GPT-6.3 Astra")
         }
-        let local = CGPoint(x:pointer.x-screen.minX,y:screen.maxY-pointer.y)
-        if corner().insetBy(dx:-20,dy:-20).contains(local) {
-            guard screen.width >= 2*width+80 else { remove(); return }
-            right.toggle()
+        if lap >= 11.7 {
+            return .init(name:lap >= 19.5 && living ? "Living skies" : "Beyond the white room",author:"Claude Opus 5.6")
         }
-        if last != title { label.string = title; last = title }
-        if label.contentsScale != scale { label.contentsScale = scale }
-        if label.frame != corner() { label.frame = corner() }
-        if label.superlayer !== parent { parent.addSublayer(label) }
+        return .init(name:"Birth of the universe",author:"GPT-6.3 Astra")
     }
 }
+
+/// A development-only HUD for the spell, separate from the optional performance
+/// chart. It rides above the paint, in the same click-through window. Never
+/// create or activate a second window while a spell is being cast.
+final class WandSpellCredit {
+    static func current(_ frame: WandLightStreams.Frame, illustrated: Bool,
+                        photo: WandCosmos.Exposure?, developer: Bool) -> String? {
+        guard developer, let sky = frame.sky, sky.opacity > 0.01 else { return nil }
+        if let spell = sky.effect { return spell.credit(developer:true) }
+        // Credit the displayed frame, not a chapter the GPU has yet to draw.
+        guard illustrated, sky.mode == .nature, frame.photo != nil else { return nil }
+        return photo?.illustratedSpell.credit(developer:true)
+    }
+    let card = CALayer()
+    let title = CATextLayer(), subtitle = CATextLayer()
+    private let jewel = CAShapeLayer()
+    private var last: String?, hue: WandTrailElement?
+    private var lowered = false
+    init() {
+        card.cornerRadius = 17
+        card.cornerCurve = .continuous
+        card.backgroundColor = CGColor(srgbRed:0.035,green:0.054,blue:0.099,alpha:0.94)
+        card.borderWidth = 1
+        card.shadowColor = CGColor(gray:0,alpha:1)
+        card.shadowOpacity = 0.24
+        card.shadowOffset = CGSize(width:0,height:-3)
+        card.shadowRadius = 8
+        card.zPosition = 100
+        for text in [title,subtitle] {
+            let primary = text === title
+            text.fontSize = primary ? 17:13
+            text.font = NSFont.systemFont(ofSize:text.fontSize,weight:primary ? .semibold:.medium)
+            text.alignmentMode = .left
+            text.truncationMode = .end
+            card.addSublayer(text)
+        }
+        title.foregroundColor = CGColor(gray:1,alpha:1)
+        let path = CGMutablePath()
+        path.move(to:CGPoint(x:0,y:14))
+        for i in 0..<4 {
+            let t = CGFloat(i+1)*CGFloat.pi*0.5
+            let p = CGPoint(x:12*sin(t),y:14*cos(t))
+            path.addQuadCurve(to:p,control:.zero)
+        }
+        path.closeSubpath()
+        jewel.path = path
+        jewel.position = CGPoint(x:28,y:31)
+        card.addSublayer(jewel)
+    }
+    func remove() { card.removeFromSuperlayer(); lowered = false }
+    func show(_ credit: String, in parent: CALayer, screen: CGRect, pointer: CGPoint,
+              scale: CGFloat, mode: WandTrailElement = .electricity, chart: Bool = false) {
+        let width = min(304,screen.width-32), height: CGFloat = 62
+        guard width >= 160, screen.height >= 110 else { remove(); return }
+        let offset: CGFloat = chart && screen.width < 1350 && screen.height >= 410 ? 248:60
+        let x = (0.5*(screen.width-width)).rounded()
+        let top = CGRect(x:x,y:max(12,screen.height-offset-height),width:width,height:height)
+        let low = CGRect(x:x,y:min(60,max(12,(screen.height-height)/6)),width:width,height:height)
+        let p = CGPoint(x:pointer.x-screen.minX,y:screen.maxY-pointer.y)
+        let current = lowered ? low:top
+        if current.insetBy(dx:-28,dy:-28).contains(p) { lowered.toggle() }
+        let rect = lowered ? low:top
+        if card.frame != rect {
+            card.frame = rect
+            title.frame = CGRect(x:52,y:29,width:width-62,height:23)
+            subtitle.frame = CGRect(x:52,y:9,width:width-62,height:18)
+            card.shadowPath = CGPath(roundedRect:card.bounds,cornerWidth:17,cornerHeight:17,transform:nil)
+        }
+        if last != credit || hue != mode {
+            let parts = credit.components(separatedBy:" · ")
+            title.string = parts.first
+            let name:String, tint:CGColor
+            switch mode {
+            case .fire:
+                name = "Recording"
+                tint = CGColor(srgbRed:1,green:0.72,blue:0.43,alpha:1)
+            case .nature:
+                name = "HUD"
+                tint = CGColor(srgbRed:0.62,green:0.94,blue:0.63,alpha:1)
+            case .electricity, .water:
+                name = "Mouse"
+                tint = CGColor(srgbRed:0.48,green:0.85,blue:1,alpha:1)
+            }
+            subtitle.string = name + " spell · " + parts.dropFirst().joined(separator:" · ")
+            subtitle.foregroundColor = tint
+            jewel.fillColor = tint
+            card.borderColor = tint.copy(alpha:0.44)
+            last = credit
+            hue = mode
+        }
+        if title.contentsScale != scale {
+            for layer in [title,subtitle,jewel,card] as [CALayer] { layer.contentsScale = scale }
+        }
+        if card.superlayer !== parent { parent.addSublayer(card) }
+    }
+}
+
 
 final class WandSpellBadge {
     private let plate = CALayer()
@@ -3242,8 +3356,8 @@ final class WandLightStreams {
         strike(p,power:0.62,band:0,heading:phase,click:true)
     }
     func scroll(_ p: CGPoint, way: CGVector, strength: CGFloat, travelling: Bool = true,
-                style: WandTrailElement? = nil, rim: WandPointerTrail.CursorRim = .arrow) {
-        if let painted { painted.scroll(p, way: way, strength: strength, travelling: travelling, style:style, rim:rim); return }
+                style: WandTrailElement? = nil, rim: WandPointerTrail.CursorRim = .arrow, pointsPerSecond: CGFloat? = nil) {
+        if let painted { painted.scroll(p, way: way, strength: strength, travelling: travelling, style:style, rim:rim, pointsPerSecond:pointsPerSecond); return }
         let angle = atan2(way.dy,way.dx)
         for side: CGFloat in [-1,1] {
             let r = side * (17 + random()*9)
@@ -3293,7 +3407,7 @@ final class WandLightStreams {
         var ivyPoints = [CGPoint](), ivyTurns = [CGPoint]()
         var falling = [WandIvy.Airborne]()
         var ivyTime = 0.0
-        var woody = false
+        var woody = false, soil = false
         let bands = (0..<4).map { _ in CGMutablePath() }
         let white = CGMutablePath()
         let penumbra = (0..<4).map { _ in CGMutablePath() }
@@ -3636,7 +3750,7 @@ final class WandLightStreams {
             showSky(image.sky,scale:scale,photo:image.photo,beyond:image.beyond,litStorm:image.litStorm)
             if image.ivyPoints.count > 1 || !image.falling.isEmpty {
                 if ivy == nil {ivy=WandIvy()}
-                ivy?.show(points:image.ivyPoints,turn:image.ivyTurns,time:image.ivyTime,below:body[3],scale:scale,falling:image.falling,woody:image.woody)
+                ivy?.show(points:image.ivyPoints,turn:image.ivyTurns,time:image.ivyTime,below:body[3],scale:scale,falling:image.falling,woody:image.woody,soil:image.soil)
             } else {ivy?.clear()}
             if image.deep != deep || image.violet != violet || image.green != green {
                 deep = image.deep; violet = image.violet; green = image.green; paint()
@@ -4329,7 +4443,7 @@ fileprivate final class WandPaintedLight {
                 if wasLit && !stroke.lit { journey = nil; endCircuits() }
                 if nature && !stroke.lit && !broke {
                     circuit(p, step:0)
-                    if (circuitLap?.count ?? 0) >= 2 { stroke.lit = true }
+                    if (circuitLap?.count ?? 0) >= 2 && (!mix.flowingSpells || stroke.brisk(at:stamp)) { stroke.lit = true }
                 }
             }
         }
@@ -5180,9 +5294,29 @@ fileprivate final class WandPaintedLight {
             marks.append(Mark(p:p,t:t))
         }
 
+        // Ethan traces text while reading. Only a brisk gesture starts a
+        // spell. Count time moving, never distance from a fast jolt. Use
+        // the same spaced marks as the recogniser in screen points, so
+        // display scale, sensor rate and the frame rate don't set the pace.
+        func brisk(at now: Double) -> Bool {
+            guard var end = marks.last, now-end.t <= 0.10 else { return false }
+            var moving = 0.0, recent = 0.0
+            for a in marks.dropLast().reversed() {
+                if end.start || end.t <= now-0.46 { break }
+                let dt = end.t-a.t
+                if dt > 0, dt <= 0.125, hypot(end.p.x-a.p.x,end.p.y-a.p.y) >= 240*dt {
+                    moving += min(0.075, end.t - max(a.t, now-0.46))
+                    recent += max(0, end.t - max(a.t, now-0.17))
+                    if moving >= 0.24 && recent >= 0.065 { return true }
+                }
+                end = a
+            }
+            return false
+        }
+
         // Use the long and short directions of the actual stroke, including
         // its tilt. Extrema keep an oval's diameter independent of hand speed.
-        mutating func measure(_ now: Double, lap: WandRoughLoops.Lap?, green: Bool, evolving: Bool, electric: Bool, requiresEight: Bool = false) {
+        mutating func measure(_ now: Double, lap: WandRoughLoops.Lap?, green: Bool, evolving: Bool, electric: Bool, requiresEight: Bool = false, needsPace: Bool = false) {
             guard now-checked >= 0.038, marks.count >= 5 else { return }
             checked = now
             let extent = lap.map { min(2.35,max(0.34,$0.end-$0.start)) } ?? 1.28
@@ -5210,6 +5344,9 @@ fileprivate final class WandPaintedLight {
                 axis:CGVector(dx:c,dy:s),major:max(4,w/2),minor:max(4,h/2))
             fit=shape
             chord = min(24,max(3.5,min(w/14,h/7)))
+            // This is an entry condition only. A live spell keeps its story
+            // through a slow movement, click, drag or stationary hold.
+            if needsPace && !lit && !brisk(at:now) { return }
             if evolving && (electric || requiresEight) && !infinity && active >= 0.44 && figureEight(recording: requiresEight) {
                 infinity = true
             }
@@ -5499,7 +5636,7 @@ fileprivate final class WandPaintedLight {
                 stroke = SpellStroke()
                 endCircuits()
             } else if stroke.sampled {
-                stroke.measure(stamp,lap:circuitLap,green:nature,evolving:mix.evolvingSpells,electric:!recording && !nature,requiresEight:needsEight)
+                stroke.measure(stamp,lap:circuitLap,green:nature,evolving:mix.evolvingSpells,electric:!recording && !nature,requiresEight:needsEight,needsPace:mix.flowingSpells)
                 if mix.evolvingSpells && !nature && stroke.lit && streaking { dispel() }
                 stroke.sampled = false
             }
@@ -6139,13 +6276,13 @@ fileprivate final class WandPaintedLight {
     /// keep having those like blue wavy things". `travelling` is false when the page has not
     /// moved, and then only the fronts go out. — Claude Opus 5.6
     func scroll(_ p: CGPoint, way: CGVector, strength: CGFloat, travelling: Bool = true,
-                style: WandTrailElement? = nil, rim: WandPointerTrail.CursorRim = .arrow) {
+                style: WandTrailElement? = nil, rim: WandPointerTrail.CursorRim = .arrow, pointsPerSecond: CGFloat? = nil) {
         keepPressedSpell()
         if mix.modeCasting && !stroke.keptByPress { stroke = SpellStroke(); endCircuits(); journey = nil }
         let zeal = Self.gain(mix.scroll), across = CGVector(dx: -way.dy, dy: way.dx)
         guard zeal > 0 else { return }
         hearth = p
-        let forward: CGFloat = atan2(way.dy, way.dx), pace: CGFloat = 270 + 820 * strength
+        let forward: CGFloat = atan2(way.dy, way.dx), pace: CGFloat = pointsPerSecond ?? (270 + 820 * strength)
         let reach: CGFloat = 24 + 34 * strength, bulk: CGFloat = 0.7 + 0.3 * zeal
         if charged {
             // Ethan: "Sparks causing so much lag, especially sometimes on scroll". A hard scroll sent
@@ -6174,7 +6311,7 @@ fileprivate final class WandPaintedLight {
                 case .electricity: kind = .current
                 default: kind = elemental ? .drop : .gust
                 }
-                fling(kind, CGPoint(x:x,y:y), angle:forward + fan, speed:pace * (1.1 - 0.006 * off) * between(0.75, 1.2),
+                fling(kind, CGPoint(x:x,y:y), angle:forward + fan, speed:pointsPerSecond ?? (pace * (1.1 - 0.006 * off) * between(0.75, 1.2)),
                       size:(between(1.3, 2.3) + 1.1 * strength) * bulk, span:between(0.24, 0.4),
                       band:band == 1 ? (random() < 0.55 ? 0 : 1) : band)
             }
@@ -6850,6 +6987,7 @@ fileprivate final class WandPaintedLight {
         }
         if stories && mix.natureTrail && trail == .nature && (labID == nil || dragging) {
             image.woody = mix.loopCasting
+            image.soil = mix.soil && image.woody
             // Dated knots are already in global screen coordinates. Never
             // connect two branches across a lift, recenter or new gesture.
             for bead in beads.suffix(160) {
@@ -8391,7 +8529,7 @@ private extension WandPaintedLight {
             // one path simulation in desktop points; each clips its own part.
             guard mix.cinematicSpells else { return }
             let desktop = screens.reduce(CGRect.null) { $0.union($1.rect) }
-            let effect = orbitEffects.draw(ink,mode:sky.mode,desktop:desktop,fitted:mix.modeCasting,expanded:mix.expandedOrbit,evolving:mix.evolvingSpells,forms:mix.interactiveSpells)
+            let effect = orbitEffects.draw(ink,mode:sky.mode,desktop:desktop,fitted:mix.modeCasting,expanded:mix.expandedOrbit,evolving:mix.evolvingSpells,forms:mix.interactiveSpells,flowing:mix.flowingSpells)
             image.sky = WandLightStreams.Sky(opacity:Float(sky.fade),mode:sky.mode,canvas:ink,effect:effect)
             return
         }
@@ -8625,12 +8763,151 @@ private extension WandPaintedLight {
         }
         let gust = Gust(force: force, fury: fury, hue: Self.ease(time, 2.5, 9), clock: time,
                         reach: reach, infinity: infinity, first: first, opening: opening, growth: growth)
+        if electric && mix.flowingSpells { flowingArc(image, gust); return }
         outburstWave(image, gust)
         if electric && mix.interactiveSpells {
             trailingLightning(image, gust)
         } else {
             outburstForks(image, gust)
         }
+    }
+
+    // Ethan, on the intense blue: "the whole trail itself as one long electricity
+    // arc", "trails start moving off, rotating at an angle, like spreading out",
+    // and "fade out the further it is from the center". — Claude Opus 5.6
+
+    /// One place on the arc, from the pointer backwards.
+    private struct ArcNode {
+        let travel: CGFloat, open: CGFloat, width: CGFloat
+    }
+
+    /// The trail lets go of the path and becomes one long, open arc. Light coasts on the
+    /// way it was going while it drifts outwards, so a loop uncoils into a wide turning
+    /// sweep. Each place moves by its own age and never follows a later turn of the hand.
+    /// Two finer strands part from it as the cast goes on. At most 330 slices in all.
+    private func flowingArc(_ image: Frame, _ g: Gust) {
+        let arrive: CGFloat = Self.ease(g.force, 0.03, 0.2)
+        let count = beads.count
+        guard arrive > 0.01, g.first >= 0, count - g.first > 3 else { return }
+        let grow: CGFloat = Self.ease(g.clock, 0.2, 2.4) * (1 - exp(-g.clock / 7))
+        // The smallest display sets the scale, so crossing between two can't resize it.
+        let short: CGFloat = screens.map { min($0.rect.width, $0.rect.height) }.min() ?? 900
+        let range: CGFloat = min(400, max(150, short * 0.38))
+        let throwing: CGFloat = range * grow
+
+        var nodes: [ArcNode] = [], flow: [SIMD4<Double>] = []
+        nodes.reserveCapacity(count - g.first)
+        flow.reserveCapacity(count - g.first)
+        var turned: CGFloat = 0, before: CGVector?
+
+        for i in stride(from: count - 1, through: g.first, by: -1) {
+            let b = beads[i]
+            guard b.life > 0, b.zest > 0, b.age < b.life else {
+                arcStrands(image, g, nodes, flow, range: range, grow: grow, arrive: arrive)
+                nodes.removeAll(keepingCapacity: true)
+                flow.removeAll(keepingCapacity: true)
+                before = nil
+                continue
+            }
+            let n = b.normal
+            if let m = before {
+                turned += abs(atan2(m.dx * n.dy - m.dy * n.dx, m.dx * n.dx + m.dy * n.dy))
+            }
+            before = n
+
+            let u: CGFloat = b.age / b.life, s = b.travel, behind: CGFloat = max(0, travel - s)
+            // Nothing leaves the pointer, even when the hand stops and the light grows old there.
+            let open: CGFloat = Self.ease(u, 0.04, 0.95) * (1 - exp(-behind / 160))
+            let pull: CGFloat = b.lift.dx * n.dx + b.lift.dy * n.dy
+            let outward: CGFloat = pull / (abs(pull) + 16)
+            let breath: CGFloat = 0.10 * sin(s / 240 + 0.8 * g.clock)
+            let bow: CGFloat = 0.26 * Self.rough(s / 430, 761) + breath
+            let coast: CGFloat = 0.6 * throwing * open
+            let away: CGFloat = (0.7 * outward + bow) * throwing * open
+            let x: CGFloat = b.p.x + n.dy * coast + n.dx * away
+            let y: CGFloat = b.p.y - n.dx * coast + n.dy * away
+            flow.append(SIMD4(Double(x), Double(y), Double(n.dx), Double(n.dy)))
+
+            // About a lap and a half shows. Older laps thin out instead of piling up.
+            let laps: CGFloat = 1 - Self.ease(turned, 7.5, 11.5)
+            let dry: CGFloat = 1 - Self.ease(u, 0.45, 1)
+            let wake: CGFloat = Self.ease(behind, 14, 90)
+            nodes.append(ArcNode(travel: s, open: open, width: min(1, 3 * b.zest) * laps * dry * wake))
+
+            if b.start {
+                arcStrands(image, g, nodes, flow, range: range, grow: grow, arrive: arrive)
+                nodes.removeAll(keepingCapacity: true)
+                flow.removeAll(keepingCapacity: true)
+                before = nil
+            }
+        }
+        arcStrands(image, g, nodes, flow, range: range, grow: grow, arrive: arrive)
+    }
+
+    /// One unbroken stretch. A lifted hand leaves two, and nothing is drawn between them.
+    private func arcStrands(_ image: Frame, _ g: Gust, _ nodes: [ArcNode], _ flow: [SIMD4<Double>],
+                            range: CGFloat, grow: CGFloat, arrive: CGFloat) {
+        let n = nodes.count
+        guard n > 3 else { return }
+        let length: CGFloat = abs(nodes[0].travel - nodes[n - 1].travel)
+        let spacing: CGFloat = max(1, length / CGFloat(n - 1))
+        let span = Double(min(12, 28 / spacing))
+        // Twice, so a sharp corner becomes a bend instead of a spike.
+        let soft = Self.arcSoften(Self.arcSoften(flow, span), span)
+        let shape = journey?.fit
+        let edge: CGFloat = range * 1.9
+        let part: CGFloat = (4 + 0.17 * range) * grow
+
+        for k in 0..<3 {
+            let joined: CGFloat
+            switch k {
+            case 0: joined = 1
+            case 1: joined = Self.ease(g.clock, 1.5, 4.5)
+            default: joined = Self.ease(g.clock, 3, 7) * (1 - min(1, max(0, strain)))
+            }
+            guard joined > 0.02 else { continue }
+            let lane: CGFloat = k == 0 ? 0 : (k == 1 ? 1 : -0.72)
+            let pen: CGFloat = (k == 0 ? 1.45 : 0.8) * joined * arrive * (0.55 + 0.45 * g.force)
+            let phase: CGFloat = 0.7 * g.clock + 2.1 * CGFloat(k)
+            for j in 0..<n {
+                let node = nodes[j], q = soft[j]
+                let drift: CGFloat = 0.28 * sin(node.travel / 190 + phase)
+                let off: CGFloat = part * node.open * (lane + drift)
+                let p = CGPoint(x: CGFloat(q.x) + CGFloat(q.z) * off, y: CGFloat(q.y) + CGFloat(q.w) * off)
+                let far: CGFloat = 1 - Self.ease(hypot(p.x - hearth.x, p.y - hearth.y), 0.45 * edge, edge)
+                let tips: CGFloat = min(1, CGFloat(j) / 6) * min(1, CGFloat(n - 1 - j) / 12)
+                // A slow swell of light runs outwards. It changes the width a little and never blinks.
+                let swell: CGFloat = 1 + 0.2 * sin(node.travel / 110 + 2 * g.clock)
+                var half: CGFloat = pen * node.width * far * tips * swell * pocket(p)
+                if let shape {
+                    // Keep the spell's own figure clear.
+                    let at = shape.local(p)
+                    half *= 0.25 + 0.75 * Self.ease(hypot(at.x, at.y), 0.7, 1.15)
+                }
+                line.append(Slice(p: p, half: half, core: k == 0 ? half * 0.34 : 0))
+            }
+            dress(k, coat: 0, core: k == 0, in: image)
+        }
+    }
+
+    /// A moving average of place and normal. It narrows to nothing at both ends, so the arc
+    /// stays tied to the pointer.
+    private static func arcSoften(_ values: [SIMD4<Double>], _ span: Double) -> [SIMD4<Double>] {
+        let n = values.count
+        guard n > 2, span > 0 else { return values }
+        var sums = [SIMD4<Double>](repeating: .zero, count: n + 1)
+        for i in 0..<n { sums[i + 1] = sums[i] + values[i] }
+        func total(_ x: Double) -> SIMD4<Double> {
+            let i = min(n - 1, max(0, Int(x)))
+            return sums[i] + values[i] * (x - Double(i))
+        }
+        var result = values
+        for i in 0..<n {
+            let middle = Double(i) + 0.5
+            let half = min(span, Double(min(i, n - 1 - i))) + 0.5
+            result[i] = (total(middle + half) - total(middle - half)) / (2 * half)
+        }
+        return result
     }
 
     /// Ethan: keep the earlier fine wave at the tip. Let older parts of

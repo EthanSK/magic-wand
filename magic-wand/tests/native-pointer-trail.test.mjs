@@ -15,13 +15,14 @@ test('fast sweeps, clicks, drag and scroll light up offscreen and leave precisio
  assert.match(controller,/WandProbeWindow.inspect\(at:point,on:holdTargetQueue/);
  const settings=readFileSync(new URL('../receiver/Sources/WandSettings.swift',import.meta.url),'utf8');
  assert.match(controller,/mix\.configureRoamingTrail\(version: preview\)/);
- assert.match(file,/orbitEffects\.draw\([^\n]*expanded:mix\.expandedOrbit,evolving:mix\.evolvingSpells,forms:mix\.interactiveSpells\)/);
+ assert.match(file,/orbitEffects\.draw\([^\n]*expanded:mix\.expandedOrbit,evolving:mix\.evolvingSpells,forms:mix\.interactiveSpells,flowing:mix\.flowingSpells\)/);
  const spellArt=['WandSpellForms','WandOrbitEffects','WandCosmos','WandIvy','WandTrailLab','WandTrailTester'].map(name=>readFileSync(new URL('../receiver/Sources/'+name+'.swift',import.meta.url),'utf8')).join('\n');
  const worlds=readFileSync(new URL('../receiver/Sources/WandElementalSpells.swift',import.meta.url),'utf8');
  const capture=readFileSync(new URL('../receiver/Sources/WandCircling.swift',import.meta.url),'utf8');
  const loops=capture.match(/^struct WandRoughLoops \{[\s\S]*?^\}/m);
  assert.ok(loops);
- const renderer=loops[0]+'\n'+settings.slice(settings.indexOf('struct WandTrailMix'),settings.indexOf('/// One everyday setting.'))+file.slice(start)
+ const wheel=readFileSync(new URL('../receiver/Sources/WandPointerControl.swift',import.meta.url),'utf8');
+ const renderer=wheel.slice(wheel.indexOf('struct WandScrollOutput {'),wheel.indexOf('// Visuals listen to posted input.'))+loops[0]+'\n'+settings.slice(settings.indexOf('struct WandTrailMix'),settings.indexOf('/// One everyday setting.'))+file.slice(start)
    .replaceAll('ProcessInfo.processInfo.systemUptime','replayTime')
    .replace('extension WandPointerTrail: WandPointerFeedback {}','')
    .replace('if !panel.isVisible { panel.orderFrontRegardless() }','precondition(!panel.isVisible)')
@@ -36,6 +37,37 @@ var replayTime = 10.0, reduced = false
 ${renderer}
 ${spellArt}
 ${worlds}
+extension WandPointerTrail {
+    // Inert factory. Never post an event or read the real pointer in this replay.
+    func scroll(at p:CGPoint,x:Double,y:Double) {
+        let e=CGEvent(scrollWheelEvent2Source:nil,units:.pixel,wheelCount:2,wheel1:Int32(y),wheel2:Int32(x),wheel3:0)!
+        e.location=p
+        if let out=WandScrollOutput([e],postedAt:replayTime) { scroll(out) }
+    }
+    static func checkWheel() {
+        func tick(_ y:Int32,_ point:Bool,_ t: Double) -> WandScrollOutput {
+            let e=CGEvent(scrollWheelEvent2Source:nil,units:point ? .pixel:.line,wheelCount:2,wheel1:y,wheel2:0,wheel3:0)!
+            return WandScrollOutput([e],postedAt:t)!
+        }
+        var slow=ScrollMeter(), faster=ScrollMeter(), exact=ScrollMeter()
+        for i in 0...20 {
+            let now=Double(i)*0.02
+            let precise=slow.add(tick(1,true,now)), lines=faster.add(tick(1,false,now))
+            let pixels=exact.add(tick(10,true,now))
+            precondition(lines.speed == 10*precise.speed && lines.speed==pixels.speed)
+            if i>=5 { precondition(precise.speed==50 && lines.speed==500) }
+        }
+        let back=faster.add(tick(-1,true,0.41))
+        precondition(back.turned && back.speed==10)
+        precondition(faster.add(tick(-3,true,2)).speed == 30)
+        var dense=ScrollMeter()
+        for _ in 0..<100 { _=dense.add(tick(1,true,0)) }
+        precondition(dense.add(tick(1,true,0)).speed==1010)
+    }
+}
+WandPointerTrail.checkWheel()
+
+
 extension WandPaintedLight {
     static func testCloseSpray() {
         let p = CGPoint(x: 240, y: 320)
@@ -301,7 +333,7 @@ extension WandPointerTrail {
             configure(allowed:true,recording:mic,touching:true,mix:mix,hud:menu)
             replayTime += 0.1
             scroll(at:.zero,x:-3,y:4)
-            guard case let .scroll(_,way,_,_,style)? = inbox.last else {fatalError()}
+            guard case let .scroll(_,way,_,_,style,_)? = inbox.last else {fatalError()}
             precondition(style == expected && way.dx == -0.6 && way.dy == 0.8)
         }
         mousePressed()
@@ -911,7 +943,7 @@ extension WandPointerTrail {
             replayTime+=wait
             scroll(at:p,x:0,y:y)
             wheelQueue.sync {}
-            guard case let .scroll(_,_,_,travelling,_)?=inbox.last else {fatalError()}
+            guard case let .scroll(_,_,_,travelling,_,_)?=inbox.last else {fatalError()}
             return travelling
         }
         // With a fake top edge, time advances only after the real worker returns.
@@ -931,7 +963,7 @@ extension WandPointerTrail {
             replayTime+=time
             scroll(at:point ?? origin,x:dx,y:dy)
             wheelQueue.sync {}
-            guard case let .scroll(_,_,_,travelling,_)?=inbox.last else {fatalError()}
+            guard case let .scroll(_,_,_,travelling,_,_)?=inbox.last else {fatalError()}
             return travelling
         }
         precondition(lines(-8,0,0.5))
@@ -2346,20 +2378,22 @@ for hz in [30,60,120] {
     }
 }
 for enabled in [true,false] {
-    for trail in [0]+Array(1...22) {
-        for film in [0,1,2,3,4,5] {
+    for trail in [0]+Array(1...24) {
+        for film in [0,1,2,3,4,5,6,7] {
             var trial = WandTrailMix()
             trial.freshTrail = trail == 0 || trail>=13
             trial.touchFlame = trail == 0 || trail>=15
-            trial.customLooks = trail == 0
+            trial.customLooks = WandTrailMix.offersLooks(trail)
             trial.configureRoamingTrail(version:trail)
             trial.configureSpells(version:film,enabled:enabled)
-            precondition(trial.evolvingSpells == (enabled && (film==0 || film==5) && trail==0))
-            precondition(trial.interactiveSpells == (enabled && film==0 && trail==0))
+            precondition(trial.evolvingSpells == (enabled && (film==0 || film>=5) && (trail==0 || trail>=23)))
+            precondition(trial.interactiveSpells == (trial.evolvingSpells && (film==0 || film>=6)))
+            precondition(trial.flowingSpells == (trial.interactiveSpells && (film==0 || film>=7)))
+            precondition(trial.soil == (trail==0 || trail>=24) && trial.followsWheel==trial.soil)
             precondition(trial.living == (trial.freshTrail && film != 1))
-            precondition(trial.changingWorlds == (trial.touchFlame && [0,3,4,5].contains(film)))
-            precondition(trial.wildlife == (trial.touchFlame && [0,4,5].contains(film)))
-            precondition(trial.usesParticles(hud:false) == (trial.roaming && [0,4,5].contains(film)))
+            precondition(trial.changingWorlds == (trial.touchFlame && [0,3,4,5,6,7].contains(film)))
+            precondition(trial.wildlife == (trial.touchFlame && [0,4,5,6,7].contains(film)))
+            precondition(trial.usesParticles(hud:false) == (trial.roaming && [0,4,5,6,7].contains(film)))
             if trial.modeCasting { precondition(!trial.usesParticles(hud:true)) }
         }
     }
@@ -2403,6 +2437,8 @@ extension WandPaintedLight {
     }
     static func looseEights(_ hz:Int, tilt:CGFloat, period:CGFloat, shape:Int) {
         let b=realCast(.electricity), dt=1/CGFloat(hz)
+        // Keep the slow, tiny V6 controls as well as the brisk V7 paths below.
+        if period>=2.5 || shape==1 { b.mix.configureSpells(version:6,enabled:true) }
         var id:Int?, last:CGFloat=0
         for i in 0...Int(5*period/dt) {
             let phase=CGFloat(i)*dt/period, a=2*CGFloat.pi*phase*(hz==60 ? -1:1)
@@ -2765,6 +2801,60 @@ for hz in [60,120] {
     }
 }
 
+// Reading, tracing letters and slow loops use the same geometry as a cast.
+// Change speed alone. A single knock at either end cannot supply the pace.
+extension WandPaintedLight {
+    static func deliberate(_ mode: WandTrailElement, hz: Int, fast: Bool, small: Bool, eight: Bool) {
+        let b=realCast(mode), dt=1/CGFloat(hz), side:CGFloat=small ? 33:87
+        b.mix.recordingEight=eight
+        let rate:CGFloat=fast ? (small ? 2.6:1.28) : (small ? 0.51:0.19)
+        let seconds:CGFloat = fast ? 4 : (small ? 8:18)
+        func point(_ a: CGFloat) -> CGPoint {
+            if mode == .nature { return CGPoint(x:side*cos(a),y:380+side*sin(a)) }
+            if mode == .fire && eight { return CGPoint(x:side*cos(a),y:380+side*0.53*sin(2*a)) }
+            let x:CGFloat=side*(cos(a)+0.22*sin(2.5*a))
+            let y:CGFloat=side*(0.75*sin(1.63*a)+0.15*cos(2.81*a))
+            return CGPoint(x:x,y:380+y)
+        }
+        var drawn = false
+        for i in 0...Int(seconds/dt) {
+            var p=point(CGFloat(i)*dt*rate*2*CGFloat.pi)
+            if !fast && (i==3 || i==Int(seconds/dt)-4) { p.x+=94 }
+            b.eightStep(p,dt,start:i==0)
+            drawn = drawn || !b.beads.isEmpty
+            if !fast { precondition(!b.stroke.lit && b.journey == nil && !b.stroke.infinity,"a slow trace cast") }
+        }
+        precondition(drawn && (b.journey != nil)==fast,"pace, mode \\(mode), rate \\(rate), small \\(small), hz \\(hz), eight \\(eight)")
+        if !fast { return }
+        let seed=b.journey?.seed
+        for i in 1...hz {
+            let a=(seconds*rate+CGFloat(i)*dt*0.11)*2*CGFloat.pi
+            b.eightStep(point(a),dt)
+            precondition(b.journey?.seed==seed,"slowing ended the spell")
+        }
+        let f=b.frame()
+        precondition(f.sky?.mode==mode)
+        if mode == .fire { precondition(f.sky?.effect?.form == false && f.sky?.effect?.name != "Hyperflame") }
+        if mode == .electricity { precondition(f.sky?.effect?.form == true) }
+        if mode == .nature { precondition(f.sky?.effect == nil) }
+        if mode == .electricity {
+            b.status(recording:true,touching:true,at:point(0))
+            precondition(b.material == .fire && b.journey == nil && !b.stroke.lit)
+        }
+    }
+}
+for hz in [30,60,120] {
+    for small in [true,false] {
+        for fast in [true,false] {
+            for mode:WandTrailElement in [.nature,.fire,.electricity] {
+                WandPaintedLight.deliberate(mode,hz:hz,fast:fast,small:small,eight:true)
+            }
+            WandPaintedLight.deliberate(.fire,hz:hz,fast:fast,small:small,eight:false)
+        }
+    }
+}
+
+
 // The live forming geometry, credit and fade all use the same cast clock.
 extension WandOrbitEffects {
     static func compareForms() {
@@ -2783,7 +2873,7 @@ extension WandOrbitEffects {
             orbit.reset()
             let first = orbit.draw(ink(0),mode:.electricity,desktop:display,expanded:true,evolving:true,forms:true)
             precondition(previous != first.name && first.credit(developer:false) == nil)
-            precondition(first.credit(developer:true) == first.author + " · " + first.name)
+            precondition(first.credit(developer:true)?.hasSuffix(" · " + first.name) == true)
             precondition(orbit.draw(ink(0),mode:.electricity,desktop:display,expanded:true,evolving:true,forms:true) == first)
             precondition(orbit.order.count == 15 && Set(orbit.order) == Set(all.indices))
             previous = first.name
@@ -2799,18 +2889,39 @@ extension WandOrbitEffects {
                 precondition(!scene.heat.isEmpty && scene.heat.boundingBoxOfPath.width.isFinite)
                 let credit = badge.credit(developer:true)!
                 label.show(credit,in:parent,screen:display,pointer:CGPoint(x:-112,y:12),scale:2)
-                let text = parent.sublayers?.first as? CATextLayer
-                precondition(parent.sublayers?.count == 1 && text?.string as? String == credit)
-                precondition(text!.frame.minX < 100 && text!.contentsScale == 2)
+                precondition(parent.sublayers?.count == 1 && parent.sublayers?.first === label.card)
+                precondition(label.title.string as? String == credit.components(separatedBy:" · ").first)
+                precondition(label.subtitle.string as? String == "Mouse spell · "+badge.name)
+                precondition(label.card.frame.midX == display.width/2 && label.title.contentsScale == 2)
             }
         }
+        var pieces=Set<String>()
+        orbit.reset()
+        for i in 0..<61 {
+            orbit.flow=Double(i)
+            let c=ink(0), badge=orbit.draw(c,mode:.fire,desktop:display,expanded:true,evolving:true,forms:true,flowing:true)
+            precondition(!badge.form && !all.contains(badge.name) && badge.credit(developer:false)==nil)
+            pieces.insert(badge.name)
+            label.show(badge.credit(developer:true)!,in:parent,screen:display,pointer:CGPoint(x:-720,y:46),scale:2,mode:.fire)
+            precondition(label.title.string as? String == badge.author && label.card.frame.maxY < 220)
+            precondition(label.subtitle.string as? String == "Recording spell · "+badge.name)
+        }
+        precondition(pieces == Set(emberTitles+fireTitles) && pieces.count==6)
+        var photo = WandCosmos.Exposure(lap:5,time:2,seed:0.2,turn:1,thread:.zero,size:360)
+        precondition(photo.illustratedSpell.author == "GPT-6.3 Astra")
+        photo=WandCosmos.Exposure(lap:14,time:4,seed:0.2,turn:1,thread:.zero,size:360)
+        precondition(photo.illustratedSpell.author == "Claude Opus 5.6")
+        photo.page=1; photo.world.w=1
+        precondition(photo.illustratedSpell.author == "GPT-6.3 Astra")
+        label.show(photo.illustratedSpell.credit(developer:true)!,in:parent,screen:display,pointer:CGPoint(x:-720,y:799),scale:1,mode:.nature)
+        precondition(label.card.frame.minY > 400 && label.subtitle.string as? String == "HUD spell · Changing worlds")
         label.remove()
         precondition(parent.sublayers?.isEmpty != false)
         for red in [true,false] {
             orbit.reset()
             let original = orbit.draw(ink(0),mode:red ? .fire : .electricity,desktop:display,
                                       expanded:true,evolving:true,forms:red)
-            precondition(original.credit(developer:true) == nil && original.name == (red ? "Hyperflame" : "Tesseract"))
+            precondition(original.credit(developer:true) != nil && original.credit(developer:false) == nil && original.name == (red ? "Hyperflame" : "Tesseract"))
         }
     }
 }

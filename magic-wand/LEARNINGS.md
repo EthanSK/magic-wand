@@ -1,5 +1,14 @@
 # Verified lessons
 
+## 2027-01-02 — Check scroll feedback against the posted event
+
+A tick of one unit can mean one pixel or one wheel line. In an offscreen
+Core Graphics check, these returned 1 and 10 points respectively. Read
+the final event after its axis and unit conversions. Keep the app’s line
+mapping in the scroll owner. A constructed event can have a zero timestamp,
+so measure time at dispatch. Check every signed step across unit changes
+and between frames, including a reversal and the first tick after release.
+
 ## 2027-01-01 — Check the spell separately from the selection
 
 A drag can draw the right selection while clearing the spell beneath it.

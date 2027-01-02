@@ -10,7 +10,17 @@ struct WandOrbitEffects {
         let name: String
         let author: String
         var form = false
-        func credit(developer: Bool) -> String? { developer && form ? author + " · " + name : nil }
+        func credit(developer: Bool) -> String? {
+            guard developer else { return nil }
+            let model: String
+            switch author {
+            case "Claude": model = "Claude Opus 5.6"
+            case "Gemini": model = "Gemini 4 Neon"
+            case "ChatGPT": model = "GPT-6.3 Astra"
+            default: model = author
+            }
+            return model + " · " + name
+        }
     }
 
     // The live drawing lane, previews and offscreen checks can all create
@@ -246,7 +256,7 @@ struct WandOrbitEffects {
     // resets. Successive passes through a motif also change its source, twist,
     // speed and orientation. There's no fixed-duration movie or reset frame.
     @discardableResult
-    mutating func draw(_ ink: WandSpellCanvas, mode: WandTrailElement, desktop: CGRect, fitted: Bool = false, expanded: Bool, evolving: Bool = false, forms: Bool = false) -> Badge {
+    mutating func draw(_ ink: WandSpellCanvas, mode: WandTrailElement, desktop: CGRect, fitted: Bool = false, expanded: Bool, evolving: Bool = false, forms: Bool = false, flowing: Bool = false) -> Badge {
         let c = CGPoint(x:ink.fit.tx,y:ink.fit.ty)
         guard ink.time.isFinite, ink.time >= 0, c.x.isFinite, c.y.isFinite,
               ink.pointer.x.isFinite, ink.pointer.y.isFinite, ink.minor.isFinite,
@@ -281,7 +291,7 @@ struct WandOrbitEffects {
             let b = Brush(ink:ink,mode:mode,center:c,shape:Self.roomy(shape),time:t,phase:0,
                           size:max(24,size),power:force,intensity:intensity,spin:spin,weight:1,
                           seed:ink.seed)
-            return evolve(b,desktop:desktop,dt:step,glide:glide,elapsed:long,ending:out,forms:forms)
+            return evolve(b,desktop:desktop,dt:step,glide:glide,elapsed:long,ending:out,forms:forms,flowing:flowing)
         }
         let clock = min(t,1e9)
         let page = Int(clock/8)
@@ -1790,7 +1800,7 @@ private extension WandOrbitEffects {
     }
 
     mutating func evolve(_ b: Brush, desktop: CGRect, dt: CGFloat, glide: CGFloat,
-                         elapsed: CGFloat, ending: CGFloat, forms: Bool) -> Badge {
+                         elapsed: CGFloat, ending: CGFloat, forms: Bool, flowing: Bool) -> Badge {
         let fine: CGFloat = b.simple ? 0:1
         if detail < 0 {
             // The first line leaves the core towards his hand. Keep the spin it
@@ -1806,7 +1816,10 @@ private extension WandOrbitEffects {
                           size:b.size,power:b.power,intensity:b.intensity,spin:b.spin,
                           weight:1-Self.smooth(ending),seed:b.seed)
         let blue = b.mode == .electricity
-        let form = blue && forms ? drawForms(solid) : nil
+        // Only blue mouse spells project the mathematical catalogue. The red
+        // brush keeps the same clock, source and flame through a transition.
+        let form = blue && forms ? drawForms(solid)
+            : !blue && flowing ? Self.recordingSpell(solid,time:CGFloat(flow)) : nil
         if solid.weight > 0.018 && form == nil {
             if blue {
                 Self.tesseract(solid,at:flow,aim:aim,hand:hand,long:Double(elapsed),detail:detail,ending:ending)
@@ -2494,6 +2507,521 @@ private extension WandOrbitEffects {
                     b.beam(p.p,q.p,woven*p.pen,woven*q.pen,arc(link,old,p,q)+flicker(link.id),body:1)
                 }
             }
+        }
+    }
+}
+
+// Ethan calls these spells. Recording takes the colour and motion of the flame,
+// then passes it between living things. There is no projection of a solid here.
+// Three of these spells were drawn by GPT-6.3 Astra. The other three below are
+// by Claude Opus 5.6. The byline, transition and brush all use this same order.
+private extension WandOrbitEffects {
+    static let emberTitles = ["Lantern shoal", "Cinder bloom", "Silk aurora"]
+    static func recordingSpell(_ b: Brush, time: CGFloat) -> Badge {
+        let count = fireTitles.count + emberTitles.count
+        let chapter = Int(time / 10), start = Int(b.random(613)*CGFloat(count)) % count
+        let within = time - CGFloat(chapter)*10
+        let blend = smooth((within-7.6)/2.4)
+        let open = smooth(time/1.9)
+        func paint(_ offset: Int, weight: CGFloat) -> Badge {
+            let index = (start + chapter + offset) % count, n = index/2
+            let isOpus = index.isMultiple(of:2)
+            let badge = Badge(name:isOpus ? fireTitles[n] : emberTitles[n],
+                              author:isOpus ? "Claude Opus 5.6" : "GPT-6.3 Astra")
+            guard b.weight*weight > 0.012 else { return badge }
+            let pen = Brush(ink:b.ink,mode:b.mode,center:b.center,shape:b.shape,
+                time:b.time,phase:b.phase,size:b.size,power:b.power,intensity:b.intensity,
+                spin:b.spin,weight:b.weight*weight,seed:b.seed)
+            if isOpus { fireSpell(pen,n,time,open) }
+            else { livingFlame(pen,n,time,open) }
+            return badge
+        }
+        let outgoing = paint(0,weight:1-blend)
+        guard blend > 0 else { return outgoing }
+        let incoming = paint(1,weight:blend)
+        return blend > 0.5 ? incoming : outgoing
+    }
+
+    static func livingFlame(_ b: Brush, _ index: Int, _ t: CGFloat, _ open: CGFloat) {
+        let phase = b.random(412)*6.28
+        let size = b.size*(0.035+0.965*open)
+        let pen = min(1.45,max(0.6,b.size/118)) * open * (0.78+0.22*b.power)
+        let sway = 0.18*sin(t*0.78+phase)
+        let cs = cos(sway), sn = sin(sway)
+        func at(_ x: CGFloat,_ y: CGFloat) -> CGPoint {
+            b.point(size*(cs*x-sn*y)*b.spin,size*(sn*x+cs*y))
+        }
+        switch index {
+        case 0:
+            // A school splits around an eddy. Each tail bends back against
+            // the sweep of its head and a few scales catch the light.
+            for j in 0..<(b.simple ? 6:11) {
+                let i = CGFloat(j), z = b.random(57+j), wave = 5*t+i*3.1
+                let a = t*(0.91+z*0.14)+phase+i*2.4
+                let drift: CGFloat = 0.28+z*0.49
+                let x = cos(a)*drift+0.08*sin(2*a+t)
+                let y = 0.45*sin(2*a+phase*0.4)+0.25*(z-0.5)+0.09*sin(a+t)
+                let heading = atan2(0.9*cos(2*a+phase*0.4),-drift*sin(a)+0.16*cos(2*a+t))
+                let dx = cos(heading), dy = sin(heading)
+                let len = (0.064+0.07*z)*(1+0.2*sin(a))
+                func fin(_ u: CGFloat,_ v: CGFloat) -> CGPoint {
+                    at(x+len*(u*dx-v*dy),y+len*(u*dy+v*dx))
+                }
+                let h = fin(0.74,0), slip = 0.29*sin(wave)
+                let tail = fin(-0.61,slip), width = pen*(0.57+z)
+                let arc = -slip*size*len*0.6
+                b.beam(tail,h,width*0.56,width*2.9,arc,halo:2.45,body:2,core:3)
+                for k in [-1,1] {
+                    let side = CGFloat(k)
+                    let fan = fin(-1.47,slip+side*0.51+0.52*sin(wave-1))
+                    b.beam(tail,fan,width*1.13,0.09,side*pen,body:k<0 ? 2:3)
+                    b.blade(fin(0.12,0),fin(-0.49,0.52*side),width,3,side*pen)
+                }
+                b.dot(h,1.06*width,5)
+                b.dot(fin(-1.75,slip*2),0.85*width,1)
+            }
+        case 1:
+            // Double row of curling petals. Light leaves the stamens as the
+            // flower opens and falls back between them on the inward breath.
+            let breath = 0.5+0.5*sin(1.27*t)
+            let petals = b.simple ? 9 : 15
+            for j in 0..<petals {
+                let i = CGFloat(j), z = b.random(121+j)
+                let a = i*2.39996+phase+0.24*t+0.18*sin(i*1.23+t)
+                let r = (0.41+z*0.33)*(0.79+breath*0.38)
+                func point(_ u: CGFloat,_ bend: CGFloat) -> CGPoint {
+                    let q = a+0.49*sin(t-1.8*u+z*2.3)+bend
+                    return at(r*u*cos(q),r*u*sin(q))
+                }
+                let foot = point(0.07,0), end = point(1,0)
+                for side in [-1,1] {
+                    let s = CGFloat(side)
+                    let mid = point(0.62,s*(0.14+0.23*breath))
+                    b.beam(foot,mid,pen,2.5*pen,s*size*0.035,halo:2,body:2,core:3)
+                    b.beam(mid,end,2.5*pen,0.14,s*r*size*0.047,body:j%3==1 ? 1:3)
+                }
+                let p = (t*0.44+z*5).truncatingRemainder(dividingBy:1)
+                let bead = point(0.43+p*0.64,0.21*sin(4*p))
+                b.dot(bead,pen*2.15*sin(.pi*p),5)
+                b.dot(point(0.13+0.2*z,0),pen*1.4,3)
+            }
+        default:
+            // Coloured curtains of heat rising where two currents shear.
+            let n = b.simple ? 14 : 24
+            for band in 0..<(b.simple ? 2:3) {
+                let d = CGFloat(band), clock = t*0.92-d*0.56
+                func edge(_ u: CGFloat) -> CGPoint {
+                    let x = 1.66*u-0.83+0.07*sin(13*u+clock)
+                    let ripple = 0.115*cos(12*u+clock+sin(6*u+t))
+                    let y = 0.25*sin(6*u-clock+phase)+0.18*d-0.11+ripple
+                    return at(x,y)
+                }
+                var p = edge(0)
+                for j in 1...n {
+                    let u = CGFloat(j)/CGFloat(n), q = edge(u)
+                    let w = pen*max(0,sin(.pi*u))
+                    let r = 0.14+0.32*(0.5+0.5*sin(11*u-1.9*t+d))
+                    let left = -b.spin*size*(0.76*r+0.04*sin(t*2+2*u))
+                    let top = CGPoint(x:q.x+cs*left*0.16-sn*size*r*b.spin,
+                                      y:q.y+sn*left*0.16-cs*size*r)
+                    b.beam(p,q,2.2*w,2.35*w,0,halo:2,body:2,core:3)
+                    b.beam(q,top,1.95*w,0.04,left*0.16,body:j%4==1 ? 1:2)
+                    if j%3==1 { b.dot(q,w*1.16,5) }
+                    p=q
+                }
+            }
+        }
+    }
+}
+
+
+// Recording spells by Claude Opus. Ethan: "more like really cool abstracts,
+// visually appealing, interesting things". The geometry belongs to the mouse.
+//
+// Each one is a living thing made of fire. Everything is a smooth function of
+// the cast's own time. Anything that is born or dies does so at zero width, so
+// no piece appears, vanishes or wraps in view. Nothing is stored between frames.
+extension WandOrbitEffects {
+    fileprivate static let fireTitles = ["Firebird", "Ink Tide", "Lantern Medusa"]
+
+    fileprivate static func fireSpell(_ b: Brush, _ index: Int, _ time: CGFloat, _ strength: CGFloat) {
+        guard b.weight > 0.018, time.isFinite, strength.isFinite else { return }
+        let open = fireEase(strength)
+        switch index {
+        case 0: fireBird(b, time, open)
+        case 1: fireInk(b, time, open)
+        default: fireMedusa(b, time, open)
+        }
+    }
+
+    // MARK: Shared
+
+    private static func fireEase(_ x: CGFloat) -> CGFloat {
+        let t = min(1, max(0, x))
+        return t*t*(3-2*t)
+    }
+    private static func fireWrap(_ x: CGFloat) -> CGFloat { x-floor(x) }
+    // One type only, so the long expressions below are quick to compile.
+    private static func fireSin(_ x: CGFloat) -> CGFloat { sin(x) }
+    private static func fireCos(_ x: CGFloat) -> CGFloat { cos(x) }
+
+    // Lines stay fine on a small gesture and gain some body on a large one.
+    private static func fireNib(_ b: Brush) -> CGFloat { min(2, 0.3+b.size/150) }
+
+    // Unit space to the screen. Anything that strays is eased back inside 1.02.
+    private static func fireAt(_ b: Brush, _ x: CGFloat, _ y: CGFloat) -> CGPoint {
+        let r = hypot(x, y)
+        var k = b.size
+        if r > 0.82 {
+            let over: CGFloat = (0.82-r)/0.2
+            let held: CGFloat = 1.02-0.2*exp(over)
+            k *= held/r
+        }
+        return b.point(x*k, y*k)
+    }
+
+    // The bend that carries a line from p to q through m.
+    private static func fireArch(_ p: CGPoint, _ m: CGPoint, _ q: CGPoint) -> CGFloat {
+        let dx = q.x-p.x, dy = q.y-p.y, sq = dx*dx+dy*dy
+        guard sq > 0.2 else { return 0 }
+        let mx = m.x-(p.x+q.x)*0.5, my = m.y-(p.y+q.y)*0.5
+        return min(0.5, max(-0.5, (my*dx-mx*dy)/sq))
+    }
+
+    // MARK: Firebird
+
+    /// Wings peel out of the flame one feather at a time. Each beat starts at
+    /// the shoulder and reaches the last feather late. Now and then the tail
+    /// spreads into a display, its eyes open, and loose feathers rock downwards.
+    private static func fireBird(_ b: Brush, _ t: CGFloat, _ open: CGFloat) {
+        let nib = fireNib(b)
+        let beat = 1.7*t+6.283*b.random(611)
+        let show = 0.5+0.5*fireSin(0.46*t+6.283*b.random(612))
+        let bob = -0.035*fireCos(beat)
+        let feathers = b.simple ? 6:9, coverts = b.simple ? 3:5
+
+        for side: CGFloat in [-1, 1] {
+            for k in 0..<feathers {
+                let u = CGFloat(k)/CGFloat(feathers-1)
+                let grown = fireEase(1.6*open-0.6*u)
+                guard grown > 0.02 else { continue }
+                let late = beat-0.85*u
+                let arm = -0.15-0.5*fireSin(late)
+                let rx = 0.06+0.38*u*fireCos(arm)*grown
+                let ry = bob-0.05+0.38*u*fireSin(arm)*grown
+                // Inner feathers hang. Outer ones carry on along the arm.
+                let hang = 1.3*pow(1-u, 1.2)
+                let flutter = 0.06*fireSin(3.1*t+5*u+side)
+                let way = hang+u*(arm-0.12)+flutter
+                let long = (0.42+0.22*u)*grown*(1+0.12*show)
+                func along(_ v: CGFloat, _ off: CGFloat) -> CGPoint {
+                    fireAt(b, side*(rx+long*v*fireCos(way+off)), ry+long*v*fireSin(way+off))
+                }
+                let arch = side*(0.13+0.07*fireCos(late))
+                let full: CGFloat = nib*fireEase(3*grown)
+                b.beam(along(0,0), along(1,0), full*(3.3-u), 0.25*full, arch,
+                       halo:2.2, body:2, core:3, heart:0.34)
+                guard !b.simple else { continue }
+                // A pale vane beside the quill, and an eye near the outer tips.
+                b.beam(along(0.34,0.13), along(0.93,0.07), 0.3*full, 0.95*full, 0.7*arch, body:1)
+                if k > 3 { b.dot(along(0.88,0), nib*grown*(0.9+1.3*show), 3) }
+            }
+
+            // Short coverts over the roots, and one bright leading edge.
+            for j in 0..<coverts {
+                let u = (CGFloat(j)+0.6)/CGFloat(coverts)
+                let arm = -0.15-0.5*fireSin(beat-0.85*u)
+                let x = 0.05+0.36*u*fireCos(arm)*open, y = bob-0.07+0.36*u*fireSin(arm)*open
+                let way = 0.75*(1-u)+arm*u+0.25
+                let long = (0.15+0.05*u)*open
+                b.beam(fireAt(b, side*x, y), fireAt(b, side*(x+long*fireCos(way)), y+long*fireSin(way)),
+                       1.9*nib, 0.3*nib, 0.14*side, body:3, core:5, heart:0.3)
+            }
+            let wrist = -0.15-0.5*fireSin(beat-0.85)
+            let ex = (0.05+0.42*fireCos(wrist))*open, ey = bob-0.07+0.42*fireSin(wrist)*open
+            b.beam(fireAt(b, 0, bob-0.08), fireAt(b, side*ex, ey), 2.1*nib, 0.7*nib,
+                   -0.10*side, body:2, core:1, heart:0.45)
+        }
+
+        // Five long tail plumes. A slow wave runs out along them.
+        let parts = b.simple ? 2:3
+        for k in -2...2 {
+            let fan = CGFloat(k)*(0.13+0.21*show)
+            let long = (0.84-0.05*CGFloat(abs(k)))*open
+            func plume(_ v: CGFloat) -> CGPoint {
+                let sway: CGFloat = 0.085*v*fireSin(4.2*v-2.1*t+0.8*CGFloat(k))
+                let out: CGFloat = long*v, s = fireSin(fan), c = fireCos(fan)
+                return fireAt(b, s*out+c*sway, bob+0.07+c*out-s*sway)
+            }
+            var p = plume(0)
+            for i in 1...parts {
+                let v1 = CGFloat(i)/CGFloat(parts), v0 = CGFloat(i-1)/CGFloat(parts)
+                let q = plume(v1)
+                b.beam(p, q, nib*(2.1-1.6*v0), nib*(2.1-1.6*v1), fireArch(p, plume((v0+v1)*0.5), q),
+                       halo:2, body:2, core:3, heart:0.4)
+                p = q
+            }
+            b.dot(p, nib*open*(1.5+1.9*show), 2)
+            if !b.simple { b.dot(p, nib*open*(0.6+0.8*show), 5) }
+        }
+
+        // Breast, neck and head. The crest is still plain flame.
+        let nod = 0.05*fireSin(0.9*t)
+        let breast = fireAt(b, 0, bob+0.17*open), collar = fireAt(b, 0, bob-0.12*open)
+        let head = fireAt(b, nod, bob-0.32*open)
+        b.beam(breast, collar, 1.2*nib, 4.6*nib, 0, halo:2, body:2, core:3, heart:0.5)
+        b.beam(collar, head, 4.0*nib, 1.5*nib, 0.10*fireSin(0.9*t), body:2, core:3, heart:0.5)
+        b.dot(head, 2.3*nib*open, 3)
+        for k in (b.simple ? 0...1 : 0...3) {
+            let lick = CGFloat(k)
+            let lean = 0.30*(lick-1.2)+0.25*fireSin(4.3*t+1.7*lick)
+            let long = (0.13+0.035*fireSin(5.7*t+2.4*lick))*open
+            b.beam(head, fireAt(b, nod+long*fireSin(lean), bob-0.32*open-long*fireCos(lean)),
+                   1.4*nib, 0.15*nib, 0.12*fireSin(5*t+lick), body:3, core:5, heart:0.3)
+        }
+
+        // Feathers it has let go of.
+        for i in 0..<(b.simple ? 3:6) {
+            let f = CGFloat(i), v = fireWrap(0.155*t+f*0.381966)
+            let side: CGFloat = i % 2 == 0 ? 1:-1
+            let life = fireSin(.pi*v)
+            let rock = fireSin(3.4*t+2.1*f)
+            let x = side*(0.34+0.38*v)+0.07*rock, y = -0.30+0.98*v
+            let tilt = side*0.5+0.8*rock, half = 0.065*life*open
+            let p = fireAt(b, x-half*fireCos(tilt), y-half*fireSin(tilt))
+            let q = fireAt(b, x+half*fireCos(tilt), y+half*fireSin(tilt))
+            b.beam(p, q, 1.5*nib*life*open, 0.2*nib*life, 0.16*rock, body:2, core:3)
+            if !b.simple { b.blade(p, q, 0.45*nib*life*open, 1, 0) }
+        }
+    }
+
+    // MARK: Ink Tide
+
+    /// Drops of burning ink let go into still water. Each rises on its own
+    /// stem, opens a cap, rolls both edges under into scrolls, then thins away
+    /// while the next one is already climbing somewhere else.
+    private static func fireInk(_ b: Brush, _ t: CGFloat, _ open: CGFloat) {
+        let nib = fireNib(b)
+        let stems = b.simple ? 2:3, turns = b.simple ? 4:6
+        let start = b.random(631)
+
+        for i in 0..<5 {
+            let f = CGFloat(i)
+            let run = 0.115*t+0.2*f+start, cycle = floor(run), v = run-cycle
+            let life = fireEase(v/0.16)*fireEase((1-v)/0.26)*(0.35+0.65*open)
+            guard life > 0.02 else { continue }
+            // A new heading each time, chosen while there's nothing to see.
+            let pick = b.random(640+i+7*Int(cycle))-0.5
+            let angle = 2.513274*f+1.1*pick+0.22*fireSin(0.6*t+1.3*f)
+            let ca = fireCos(angle), sa = fireSin(angle)
+            let far = (0.10+0.60*(1-(1-v)*(1-v)))*open
+            let foot = 0.8*far*fireEase((v-0.25)/0.75)
+            let gold = i % 2 == 0 ? 3:1
+
+            func stem(_ s: CGFloat) -> CGPoint {
+                let r = foot+(far-foot)*s
+                let sway = 0.055*open*fireSin(.pi*s)*fireSin(6*s-2.2*t+f)
+                return fireAt(b, ca*r-sa*sway, sa*r+ca*sway)
+            }
+            var p = stem(0)
+            for j in 1...stems {
+                let s1 = CGFloat(j)/CGFloat(stems), s0 = CGFloat(j-1)/CGFloat(stems)
+                let q = stem(s1)
+                b.beam(p, q, nib*life*(0.5+3.4*s0*s0), nib*life*(0.5+3.4*s1*s1),
+                       fireArch(p, stem((s0+s1)*0.5), q), halo:2.1, body:2, core:gold, heart:0.3)
+                p = q
+            }
+
+            // The cap. Both edges roll tighter as the drop slows down.
+            let cap = (0.07+0.17*fireEase(1.3*v))*open
+            let roll = 1.8+3.5*fireEase(v)+0.3*fireSin(1.3*t+f)
+            let count = CGFloat(turns)
+            for side: CGFloat in [-1, 1] {
+                var x = ca*far, y = sa*far
+                var heading = angle+1.15*side
+                var a = fireAt(b, x, y)
+                for j in 0..<turns {
+                    let u = CGFloat(j)/count, w = CGFloat(j+1)/count
+                    let bend = side*roll/count*(0.55+0.9*u)
+                    let step = 3.4*cap/count*(1-0.62*u)
+                    x += step*fireCos(heading+bend*0.5)
+                    y += step*fireSin(heading+bend*0.5)
+                    heading += bend
+                    let c = fireAt(b, x, y)
+                    let thick0: CGFloat = (1-u)*(1-u*u), thick1: CGFloat = (1-w)*(1-w*w)
+                    let w0: CGFloat = nib*life*(0.6+3.9*thick0), w1: CGFloat = nib*life*(0.6+3.9*thick1)
+                    b.beam(a, c, w0, w1, -bend/8, halo:2.3, body:2, core:gold, heart:0.3)
+                    // A dark seam where the ink is thickest gives the fold depth.
+                    if !b.simple && j == 1 { b.beam(a, c, 0.20*w0, 0.26*w1, -bend/8-0.07*side, body:4) }
+                    a = c
+                }
+                if !b.simple { b.dot(a, nib*life*(1.3+0.5*fireSin(2.7*t+f)), 5) }
+            }
+        }
+
+        // Fine drops shaken loose, each on a slow curl of its own.
+        for i in 0..<(b.simple ? 4:10) {
+            let f = CGFloat(i), v = fireWrap((0.13+0.07*b.random(660+i))*t+b.random(675+i))
+            let angle = 2.399963*f+1.6*v+0.3*fireSin(t+f)
+            let r = (0.14+0.78*v)*open
+            b.dot(fireAt(b, r*fireCos(angle), r*fireSin(angle)), nib*(0.7+1.1*b.random(690+i))*fireSin(.pi*v)*open,
+                  i % 3 == 0 ? 5:3)
+        }
+
+        // The well it all comes from never stops stirring.
+        let well = 1+0.14*fireSin(2.3*t)
+        let middle = fireAt(b, 0, 0)
+        b.dot(middle, 3.4*nib*well, 2)
+        b.dot(middle, 1.9*nib*well, 3)
+        for k in 0..<(b.simple ? 1:2) {
+            let a = 1.1*t+3.14159*CGFloat(k), r: CGFloat = 0.11
+            b.beam(fireAt(b, r*fireCos(a), r*fireSin(a)), fireAt(b, r*fireCos(a+2.1), r*fireSin(a+2.1)),
+                   0.2*nib, 1.5*nib, -0.24, body:3, core:5, heart:0.35)
+        }
+    }
+
+    // MARK: Lantern Medusa
+
+    /// A lantern jellyfish. The bell snaps shut and eases open, and that push
+    /// travels down the arms a moment later. Over a few breaths the bell flares
+    /// wide, then grows tall again, and lets small star-shaped young drift off.
+    private static func fireMedusa(_ b: Brush, _ t: CGFloat, _ open: CGFloat) {
+        let nib = fireNib(b)
+        let breath = 1.9*t+6.283*b.random(711)
+        // Quick to close, slower to open.
+        func squeeze(_ late: CGFloat) -> CGFloat {
+            let a = breath-late
+            let s = 0.5+0.5*fireSin(a+0.45*fireCos(a))
+            return s*s
+        }
+        let now = squeeze(0)
+        let flare = 0.5+0.5*fireSin(0.52*t+6.283*b.random(712))
+        let wide = 0.47-0.12*now+0.10*flare, tall = 0.45+0.09*now-0.13*flare
+        let lean = 0.26*fireSin(0.43*t)+0.05*fireSin(1.3*t)
+        let cl = fireCos(lean), sl = fireSin(lean)
+        let ox = 0.06*fireSin(0.37*t+1), oy = -0.27-0.05*squeeze(0.7)
+        let grown = 0.12+0.88*open
+        func at(_ x: CGFloat, _ y: CGFloat) -> CGPoint {
+            fireAt(b, (x*cl-y*sl+ox)*grown, (x*sl+y*cl+oy)*grown)
+        }
+
+        // Ribs turn slowly round the bell. They thin to nothing at its edges,
+        // where one leaves and the next arrives.
+        let top = at(0, -tall)
+        let ribs = b.simple ? 5:9
+        let drift = 0.9*t/CGFloat(ribs), passed = floor(drift), slip = drift-passed
+        for k in 0..<ribs {
+            let turn = .pi*((CGFloat(k)+slip)/CGFloat(ribs)-0.5)
+            let q = fireSin(turn), near = fireCos(turn)
+            let foot = at(q*wide, 0.07*near), belly = at(0.72*q*wide, 0.05*near-0.69*tall)
+            let pale = (k-Int(passed)) & 1 == 0
+            b.beam(top, foot, 0.35*nib*near, 1.5*nib*near, fireArch(top, belly, foot), body:pale ? 1:3)
+        }
+        for side: CGFloat in [-1, 1] {
+            let foot = at(side*wide, 0), belly = at(0.72*side*wide, -0.72*tall)
+            b.beam(top, foot, 2.3*nib, 1.9*nib, fireArch(top, belly, foot), halo:3.2, body:2, core:3)
+        }
+
+        // Four lanterns glow through it, brightest as it opens.
+        for k in 0..<4 {
+            let a = 0.45*t+1.570796*CGFloat(k)
+            let x = 0.34*wide*fireSin(a), y = -0.50*tall+0.10*tall*fireCos(a)
+            let half = 0.15*tall*(1+0.25*(1-now))
+            b.blade(at(x-0.25*half, y-half), at(x+0.25*half, y+half),
+                    nib*(2.4+1.6*(1-now))*(0.7+0.3*fireCos(a))*grown, k % 2 == 0 ? 2:3)
+        }
+
+        // A scalloped hem. Light runs along it, always the same way.
+        let hem = b.simple ? 5:8
+        func edge(_ j: Int) -> CGPoint {
+            let a = .pi*(CGFloat(j)/CGFloat(hem)-0.5)
+            return at(wide*fireSin(a), 0.07*fireCos(a)+0.022*fireCos(a)*fireSin(5*a-2.6*t))
+        }
+        var p = edge(0)
+        for j in 0..<hem {
+            let q = edge(j+1)
+            b.beam(p, q, 1.5*nib, 1.5*nib, 0.20+0.10*now, halo:2.2, body:2, core:3)
+            p = q
+        }
+        if !b.simple {
+            for j in 0...hem {
+                let spark = 0.5+0.5*fireSin(1.15*CGFloat(j)-3.2*t)
+                b.dot(edge(j), nib*(0.8+1.3*spark*spark)*grown, 5)
+            }
+        }
+
+        // Ruffled arms from the middle, soft and broad.
+        let folds = b.simple ? 3:5
+        for k in 0..<3 {
+            let f = CGFloat(k)
+            func arm(_ v: CGFloat) -> CGPoint {
+                let late = squeeze(0.5+1.5*v)
+                let sway: CGFloat = 0.13*v*fireSin(1.7*t-3.1*v+2.1*f)
+                let x: CGFloat = 0.11*(f-1)*(1+0.9*v)+sway
+                let y: CGFloat = 0.01+(0.60+0.07*late)*v
+                return at(x, y)
+            }
+            func girth(_ v: CGFloat) -> CGFloat {
+                let ruffle: CGFloat = 2.9+0.9*fireSin(9*v-3*t+f)
+                return nib*(0.4+(1-v)*ruffle)
+            }
+            var a = arm(0)
+            for j in 1...folds {
+                let v1 = CGFloat(j)/CGFloat(folds), v0 = CGFloat(j-1)/CGFloat(folds)
+                let c = arm(v1)
+                b.beam(a, c, girth(v0), girth(v1), fireArch(a, arm((v0+v1)*0.5), c),
+                       halo:2, body:2, core:1, heart:0.45)
+                a = c
+            }
+        }
+
+        // Long threads from the hem. Each squeeze reaches their ends last.
+        let threads = b.simple ? 5:8, joints = b.simple ? 3:4
+        for k in 0..<threads {
+            let f = CGFloat(k)
+            let root = wide*0.94*fireSin(2.5*f/CGFloat(threads-1)-1.25)
+            let long = 0.84+0.13*fireSin(2.1*f)
+            func thread(_ v: CGFloat) -> CGPoint {
+                let late = squeeze(0.4+2.2*v)
+                let sway: CGFloat = 0.10*v*fireSin(2.4*t-4.2*v+0.9*f)
+                let x: CGFloat = root*(1-0.34*v*late)+sway
+                let y: CGFloat = 0.05+long*v*(0.94+0.06*late)
+                return at(x, y)
+            }
+            var a = thread(0)
+            for j in 1...joints {
+                let v1 = CGFloat(j)/CGFloat(joints), v0 = CGFloat(j-1)/CGFloat(joints)
+                let c = thread(v1)
+                b.beam(a, c, nib*(1.25-1.05*v0), nib*(1.25-1.05*v1),
+                       fireArch(a, thread((v0+v1)*0.5), c), body:k % 2 == 0 ? 3:2)
+                a = c
+            }
+        }
+
+        // Young ones leave as folded stars, open, and swim on their own beat.
+        let rays = b.simple ? 4:5
+        for i in 0..<3 {
+            let f = CGFloat(i), v = fireWrap(0.12*t+f/3)
+            let life = fireEase(v/0.2)*fireEase((1-v)/0.25)*open
+            guard life > 0.02 else { continue }
+            let side: CGFloat = i == 1 ? -1:1
+            let x = side*(0.22+0.50*v)+0.05*fireSin(1.9*t+f), y = 0.20-(0.62+0.14*f)*v
+            let kick = 0.5+0.5*fireSin(4.1*t+2*f)
+            let long = 0.085*life*(0.45+0.55*fireEase(2*v))*(0.72+0.28*kick)
+            let heart = fireAt(b, x, y)
+            for k in 0..<rays {
+                let a = 6.283185*CGFloat(k)/CGFloat(rays)+0.5*side*t
+                b.beam(heart, fireAt(b, x+long*fireCos(a), y+long*fireSin(a)), 1.5*nib*life, 0.3*nib*life,
+                       0.16*side*(kick-0.5), body:3, core:5, heart:0.35)
+            }
+            if !b.simple { b.dot(heart, 1.6*nib*life, 3) }
+        }
+
+        // Specks the water carries past it.
+        for i in 0..<(b.simple ? 5:10) {
+            let f = CGFloat(i), v = fireWrap((0.07+0.05*b.random(740+i))*t+b.random(755+i))
+            let x = 1.7*(b.random(770+i)-0.5)+0.06*fireSin(1.1*t+f)
+            b.dot(fireAt(b, x, 0.75-1.5*v), nib*(0.45+0.6*b.random(785+i))*fireSin(.pi*v)*open, i % 2 == 0 ? 1:3)
         }
     }
 }

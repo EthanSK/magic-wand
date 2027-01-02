@@ -274,7 +274,7 @@ struct WandSettingsView: View {
     private var hud: some View {
         let custom = model.state.flag(.customHUDAim)
         let version = model.state.number(.pointerTrailVersion)
-        let ivy = version == 0
+        let ivy = WandTrailMix.offersLooks(version)
             ? "Grow ivy around the HUD when Power Mode is on. The moving trail stays the same."
             : "Grow ivy around the HUD and along the green trail. Use Magic Trail V10 or later with the HUD trail intensity above Off."
         return section(.hud, "HUD", icon: "circle.grid.3x3",
@@ -340,6 +340,10 @@ struct WandSettingsView: View {
                        "Hold the mouse button and press left for Current app or right for a screenshot. Either button can go first.\(release) A scroll or drag already in progress takes priority.")
             }
             toggle(.flickScroll, "Flick to scroll", "In mouse mode, flick up then lower slowly to scroll up. No buttons needed.")
+            if facts.isSense {
+                toggle(.reviewOutline, "Review circle",
+                       "Follow your turns with a faint green ring in Review changes in VS Code. Hidden with Reduce Motion or Nods and shakes.")
+            }
             toggle(.reviewAxisGestures, "Nods and shakes for reviews",
                    "Nod for the next change or shake sideways for the previous one. Replaces circles and flicks.")
         }

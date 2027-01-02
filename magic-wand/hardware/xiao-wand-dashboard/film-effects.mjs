@@ -354,6 +354,22 @@ function press(c,effect,t,id,action){
     pointer(c,x,y);
     return;
   }
+  if(id==='review-outline'){
+    panel(c,94,170,280,156,8,slate,edge);
+    for(let i=0;i<7;i++)line(c,120+(i%3)*9,193+i*18,205+(i*39)%55,193+i*18,i===3?cyan:edge,3);
+    const a=-Math.PI/2+(u<.51?u-.16:.86-u)*16;
+    if(u>.16&&u<.94){
+      c.save();
+      c.globalAlpha*=Math.min(1,(u-.16)*14,(.94-u)*12);
+      c.beginPath();c.arc(316,245,36,0,Math.PI*2);c.strokeStyle='#76dfa481';c.lineWidth=1;c.stroke();
+      for(let i=9;i>=0;i--){
+        const b=a+i*(u<.51?-.07:.07);
+        dot(c,316+36*Math.cos(b),245+36*Math.sin(b),2.6-.22*i,'#86e7a6');
+      }
+      c.restore();
+    }
+    return;
+  }
   if(id==='recording-eight'){
     const path=v=>{
       if(v<.2)return [100+v*665,250];

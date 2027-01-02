@@ -13,7 +13,7 @@ test('only the original contextual Code press can request a checked cursor-histo
   const source=readFileSync(join(sources,'main.swift'),'utf8');
   assert.match(source,/if applied, contextual, !drags, !self\.recenterGesture\.isSecondPress,[\s\S]{0,400}probe\.bundleIdentifier == "com\.microsoft\.VSCode"[\s\S]{0,300}heldScroll\.considerEditor/);
   assert.match(source,/heldTargetToken==boundary, !self\.heldScroll\.active,[\s\S]{0,160}sameEditor\(first,last\)/);
-  assert.match(source,/finishNativeScroll\(cancelled:!released[^\n]+\n\s+heldScroll\.finishEditorPress\(accepted:released && completedScroll && !scrollActive/);
+  assert.match(source,/finishNativeScroll\(cancelled:!released[^\n]+\n\s+WandPointerEffects\.sink\?\.endScrollFeedback\(\)\n\s+heldScroll\.finishEditorPress\(accepted:released && completedScroll && !scrollActive/);
   assert.match(source,/onCompletedHorizontal = \{[^\n]+\n\s+self\?\.heldScroll\.editorStrokeEnded/);
 });
 

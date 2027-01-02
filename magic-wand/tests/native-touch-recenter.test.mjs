@@ -22,7 +22,8 @@ final class WandPointerTrail: WandPointerFeedback {
  func move(to point:CGPoint,dragging:Bool,selectionOrigin:CGPoint?){}
  func endSelection(){}
  func click(at point:CGPoint,count:Int64,tap:Bool){}
- func scroll(at point:CGPoint,x:Double,y:Double){}
+ func scroll(_ output:WandScrollOutput){}
+ func endScrollFeedback(){}
  func mousePressed(){}
  func reset(){}
  var landings:[Double]=[]

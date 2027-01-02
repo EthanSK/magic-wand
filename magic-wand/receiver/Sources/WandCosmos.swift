@@ -94,6 +94,7 @@ final class WandCosmos {
     private let worker = DispatchQueue(label:"Wand.Cosmos",qos:.userInitiated)
     private var renderer: Renderer? // worker only
     private var current: CGImage?
+    private(set) var visibleExposure: Exposure?
     private(set) var gpuMilliseconds: Double?
     private(set) var pictureNumber: UInt = 0
     private(set) var failed = false
@@ -116,6 +117,7 @@ final class WandCosmos {
         if cast != nil {generation &+= 1}
         cast = nil
         current = nil
+        visibleExposure = nil
         gpuMilliseconds = nil
         failed = unavailable
         last = -.infinity
@@ -144,6 +146,7 @@ final class WandCosmos {
                 // A failed draw returns to the live vector world. Never leave
                 // a frozen photograph or its GPU reading over a moving sky.
                 current = frame
+                visibleExposure = frame == nil ? nil : exposure
                 gpuMilliseconds = frame == nil ? nil : elapsed
                 if frame != nil { pictureNumber &+= 1 }
             }

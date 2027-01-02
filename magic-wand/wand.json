@@ -8,12 +8,12 @@
     "headline": "The age of AI doesn’t need a keyboard.",
     "detail": "The wand is my step toward that. It’s not a mouse replacement: lounge back with the wand and ask Computer Use for most things, ideally by talking through Hello Chat, then reach for your mouse and Agentic Mouse when you need precision. Keep the keyboard for text that has to be typed exactly, which I find is rare."
   },
-  "updated": "2027-01-01",
+  "updated": "2027-01-02",
   "site": "https://ethansk.github.io/magic-wand/",
   "repository": "https://github.com/EthanSK/magic-wand",
   "versions": {
-    "receiver": "1.3.157",
-    "receiverBuild": "368",
+    "receiver": "1.3.158",
+    "receiverBuild": "369",
     "deviceRuntime": "wand-7e734a872bfe",
     "bridgeRevision": "f35a27bd2b68593901e08b7ff8f17237bd81a35236db802baaed97b8415419ff",
     "agenticMouse": "1.4.22",
@@ -22,6 +22,7 @@
     "senseFirmware": 33
   },
   "status": [
+    "Receiver 1.3.158 (369) · Start spells with brisk movements. Blue lightning spreads into a long arc. The recording flame moves through six living spells. Specks of earth fall from the HUD vine. The trail follows your scroll speed. In Review changes a faint green circle follows your turns.",
     "Receiver 1.3.157 (368) · Each mouse spell starts with a different shape. Keep moving to see all 15 as the lightning branches behind you. Once you cast a spell in mouse mode or while recording, keep your thumb on the pad to click, drag or scroll without losing your place. Let go of the button and keep moving. Lift your thumb to end the spell.",
     "Receiver 1.3.156 (367) · Keep moving to turn lightning into a rotating 4D cube. Trace loose figure eights to spread it farther. During a recording, draw a figure eight to make the flame fold into new shapes. Lift your thumb to end the spell and keep recording. In Debug, try clicking and dragging in each scene to see what happens next.",
     "Receiver 1.3.155 (366) · Power Mode (Magic Trail) is one saved switch in Settings and Debug. Turn it on to bring back your trail, spells and recording flames. HUD selection and backgrounds still have their own controls.",

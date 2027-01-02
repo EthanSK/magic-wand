@@ -21,7 +21,7 @@ export const stories = {
   ],
   'recording-eight': [
     ['Point out a word while recording.','point','aim'],
-    ['Draw a loose figure eight to cast.','point','aim'],
+    ['Draw a brisk figure eight to cast.','point','aim'],
     ['Keep moving any way you like.','point','aim'],
     ['Lift your thumb. Recording continues.','release','still'],
   ],
@@ -64,7 +64,7 @@ export const stories = {
     ['Stop to clear the figures.','rest','still'],
   ],
   'cinematic-spells': [
-    ['Start a wandering line.','point','aim'],
+    ['Move briskly to start a spell.','point','aim'],
     ['Keep changing direction.','point','aim'],
     ['Watch light fly out from the trail.','point','aim'],
     ['Keep moving to send it farther.','point','aim'],
@@ -176,6 +176,12 @@ export const stories = {
     ['Press and hold the mouse button.', 'hold', 'contact'],
     ['Swipe sideways, then release to go back or forward.', 'swipe', 'swipe'],
     ['If the text is wider, the editor scrolls instead.', 'release', 'scroll'],
+  ],
+  'review-outline': [
+    ['Start Review changes in VS Code.','point','aim'],
+    ['Circle clockwise to move forward.','point','aim'],
+    ['Go back the other way to move back.','point','aim'],
+    ['Stop and the outline fades.','release','still'],
   ],
   'pause-review': [
     ['Open Review changes or Stage files.', 'bottom-left', 'review'],

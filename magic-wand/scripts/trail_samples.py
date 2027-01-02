@@ -36,6 +36,7 @@ def renderer() -> str:
 
     settings = swift('Settings')
     loops = swift('Circling')
+    wheel = swift('PointerControl')
     trails = swift('CircleOverlay')
     # Leave the live overlay and its input-only conformance out of the exporter.
     ink = trails[trails.index('final class WandPointerTrail {'):]
@@ -48,6 +49,8 @@ def renderer() -> str:
     ink = ink.replace(reseed, '')
     return '\n'.join([
         'import AppKit\nimport QuartzCore',
+        # Include the same typed scroll output, without the mouse event dispatcher.
+        wheel[wheel.index('struct WandScrollOutput {'):wheel.index('// Visuals listen to posted input.')],
         settings[settings.index('struct WandTrailMix:'):settings.index('enum WandLineColour:')],
         loops[loops.index('struct WandRoughLoops {'):loops.index('struct WandSubjectLoops {')],
         ink, swift('SpellForms'), swift('OrbitEffects'), swift('Cosmos'), swift('Ivy'), swift('TrailLab'),

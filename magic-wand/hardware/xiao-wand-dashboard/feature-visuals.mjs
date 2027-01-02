@@ -159,14 +159,14 @@ export function chartDemand(){
 // The title and the “what to look for” instruction are shared by both sizes.
 // The live sentence describes the measured result separately from the example.
 export const graphGuides={
-  'recording-eight':['Figure eight to cast while recording','While recording, trace a figure eight in either direction. Then try moving freely until you lift your thumb.'],
+  'recording-eight':['Figure eight to cast while recording','While recording, trace a brisk figure eight in either direction. Then try moving freely until you lift your thumb.'],
   'zone-play':['More to do in the Debug sky','Try clicking and dragging in the scene above the controls. Each world responds differently.'],
   'outer-levels':['Beyond the white room','Hold still in the Debug sky to travel beyond the white room. Move to play where you are.'],
   'flow-circling':['Agent Flow circling','During a recording, circle a word once. Widen the loop to update its screenshot.'],
   'recording-preview':['Preview trails in Agent Flow','Click the bolt, flame or leaf to try a trail while recording. Click it again for Auto.'],
   'bedtime-trail':['It’s your bedtime','See the same movement in daylight, near bedtime and after waking up.'],
   'spell-stats':['Show spell stats','Draw circles to see frame rate, timing and CPU use in the corner. Stop to clear the figures.'],
-  'cinematic-spells':['Cinematic spells','Keep changing direction to cast. Electricity folds into a 4D cube. During recording, try a figure eight to make the flame change shape.'],
+  'cinematic-spells':['Cinematic spells','Change direction briskly for a blue mouse spell. During recording, draw a brisk figure eight for a flame spell. Circle twice with the HUD open.'],
   'nature-trail':['Realivy mode','Open the HUD to see the leaves sway around the buttons. On Latest, the trail stays independent.'],
   'trail-transitions':['Trail transitions','Watch one trail turn into the next as you switch between the HUD, recording and aiming.'],
   'landing-aim':['Slowing down','Aim at a small button. Compare the pointer distance as you ease off after a fast move.'],
@@ -185,6 +185,7 @@ export const graphGuides={
   'pause-hud':['Touch to pause HUD aim','Touch to hold your place. Reposition your wrist, then lift to continue.'],
   'switch-wands':['Wand in use','The graph shows the active Wand. Watch for its name to change after you release a button on the other Wand.'],
   'editor-history':['Back and forward in VS Code','Swipe sideways over a short file, then try a wide one. The graph shows the movement sent to the editor.'],
+  'review-outline':['Review circle','In Review changes, turn the Wand in a circle. Follow the green tip as you change direction.'],
   'pause-review':['Pause review circles on touch','Touch for pointer control in Review changes or Stage files. Lift to navigate.'],
   'hud-transitions':['HUD transitions','Reach out past a button. Watch the outer buttons open and the one you reach lift.'],
   'hud-backgrounds':['HUD backgrounds','Turn the Home pictures on or off. Your ivy, trail and close-up choices stay the same.'],
@@ -388,6 +389,7 @@ function observe(id,rows,r){
     case 'pause-hud':return [hud+' · '+touch,'Watch the highlighted button as you touch and lift.'];
     case 'switch-wands':return [button,'Release all controls before you switch. The next press on the new Wand works as usual.'];
     case 'editor-history':return [button+' · '+target,'Release over the editor. Check where the cursor goes in VS Code.'];
+    case 'review-outline':return [hud+' · '+touch,'Look for the green circle at the edge of VS Code.'];
     case 'pause-review':return [hud+' · '+touch,'Watch the current change as you touch and lift.'];
     case 'hud-transitions':return [hud+' · HUD key '+val('hudKey'),'Move through the buttons to see which one lifts.'];
     case 'hud-backgrounds':return [hud+' · HUD key '+val('hudKey'),'Open Home to see the pictures behind the labels.'];

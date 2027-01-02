@@ -1676,6 +1676,49 @@ for i in 1...100 {
  for h in [a,b] {h.confirmHeld(now:t);_=h.sample(x:i<60 ? 80:0,y:0,dt:0.01,now:t)}
  expect(a.continuation(now:t)==b.continuation(now:t,pageUnitsPerLine:10),"horizontal native units and stopped-stroke behavior remain identical")
 }
+// Observe the real handoff with posting replaced by the existing inert recorder.
+// A future change to the native swipe multiplier must show up without editing
+// any illustration code.
+final class WheelWitness:WandPointerFeedback {
+    var ticks:[WandScrollOutput]=[]
+    func scroll(_ output:WandScrollOutput){ticks.append(output)}
+    func endScrollFeedback(){}
+    func move(to p:CGPoint,dragging:Bool,selectionOrigin:CGPoint?){}
+    func endSelection(){}
+    func click(at p:CGPoint,count:Int64,tap:Bool){}
+    func mousePressed(){}
+    func reset(){}
+}
+let light=WheelWitness()
+WandPointerEffects.sink=light
+let view=Harness()
+for sign:Int32 in [-1,1] {
+    view.postHeldScroll(x:sign*2,y:sign,at:view.anchor)
+    let lines=light.ticks.last!
+    expect(lines.unit == .lines && lines.delta == CGVector(dx:2*Double(sign),dy:Double(sign)), "two final axes in one observation")
+    expect(lines.travel == CGVector(dx:20*Double(sign),dy:10*Double(sign)), "Core Graphics line points")
+    view.postNativeScroll(x:sign,y:0,at:view.anchor)
+    let swipe=light.ticks.last!
+    let event=view.posted.last!
+    expect(swipe.unit == .pixels && swipe.travel.dx == event.getDoubleValueField(.scrollWheelEventPointDeltaAxis2) && swipe.point==view.anchor,"event owns swipe scale and anchor")
+    let pending=light.ticks.count
+    view.finishNativeScroll(cancelled:sign<0)
+    expect(light.ticks.count==pending,"zero end or cancel creates no trail")
+    let original=Harness.wheelEvents(x:0,y:sign,at:view.anchor)
+    WandPointerEffects.postedScroll(original,chromium:true)
+    expect(light.ticks.last!.travel.dy==WandSustainedScroll.chromiumPixelsPerLine*Double(sign),"use the very same page conversion")
+    for n:Int32 in [1,2,10,49,81,23,8,1,3,38,79] {
+        let precise=CGEvent(scrollWheelEvent2Source:nil,units:.pixel,wheelCount:2,wheel1:n*sign,wheel2:0,wheel3:0)!
+        WandPointerEffects.postedScroll([precise],chromium:true)
+        let next=light.ticks.last!
+        expect(next.travel.dy==Double(n*sign) && next.unit == .pixels && next.postedAt>=lines.postedAt,"precise travel, brake and reboost")
+    }
+}
+let received=light.ticks.count
+view.actionPause.paused=true
+view.postHeldScroll(x:3,y:1,at:view.anchor)
+expect(received==light.ticks.count,"nothing was posted")
+WandPointerEffects.sink=nil
 let v2=Harness();v2.postHeldScroll(x:0,y:1,at:v2.anchor)
 expect(v2.posted.count==1 && !NSEvent(cgEvent:v2.posted[0])!.hasPreciseScrollingDeltas,"V2 still posts its ordinary line wheel event")
 let h=Harness();h.heldScroll.begin(now:0,sustain:true)

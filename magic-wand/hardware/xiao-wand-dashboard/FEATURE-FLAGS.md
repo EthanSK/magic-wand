@@ -58,6 +58,11 @@ Wide text keeps sideways scrolling at both ends. If the Wand cannot confirm a
 single editor with short lines, it keeps scrolling. This includes split and
 diff views, terminals and reviews. Turn this trial off to scroll everywhere.
 
+**Review circle** draws a thin green circle at the edge of VS Code in
+Review changes. The tip follows your turn in either direction. Stop to
+let it fade. Pausing the review clears it. Reduce Motion and Nods and
+shakes for reviews hide it. Stage files keeps its usual view.
+
 **Pause review circles on touch** lets you point and select text in Review
 changes and Stage files. After lifting your thumb, start a fresh circle.
 
@@ -127,6 +132,15 @@ Mouse and HUD spells keep their own gestures.
 and see how it responds. Turn this off to keep the earlier interactions.
 **Beyond the white room** still controls access to the extra stages.
 
+**Cinematic spells V7** lets you read along a line or slowly trace a word
+without casting. Start with a brisk movement. Change direction several
+times in mouse mode, draw a figure eight while recording or circle twice
+with the HUD open. Once you cast you can slow down. The blue trail opens
+into one flowing arc behind the maths spells. The recording flame passes
+between six living spells. The HUD keeps the illustrated journey.
+A development launch with AGENTIC_WAND_TIMING=1 shows the current spell
+and its creator above the trail, even with Show spell stats off.
+
 **Cinematic spells V6** keeps a mouse or recording spell visible while you
 click, drag, hold still or scroll. Release the button and keep moving to
 carry on from the same point. Lift your thumb to finish. V5 ends the spell
@@ -143,6 +157,10 @@ and keep shaking to carry on.
 Lifting still stops the pointer immediately. V4 keeps the earlier eight scenes
 and the shorter time to return. With the HUD open, both use the illustrated
 journey through space.
+
+**Magic Trail V24** lets specks of earth fall from the green vine in
+HUD mode. Scroll and the trail follows the direction and speed of the
+wheel events sent to the app. V23 keeps the brown stem and earlier speed.
 
 **Magic Trail V23** builds the blue waves more gradually. The HUD now
 uses Realivy along the path even with the border off. Change the border
