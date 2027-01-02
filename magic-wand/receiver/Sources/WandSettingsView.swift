@@ -1187,7 +1187,8 @@ private struct WandTrailRack: View {
         let night = LinearGradient(colors: [Color(red: 0.030, green: 0.052, blue: 0.094), Color(red: 0.010, green: 0.020, blue: 0.036)],
                                    startPoint: .top, endPoint: .bottom)
         return VStack(spacing: 10) {
-            WandTrailPreview(channel: scene, level: level, length: length, playing: canAnimate)
+            WandTrailPreview(channel: scene, level: level, length: length, playing: canAnimate,
+                             scrollSprites: WandTrailMix.usesScrollSprites(model.state.number(.pointerTrailVersion)))
                 .frame(height: WandTrailPreviewView.space.height)
                 .frame(maxWidth: .infinity)
                 .background(night)
@@ -1477,17 +1478,17 @@ private struct WandTrailRack: View {
 /// away, window covered or closed, trail off. Reduce Motion shows the same picture
 /// standing still. — Claude Opus 5.6
 private struct WandTrailPreview: NSViewRepresentable {
-    let channel: WandTrailChannel, level: Int, length: CGFloat, playing: Bool
+    let channel: WandTrailChannel, level: Int, length: CGFloat, playing: Bool, scrollSprites: Bool
 
     func makeNSView(context: Context) -> WandTrailPreviewView { WandTrailPreviewView(frame: .zero) }
     func updateNSView(_ view: WandTrailPreviewView, context: Context) {
-        view.show(WandTrailPreviewView.Look(channel: channel, level: level, length: length), playing: playing)
+        view.show(WandTrailPreviewView.Look(channel: channel, level: level, length: length, scrollSprites: scrollSprites), playing: playing)
     }
     static func dismantleNSView(_ view: WandTrailPreviewView, coordinator: ()) { view.stop() }
 }
 
 private final class WandTrailPreviewView: NSView {
-    struct Look: Equatable { let channel: WandTrailChannel, level: Int, length: CGFloat }
+    struct Look: Equatable { let channel: WandTrailChannel, level: Int, length: CGFloat, scrollSprites: Bool }
     /// The scene is drawn at one size, with y going up, and scaled to fit.
     static let space = CGSize(width: 640, height: 172)
 
@@ -1720,6 +1721,32 @@ private struct WandTrailScene {
             let x = Self.centre.x + side * (24 + 12 * lane + 7 * noise(i + 3)), fan = side * (6 + 10 * noise(i + 9))
             let from = CGPoint(x: x, y: 158), to = CGPoint(x: x + fan, y: 34)
             let phase = noise(i + 21), part = 0.18 + 0.5 * phase
+            let period = 0.95 + 0.6 * Double(noise(i + 33))
+            if look.scrollSprites {
+                // Show the same drops, fireballs and flowers as the live trail.
+                // Settings only plays the pictures, with no input or scroll events.
+                let modes: [WandTrailElement] = [.electricity, .fire, .nature]
+                let faces = WandScrollSprites.frames(modes[(i / 2) % modes.count])
+                let drop = CALayer()
+                drop.contents = faces.first
+                let diameter = 7 + CGFloat(level)
+                drop.bounds = CGRect(x:0, y:0, width:diameter*3, height:diameter)
+                drop.setAffineTransform(CGAffineTransform(rotationAngle:atan2(to.y-from.y, to.x-from.x)))
+                drop.position = CGPoint(x:from.x + (to.x-from.x)*part, y:from.y + (to.y-from.y)*part)
+                stage.addSublayer(drop)
+                loop(drop, "position", [from,to], over:period, phase:Double(part))
+                loop(drop, "opacity", [0,1,1,0], at:[0,0.18,0.7,1], over:period, phase:Double(part))
+                if live {
+                    let ripple = CAKeyframeAnimation(keyPath:"contents")
+                    ripple.values = faces
+                    ripple.calculationMode = .discrete
+                    ripple.duration = 0.32
+                    ripple.beginTime = epoch + Double(phase)
+                    ripple.repeatCount = .infinity
+                    drop.add(ripple,forKey:"scroll")
+                }
+                continue
+            }
             let drop = CAGradientLayer()
             drop.bounds = CGRect(x: 0, y: 0, width: 2.2 + 0.5 * CGFloat(level), height: tall)
             drop.cornerRadius = drop.bounds.width / 2
@@ -1729,7 +1756,6 @@ private struct WandTrailScene {
             drop.colors = [ink(colour, 0), ink(colour, 0.95)]
             drop.position = CGPoint(x: from.x + (to.x - from.x) * part, y: from.y + (to.y - from.y) * part)
             stage.addSublayer(drop)
-            let period = 0.95 + 0.6 * Double(noise(i + 33))
             loop(drop, "position", [from, to], over: period, phase: Double(part))
             loop(drop, "opacity", [0, 1, 1, 0], at: [0, 0.18, 0.7, 1], over: period, phase: Double(part))
         }

@@ -325,6 +325,89 @@ extension WandPaintedLight {
 }
 WandPaintedLight.testScrollElements()
 
+extension WandPaintedLight {
+    static func testScrollFlights() {
+        let p = CGPoint(x:-310, y:850)
+        func brush(_ version:Int) -> WandPaintedLight {
+            let b = WandPaintedLight(charged:true,expanding:true,jet:true,elemental:true,closeSpray:true,stories:true)
+            b.mix.configureRoamingTrail(version:version)
+            b.mix.elementScroll = true
+            b.seed = 1923
+            return b
+        }
+        let modes: [WandTrailElement] = [.electricity,.fire,.nature]
+        let ready = brush(0)
+        precondition(WandTrailElement.pointer(recording:true,hud:true,mix:ready.mix) == .fire)
+        precondition(WandTrailElement.pointer(recording:false,hud:true,mix:ready.mix) == .nature)
+        precondition(WandTrailElement.pointer(recording:false,hud:false,mix:ready.mix) == .electricity)
+        for mode in modes {
+            let faces = WandScrollSprites.frames(mode)
+            precondition(faces.count == 8 && faces[0] === WandScrollSprites.frames(mode)[0])
+            for way in [CGVector(dx:-1,dy:0),CGVector(dx:0,dy:1),CGVector(dx:0.6,dy:-0.8)] {
+                var last: CGFloat = 0
+                for speed: CGFloat in [10,80,120,350,799,800,1600] {
+                    let before = brush(24), after = brush(0)
+                    for b in [before,after] {
+                        b.scroll(p,way:way,strength:speed/(speed+960),style:mode,pointsPerSecond:speed)
+                    }
+                    let shots = after.flights.filter { !$0.isWave }
+                    precondition(before.flights.isEmpty && after.motes.isEmpty && shots.count == before.motes.count)
+                    precondition(after.flights.count == shots.count + before.fronts.count && !shots.isEmpty)
+                    precondition(after.seed == before.seed)
+                    for (shot,mote) in zip(shots,before.motes) {
+                        precondition(shot.origin == mote.p && shot.diameter == 3.2*mote.size && shot.element == mode)
+                        precondition(abs(shot.reach-speed*(1-exp(-2.2*mote.span))/2.2)<0.00001)
+                        precondition(shot.direction.dx*way.dx+shot.direction.dy*way.dy >= cos(CGFloat(0.22))-0.00001)
+                        precondition(shot.sourceSpeed == speed && shot.extent.contains(shot.destination))
+                        if speed<=120 { precondition(shot.duration == 2.1*mote.span) }
+                        if speed>=800 { precondition(shot.duration == mote.span) }
+                    }
+                    let pace = shots[0].reach/shots[0].duration
+                    precondition(pace > last)
+                    last = pace
+                    let serial = after.frame().serial
+                    after.advance(0.008)
+                    precondition(after.frame().serial == serial)
+                    after.scroll(p,way:CGVector(dx:-way.dx,dy:-way.dy),strength:0.9,style:mode,pointsPerSecond:1000)
+                    precondition(after.flights.allSatisfy { $0.direction.dx*way.dx + $0.direction.dy*way.dy < 0 })
+                    after.scroll(p,way:way,strength:0.9,travelling:false,style:mode,pointsPerSecond:1000)
+                    precondition(after.flights.isEmpty)
+                    after.advance(1)
+                    precondition(after.empty)
+                }
+            }
+        }
+        // Detached layers only. Reuse slots even when output, mode and direction
+        // change in one frame. A retired flight must never show on a new panel.
+        let world = CALayer(), ink = WandLightStreams.Ink(world)
+        let initial = world.sublayers?.count ?? 0
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        for i in 0..<160 {
+            ready.advance(0.005)
+            ready.scroll(p,way:CGVector(dx:1,dy:0),strength:0.96,style:modes[i%3],pointsPerSecond:i%2 == 0 ? 350 : 1600)
+            let frame = ready.frame()
+            precondition(frame.flights.count <= WandScrollFlight.limit)
+            precondition(frame.flights.filter { $0.isWave }.count <= 3)
+            precondition(Set(frame.flights.map { $0.slot }).count == frame.flights.count)
+            ink.show(frame,scale:2)
+        }
+        let layers = world.sublayers ?? []
+        precondition(layers.count <= initial + WandScrollFlight.limit)
+        let groups = layers.compactMap { $0.animation(forKey:"flight") as? CAAnimationGroup }
+        precondition(groups.count == ready.flights.count && groups.allSatisfy { $0.duration > 0 })
+        let all = Set(ready.flights.map { $0.element.rawValue })
+        precondition(all.count == modes.count)
+        ink.clear()
+        CATransaction.commit()
+        precondition(layers.allSatisfy { $0.animation(forKey:"flight") == nil })
+        ready.mix.configureRoamingTrail(version:24)
+        ready.advance(0.01)
+        precondition(ready.empty)
+    }
+}
+WandPaintedLight.testScrollFlights()
+
 extension WandPointerTrail {
     func testModeAtEmission() {
         var mix = WandTrailMix()
@@ -2378,7 +2461,7 @@ for hz in [30,60,120] {
     }
 }
 for enabled in [true,false] {
-    for trail in [0]+Array(1...24) {
+    for trail in [0]+Array(1...25) {
         for film in [0,1,2,3,4,5,6,7] {
             var trial = WandTrailMix()
             trial.freshTrail = trail == 0 || trail>=13
@@ -2389,6 +2472,7 @@ for enabled in [true,false] {
             precondition(trial.evolvingSpells == (enabled && (film==0 || film>=5) && (trail==0 || trail>=23)))
             precondition(trial.interactiveSpells == (trial.evolvingSpells && (film==0 || film>=6)))
             precondition(trial.flowingSpells == (trial.interactiveSpells && (film==0 || film>=7)))
+            precondition(trial.scrollSprites == (trail==0 || trail>=25))
             precondition(trial.soil == (trail==0 || trail>=24) && trial.followsWheel==trial.soil)
             precondition(trial.living == (trial.freshTrail && film != 1))
             precondition(trial.changingWorlds == (trial.touchFlame && [0,3,4,5,6,7].contains(film)))

@@ -3,7 +3,7 @@
 // opening a window, connecting a Wand or touching any user files. — GPT-6.3 Astra
 import test from "node:test";
 import assert from "node:assert/strict";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { spawnSync } from "node:child_process";
@@ -18,7 +18,21 @@ test("native Settings reflects live trials, saves independently and respects inp
         "WandSenseUpdate", "WandRunLoop", "WandCalibration", "WandDeviceConfiguration",
         "WandExperiment", "WandExperimentModel"]
         .map(name => fileURLToPath(new URL(`../receiver/Sources/${name}.swift`, import.meta.url)));
-      writeFileSync(main, fixture);
+      // The preview shares the live artwork. Compile the real image cache
+      // without bringing the input controller or its windows into this test.
+      const overlay = readFileSync(new URL("../receiver/Sources/WandCircleOverlay.swift", import.meta.url), "utf8");
+      const part = (begin, end = "\n}") => {
+        const first = overlay.indexOf(begin), last = overlay.indexOf(end, first);
+        assert(first >= 0 && last > first);
+        return overlay.slice(first, last) + "\n}\n";
+      };
+      const scroll = part("enum WandTrailElement:") + part("enum WandScrollArt {") +
+        part("final class WandScrollSprites {", "    private struct Slot {");
+      writeFileSync(main, fixture + scroll + String.raw`
+for mode: WandTrailElement in [.electricity, .fire, .nature] {
+    precondition(WandScrollSprites.frames(mode).count == 8)
+}
+`);
       // Catch newer SwiftUI APIs that would compile locally but break the
       // minimum macOS version supported by the shipping Receiver.
       const info = fileURLToPath(new URL("../receiver/Info.plist", import.meta.url));

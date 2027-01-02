@@ -213,6 +213,7 @@ Tiny starting nudges and reversals need to cross the angular tolerance; Ethan co
 ## Status
 
 <!-- wand:status -->
+- Receiver 1.3.159 (370) · Scroll to send out neon drops with the mouse, fireballs while recording or flowers in the HUD. On a slow scroll they take longer to travel the same distance. A fast flick keeps its speed.
 - Receiver 1.3.158 (369) · Start spells with brisk movements. Blue lightning spreads into a long arc. The recording flame moves through six living spells. Specks of earth fall from the HUD vine. The trail follows your scroll speed. In Review changes a faint green circle follows your turns.
 - Receiver 1.3.157 (368) · Each mouse spell starts with a different shape. Keep moving to see all 15 as the lightning branches behind you. Once you cast a spell in mouse mode or while recording, keep your thumb on the pad to click, drag or scroll without losing your place. Let go of the button and keep moving. Lift your thumb to end the spell.
 - Receiver 1.3.156 (367) · Keep moving to turn lightning into a rotating 4D cube. Trace loose figure eights to spread it farther. During a recording, draw a figure eight to make the flame fold into new shapes. Lift your thumb to end the spell and keep recording. In Debug, try clicking and dragging in each scene to see what happens next.
@@ -485,7 +486,7 @@ Tiny starting nudges and reversals need to cross the angular tolerance; Ethan co
 - HIGH dwell, held rough circles and VS Code review pass automated checks; physical acceptance is pending.
 - End-to-end latency, accuracy and battery life haven’t been measured.
 
-Receiver 1.3.158 (369) · device code `wand-7e734a872bfe` · bridge `f35a27bd` · updated 2 January 2027.
+Receiver 1.3.159 (370) · device code `wand-7e734a872bfe` · bridge `f35a27bd` · updated 2 January 2027.
 <!-- /wand:status -->
 
 Check [GitHub Releases](https://github.com/EthanSK/magic-wand/releases) for signed Apple silicon builds. See [Receiver updates](RECEIVER_UPDATES.md) for the first install and update settings. [BUILDING.md](BUILDING.md) explains building the receiver and loading the device code.

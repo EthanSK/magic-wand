@@ -158,6 +158,11 @@ Lifting still stops the pointer immediately. V4 keeps the earlier eight scenes
 and the shorter time to return. With the HUD open, both use the illustrated
 journey through space.
 
+**Magic Trail V25** sends neon drops along the page. Fireballs take
+their place while recording, and little flowers trail leaves in the HUD.
+Slow scrolling gives them more time to cover the same distance. A fast
+flick keeps its pace. V24 keeps the previous shapes and timing.
+
 **Magic Trail V24** lets specks of earth fall from the green vine in
 HUD mode. Scroll and the trail follows the direction and speed of the
 wheel events sent to the app. V23 keeps the brown stem and earlier speed.

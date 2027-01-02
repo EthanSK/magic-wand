@@ -3239,6 +3239,467 @@ struct WandScrollRange {
 /// What his thumb just did to the little recording flame. Latest only.
 enum WandFlameCue { case touch, lift, click }
 
+/// What a scroll throws off. Ethan: "flame fireballs that go spitting out", "like liquid
+/// gel neony", and "plants and nature for the HUD". — Claude Opus 5.6
+///
+/// Each one faces right in a 72 by 24 box with y pointing down. Every motion is a whole
+/// number of turns in `phase`, so frame 7 runs straight into frame 0. Between x 20 and 28
+/// there is only a level streak, which makes x 24 safe to stretch.
+enum WandScrollArt {
+    static func paint(_ context: CGContext, mode: WandTrailElement, phase: CGFloat) {
+        let p: CGFloat = phase.isFinite ? phase - floor(phase) : 0
+        context.saveGState()
+        defer { context.restoreGState() }
+        context.clip(to: CGRect(x: 0, y: 0, width: 72, height: 24))
+        context.setLineJoin(.round)
+        context.setLineCap(.round)
+        switch mode {
+        case .fire: fireball(context, p)
+        case .nature: blossom(context, p)
+        default: gel(context, p)
+        }
+    }
+
+    // MARK: Recording
+
+    /// A spat fireball. Two ragged tongues lick back over a white-hot heart.
+    private static func fireball(_ c: CGContext, _ p: CGFloat) {
+        glow(c, 0xff5a00, 0.42)
+        let a = wave(p), b = wave(p, 0.37), d = wave(p, 0.68)
+
+        let outer = CGMutablePath()
+        comet(outer, front: 69.3, rx: 8.6, ry: 8.5, neck: 2.6, tip: CGPoint(x: 2, y: 12 + 1.8 * b))
+        blade(outer, CGPoint(x: 62, y: 7.5), CGPoint(x: 34.5 + 2.5 * a, y: 3.4 + 1.2 * b), 3.1)
+        blade(outer, CGPoint(x: 62, y: 16.5), CGPoint(x: 32.5 + 2.5 * d, y: 20.6 + 1.2 * a), 3.1)
+        // Embers spat loose behind it. They are born and go out at no size.
+        for i in 0..<2 {
+            let v = wrap(p + 0.5 * CGFloat(i)), y: CGFloat = i == 0 ? 6.5 - 2 * v : 17.5 + 2 * v
+            dot(outer, 17 - 12 * v, y, 1.8 * sin(.pi * v))
+        }
+        contour(c, outer, 0x4a0500)
+        pour(c, outer, 0xc81000, 0xff3c00)
+
+        let middle = CGMutablePath()
+        comet(middle, front: 68.2, rx: 7, ry: 6.5, neck: 1.3, tip: CGPoint(x: 11, y: 12 + b))
+        blade(middle, CGPoint(x: 61, y: 9), CGPoint(x: 41 + 2.5 * b, y: 5.4 + a), 2.1)
+        blade(middle, CGPoint(x: 61, y: 15), CGPoint(x: 39 + 2.5 * a, y: 18.6 + d), 2.1)
+        fill(c, middle, 0xff9a00)
+
+        let heart = CGMutablePath()
+        blade(heart, CGPoint(x: 66, y: 12), CGPoint(x: 38 + 3 * d, y: 12 + 1.6 * a), 3.2)
+        dot(heart, 62.3, 12, 4.9)
+        fill(c, heart, 0xffe04a)
+        let core = CGMutablePath()
+        dot(core, 63.4, 12 + 0.4 * b, 3.1)
+        fill(c, core, 0xfffbe6)
+    }
+
+    // MARK: Mouse
+
+    /// Neon gel. The drop wobbles, violet liquid sloshes inside it, and its tail pinches
+    /// off beads. One live filament runs down the neck.
+    private static func gel(_ c: CGContext, _ p: CGFloat) {
+        glow(c, 0x00c8ff, 0.40)
+        let a = wave(p), b = wave(p, 0.25)
+        let rx: CGFloat = 8.6 + 0.55 * a, ry: CGFloat = 8.5 - 0.6 * a, x: CGFloat = 69.3 - rx
+
+        let body = CGMutablePath()
+        comet(body, front: 69.3, rx: rx, ry: ry, neck: 2.1, tip: CGPoint(x: 11, y: 12 + 0.8 * b))
+        // A slug of gel slides down the neck. It is gone before the stretch begins.
+        let slide = wrap(p + 0.3)
+        dot(body, 46 - 12 * slide, 12, 5.2 * sin(.pi * slide))
+        let loose = wrap(p)
+        dot(body, 11 - 7 * loose, 12 + 0.6 * b, 2.6 * sin(.pi * loose))
+        contour(c, body, 0x08104f)
+        pour(c, body, 0x3a3dff, 0x00e6ff)
+
+        let slosh = CGMutablePath()
+        let left = CGPoint(x: x - 6, y: 13.4 + 1.4 * b), right = CGPoint(x: x + 6, y: 13.4 - 1.4 * b)
+        slosh.move(to: left)
+        slosh.addCurve(to: right, control1: CGPoint(x: x - 2, y: 15.2 + 2.4 * a),
+                       control2: CGPoint(x: x + 2, y: 15.2 - 2.4 * a))
+        slosh.addCurve(to: left, control1: CGPoint(x: x + 5, y: 20.4), control2: CGPoint(x: x - 5, y: 20.4))
+        slosh.closeSubpath()
+        fill(c, slosh, 0xb02cff, 0.9)
+
+        let spark = CGMutablePath()
+        spark.move(to: CGPoint(x: 30, y: 12))
+        spark.addCurve(to: CGPoint(x: 53, y: 11.5), control1: CGPoint(x: 37, y: 12 + 4 * a),
+                       control2: CGPoint(x: 45, y: 12 - 4 * a))
+        c.addPath(spark)
+        c.setStrokeColor(ink(0xd8ffff, 0.95))
+        c.setLineWidth(1.3)
+        c.strokePath()
+
+        let shine = CGMutablePath()
+        blade(shine, CGPoint(x: x + 5, y: 8 + 0.3 * a), CGPoint(x: x - 4.5, y: 7.4 - 0.3 * a), 1.5, -1.2)
+        dot(shine, x + 5.2, 11.3, 1.1)
+        fill(c, shine, 0xffffff)
+    }
+
+    // MARK: HUD
+
+    /// A blossom rolling along on its own vine. It turns by one petal in each cycle.
+    private static func blossom(_ c: CGContext, _ p: CGFloat) {
+        glow(c, 0x5dff6a, 0.34)
+        let a = wave(p), b = wave(p, 0.3), d = wave(p, 0.62)
+
+        let vine = CGMutablePath()
+        comet(vine, front: 66, rx: 5.5, ry: 3, neck: 1.3, tip: CGPoint(x: 1, y: 12 + 1.2 * b))
+        contour(c, vine, 0x063a1c)
+        fill(c, vine, 0x1f9d3f)
+
+        // Leaves stream back from the stem. None of them reaches into the stretch.
+        let leaves: [(CGPoint, CGPoint, CGFloat)] = [
+            (CGPoint(x: 52, y: 11), CGPoint(x: 35, y: 3.6 + 1.3 * a), 2.7),
+            (CGPoint(x: 46, y: 13), CGPoint(x: 30, y: 20.2 + 1.3 * b), 2.7),
+            (CGPoint(x: 18, y: 12), CGPoint(x: 6, y: 7 + 1.1 * d), 1.9)
+        ]
+        let green = CGMutablePath(), ribs = CGMutablePath()
+        for (root, tip, wide) in leaves {
+            blade(green, root, tip, wide)
+            ribs.move(to: root)
+            ribs.addLine(to: CGPoint(x: root.x + 0.7 * (tip.x - root.x), y: root.y + 0.7 * (tip.y - root.y)))
+        }
+        contour(c, green, 0x063a1c)
+        fill(c, green, 0x35cf4e)
+        c.addPath(ribs)
+        c.setStrokeColor(ink(0xc9ff8a, 0.9))
+        c.setLineWidth(0.8)
+        c.strokePath()
+
+        let petals = CGMutablePath(), blush = CGMutablePath()
+        for i in 0..<5 {
+            let angle: CGFloat = 2 * .pi * (CGFloat(i) + p) / 5
+            let x = cos(angle), y = sin(angle)
+            dot(petals, 60.5 + 4.7 * x, 12 + 4.7 * y, 4)
+            dot(blush, 60.5 + 5.5 * x, 12 + 5.5 * y, 2.1)
+        }
+        contour(c, petals, 0x07431f)
+        fill(c, petals, 0x8df03c)
+        fill(c, blush, 0xe6ffb0)
+
+        let eye = CGMutablePath()
+        dot(eye, 60.5, 12, 3.5)
+        contour(c, eye, 0x6b4300)
+        fill(c, eye, 0xffc61a)
+        let light = CGMutablePath()
+        dot(light, 61.3, 11.2, 1.5)
+        fill(c, light, 0xfffbd6)
+
+        // One grain of pollen falls behind.
+        let v = wrap(p + 0.15), pollen = CGMutablePath()
+        dot(pollen, 17 - 11 * v, 16 + 3 * v, 1.7 * sin(.pi * v))
+        contour(c, pollen, 0x6b4300)
+        fill(c, pollen, 0xffd83a)
+    }
+
+    // MARK: Shapes. They all wind the same way, so parts of one path join without holes.
+
+    /// A round head with a tail that is level where it gets stretched.
+    private static func comet(_ path: CGMutablePath, front: CGFloat, rx: CGFloat, ry: CGFloat,
+                              neck: CGFloat, tip: CGPoint) {
+        let x = front - rx, y: CGFloat = 12, k: CGFloat = 0.5523
+        path.move(to: CGPoint(x: x, y: y - ry))
+        path.addCurve(to: CGPoint(x: 28, y: y - neck), control1: CGPoint(x: x - 9, y: y - ry),
+                      control2: CGPoint(x: 42, y: y - neck))
+        path.addLine(to: CGPoint(x: 20, y: y - neck))
+        path.addQuadCurve(to: tip, control: CGPoint(x: 11, y: y - neck))
+        path.addQuadCurve(to: CGPoint(x: 20, y: y + neck), control: CGPoint(x: 11, y: y + neck))
+        path.addLine(to: CGPoint(x: 28, y: y + neck))
+        path.addCurve(to: CGPoint(x: x, y: y + ry), control1: CGPoint(x: 42, y: y + neck),
+                      control2: CGPoint(x: x - 9, y: y + ry))
+        path.addCurve(to: CGPoint(x: front, y: y), control1: CGPoint(x: x + k * rx, y: y + ry),
+                      control2: CGPoint(x: front, y: y + k * ry))
+        path.addCurve(to: CGPoint(x: x, y: y - ry), control1: CGPoint(x: front, y: y - k * ry),
+                      control2: CGPoint(x: x + k * rx, y: y - ry))
+        path.closeSubpath()
+    }
+    /// A leaf or a lick of flame from `a` to `b`. `bow` moves its middle down.
+    private static func blade(_ path: CGMutablePath, _ a: CGPoint, _ b: CGPoint, _ half: CGFloat, _ bow: CGFloat = 0) {
+        let dx = b.x - a.x, dy = b.y - a.y, k: CGFloat = 2 * half / max(0.1, hypot(dx, dy))
+        let x = (a.x + b.x) / 2, y = (a.y + b.y) / 2 + bow
+        path.move(to: a)
+        path.addQuadCurve(to: b, control: CGPoint(x: x - dy * k, y: y + dx * k))
+        path.addQuadCurve(to: a, control: CGPoint(x: x + dy * k, y: y - dx * k))
+        path.closeSubpath()
+    }
+    private static func dot(_ path: CGMutablePath, _ x: CGFloat, _ y: CGFloat, _ r: CGFloat) {
+        guard r > 0.1 else { return }
+        // Mirrored, which turns its winding round to match the others.
+        path.addEllipse(in: CGRect(x: x - r, y: y - r, width: 2 * r, height: 2 * r),
+                        transform: CGAffineTransform(a: -1, b: 0, c: 0, d: 1, tx: 2 * x, ty: 0))
+    }
+
+    // MARK: Ink
+
+    private static func wrap(_ x: CGFloat) -> CGFloat { x - floor(x) }
+    private static func wave(_ p: CGFloat, _ offset: CGFloat = 0) -> CGFloat { sin(2 * .pi * (p + offset)) }
+    private static func ink(_ rgb: Int, _ alpha: CGFloat = 1) -> CGColor {
+        CGColor(srgbRed: CGFloat((rgb >> 16) & 255) / 255, green: CGFloat((rgb >> 8) & 255) / 255,
+                blue: CGFloat(rgb & 255) / 255, alpha: alpha)
+    }
+    private static func fill(_ c: CGContext, _ path: CGPath, _ rgb: Int, _ alpha: CGFloat = 1) {
+        c.addPath(path)
+        c.setFillColor(ink(rgb, alpha))
+        c.fillPath()
+    }
+    /// The dark edge that holds the shape on white. The fill covers its inner half.
+    private static func contour(_ c: CGContext, _ path: CGPath, _ rgb: Int) {
+        c.addPath(path)
+        c.setStrokeColor(ink(rgb, 0.85))
+        c.setLineWidth(1.4)
+        c.strokePath()
+    }
+    /// One colour at the tail running into another at the head.
+    private static func pour(_ c: CGContext, _ path: CGPath, _ tail: Int, _ head: Int) {
+        guard let blend = CGGradient(colorsSpace: CGColorSpace(name: CGColorSpace.sRGB),
+                                     colors: [ink(tail), ink(head)] as CFArray, locations: nil) else { return }
+        c.saveGState()
+        c.addPath(path)
+        c.clip()
+        // It starts past the stretch, so the long part stays one flat colour.
+        c.drawLinearGradient(blend, start: CGPoint(x: 28, y: 12), end: CGPoint(x: 60, y: 12),
+                             options: [.drawsBeforeStartLocation, .drawsAfterEndLocation])
+        c.restoreGState()
+    }
+    /// A little light round the head, gone by the edge of the box.
+    private static func glow(_ c: CGContext, _ rgb: Int, _ alpha: CGFloat) {
+        guard let light = CGGradient(colorsSpace: CGColorSpace(name: CGColorSpace.sRGB),
+                                     colors: [ink(rgb, alpha), ink(rgb, 0)] as CFArray, locations: [0.5, 1]) else { return }
+        let middle = CGPoint(x: 60, y: 12)
+        c.drawRadialGradient(light, startCenter: middle, startRadius: 0, endCenter: middle, endRadius: 12, options: [])
+    }
+}
+
+// Ethan wants slower particles to reach the same place at the same size.
+// Use V24's actual velocity and exponential drag for the path. Change only
+// how long Core Animation takes to play it. No second wheel-speed estimate.
+// Use the same footprint and bend for the older vector front, the soft
+// page-end response and the cached ripple on a travelling scroll.
+private enum WandScrollWave {
+    static let span: CGFloat = 0.38
+    static let lead: CGFloat = 30
+    static func width(_ power: CGFloat) -> CGFloat { 30 + 26 * power }
+    static func reach(_ power: CGFloat) -> CGFloat { 34 + 130 * power }
+    static func bend(_ k: CGFloat, _ width: CGFloat, age: CGFloat?) -> CGFloat {
+        -0.42 * width * k * k + (age.map { 3.2 * sin(k * 5 - $0 * 13) } ?? 0)
+    }
+
+    // Half-size templates. A travelling wave has a fixed shape at each
+    // phase, scaled to the scroll strength by the layer, not redrawn by Swift.
+    private static func pictures(_ mode: WandTrailElement) -> [CGImage] {
+        let colour: CGColor
+        switch mode {
+        case .fire: colour = CGColor(srgbRed:1, green:0.31, blue:0.035, alpha:0.86)
+        case .nature: colour = CGColor(srgbRed:0.04, green:0.78, blue:0.35, alpha:0.86)
+        default: colour = CGColor(srgbRed:0.025, green:0.61, blue:1, alpha:0.86)
+        }
+        let wide: CGFloat = 48
+        return (0..<8).compactMap { n in
+            guard let c = CGContext(data:nil,width:128,height:208,bitsPerComponent:8,bytesPerRow:0,
+                                    space:CGColorSpaceCreateDeviceRGB(),
+                                    bitmapInfo:CGImageAlphaInfo.premultipliedLast.rawValue) else { return nil }
+            c.scaleBy(x:2,y:2)
+            let t = CGFloat(n) / 8
+            var line = [(p: CGPoint, half: CGFloat)]()
+            for i in 0...8 {
+                let k = CGFloat(i)/4 - 1
+                let p = CGPoint(x:32 + bend(k,wide,age:t*span), y:52 - k*wide)
+                line.append((p, 2 * (1-k*k) * (1-t)))
+            }
+            func ink(_ width: CGFloat,_ fill: CGColor) {
+                let path = CGMutablePath()
+                WandPointerTrail.ribbon(line,width,.zero,into:path)
+                c.setFillColor(fill)
+                c.addPath(path)
+                c.fillPath()
+            }
+            c.setShadow(offset:.zero,blur:6,color:colour)
+            ink(1.7,CGColor(gray:0.06,alpha:0.38))
+            c.setShadow(offset:.zero,blur:0,color:nil)
+            ink(1.05,colour)
+            ink(0.30,CGColor(gray:1,alpha:0.96))
+            return c.makeImage()
+        }
+    }
+    private static let blue = pictures(.electricity), red = pictures(.fire), green = pictures(.nature)
+    static func frames(_ mode: WandTrailElement) -> [CGImage] {
+        switch mode {
+        case .fire: return red
+        case .nature: return green
+        default: return blue
+        }
+    }
+}
+
+final class WandScrollFlight {
+    static let limit = 64
+    let element: WandTrailElement
+    let origin, destination: CGPoint
+    let direction, heading: CGVector
+    let diameter, reach, sourceSpeed: CGFloat
+    let started, duration: CFTimeInterval
+    let phase: Float
+    let slot: Int
+    let isWave: Bool
+
+    init(element: WandTrailElement, origin: CGPoint, angle: CGFloat, heading: CGVector, speed: CGFloat,
+         radius: CGFloat, span: CGFloat, phase: CGFloat, started: CFTimeInterval, slot: Int, wavePower: CGFloat? = nil) {
+        self.element = element
+        self.origin = origin
+        self.started = started
+        self.slot = slot
+        self.phase = Float(phase)
+        sourceSpeed = speed
+        self.heading = heading
+        direction = CGVector(dx:cos(angle),dy:sin(angle))
+        isWave = wavePower != nil
+        diameter = wavePower.map(WandScrollWave.width) ?? radius * 3.2
+        reach = wavePower.map(WandScrollWave.reach) ?? speed * Self.distanceFactor(span)
+        destination = CGPoint(x:origin.x + direction.dx * reach, y:origin.y + direction.dy * reach)
+        let u = min(1, max(0, (speed - 120) / 680))
+        duration = span * (1 + 1.1 * (1 - u*u*(3-2*u)))
+    }
+    static let drag: CGFloat = 2.2
+    static func distanceFactor(_ span: CGFloat) -> CGFloat { -expm1(-drag * span) / drag }
+    var extent: CGRect {
+        let pad = diameter * (isWave ? 1.3 : 3.2)
+        return CGRect(origin:origin,size:.zero).union(CGRect(origin:destination,size:.zero)).insetBy(dx:-pad,dy:-pad)
+    }
+}
+
+// The render server moves, animates and fades the cached picture from a
+// single submission. In particular, a slow particle needs no extra drawing
+// work per display frame. One pool belongs to each existing display pane.
+final class WandScrollSprites {
+    private static func pictures(_ style: WandTrailElement) -> [CGImage] {
+        (0..<8).compactMap { i in
+            guard let c = CGContext(data:nil,width:144,height:48,bitsPerComponent:8,bytesPerRow:0,
+                                    space:CGColorSpaceCreateDeviceRGB(),
+                                    bitmapInfo:CGImageAlphaInfo.premultipliedLast.rawValue) else { return nil }
+            c.scaleBy(x:2,y:2)
+            WandScrollArt.paint(c,mode:style,phase:CGFloat(i)/8)
+            return c.makeImage()
+        }
+    }
+    private static let gel = pictures(.electricity)
+    private static let fire = pictures(.fire)
+    private static let plants = pictures(.nature)
+    static func frames(_ element: WandTrailElement) -> [CGImage] {
+        switch element {
+        case .fire: return fire
+        case .nature: return plants
+        default: return gel
+        }
+    }
+
+    private struct Slot {
+        let layer = CALayer()
+        var flight: WandScrollFlight?
+    }
+    private var slots = [Slot]()
+    private var newest: WandScrollFlight?
+    private var count = 0
+    func clear() {
+        guard newest != nil else { return }
+        for i in slots.indices where slots[i].flight != nil { retire(i) }
+        newest = nil; count = 0
+    }
+    private func retire(_ i: Int) {
+        let layer = slots[i].layer
+        layer.removeAnimation(forKey:"flight")
+        layer.contents = nil
+        slots[i].flight = nil
+    }
+
+    func show(_ flights: [WandScrollFlight], time: CFTimeInterval, in world: CALayer) {
+        guard !flights.isEmpty else { clear(); return }
+        guard flights.last !== newest || count != flights.count else { return }
+        newest = flights.last; count = flights.count
+        var used: UInt64 = 0
+        for f in flights {
+            used |= 1 << f.slot
+            while slots.count <= f.slot { slots.append(Slot()) }
+            if slots[f.slot].flight === f { continue }
+            let layer = slots[f.slot].layer
+            if layer.superlayer == nil {
+                world.addSublayer(layer)
+                layer.opacity = 0
+            }
+            slots[f.slot].flight = f
+            launch(f, layer, elapsed:max(0, time - f.started))
+        }
+        for i in slots.indices where slots[i].flight != nil && used & (1 << i) == 0 { retire(i) }
+    }
+
+    private func launch(_ f: WandScrollFlight, _ layer: CALayer, elapsed: Double) {
+        layer.setAffineTransform(CGAffineTransform(rotationAngle:atan2(f.direction.dy, f.direction.dx)))
+        let run = CAAnimationGroup()
+        run.duration = f.duration
+        run.timeOffset = elapsed
+        let move = CABasicAnimation(keyPath:"position")
+        move.duration = f.duration
+        if f.isWave {
+            let faces = WandScrollWave.frames(f.element)
+            guard let first = faces.first else { return }
+            layer.contents = first
+            layer.anchorPoint = CGPoint(x:0.5,y:0.5)
+            layer.contentsCenter = CGRect(x:0,y:0,width:1,height:1)
+            layer.contentsScale = 96 / f.diameter
+            layer.bounds = CGRect(x:0,y:0,width:CGFloat(first.width)/layer.contentsScale,
+                                  height:CGFloat(first.height)/layer.contentsScale)
+            move.fromValue = f.origin
+            move.toValue = f.destination
+            // 1 - (1-t)^3, the same ease-out as the vector ripple.
+            move.timingFunction = CAMediaTimingFunction(controlPoints:1.0/3,1,2.0/3,1)
+            let ripple = CAKeyframeAnimation(keyPath:"contents")
+            ripple.values = faces
+            ripple.duration = f.duration
+            ripple.calculationMode = .discrete
+            let fade = CABasicAnimation(keyPath:"opacity")
+            fade.fromValue = 1
+            fade.toValue = 0
+            fade.duration = f.duration
+            run.animations = [move,ripple,fade]
+            layer.add(run,forKey:"flight")
+            return
+        }
+        // Stretch only the uninterrupted piece of the wake. The head
+        // stays round and a flame never grows into a long orange bar.
+        layer.anchorPoint = CGPoint(x:1,y:0.5)
+        layer.contentsCenter = CGRect(x:23.0/72,y:0,width:2.0/72,height:1)
+        let frames = Self.frames(f.element)
+        guard let first = frames.first else { return }
+        let h = f.diameter, w = 3*h
+        layer.contents = first
+        layer.contentsScale = 48/h
+        layer.bounds = CGRect(x:0,y:0,width:w,height:h)
+        // Keep the tail outside the real cursor from the very first frame.
+        let offset = CGVector(dx:f.direction.dx*w,dy:f.direction.dy*w)
+        move.fromValue = CGPoint(x:f.origin.x+offset.dx,y:f.origin.y+offset.dy)
+        move.toValue = CGPoint(x:f.destination.x+offset.dx,y:f.destination.y+offset.dy)
+        move.timingFunction = CAMediaTimingFunction(controlPoints:1.0/3,0.46,2.0/3,0.77)
+        let tail = CAKeyframeAnimation(keyPath:"bounds.size.width")
+        let extensionLength = min(220, f.reach * 0.22)
+        tail.values = [w, w+extensionLength, w+extensionLength*0.50, w]
+        tail.keyTimes = [0,0.2,0.78,1]
+        tail.duration = f.duration
+        let flare = CAKeyframeAnimation(keyPath:"contents")
+        flare.values = frames
+        flare.calculationMode = .discrete
+        flare.duration = min(0.32, f.duration)
+        flare.timeOffset = Double(f.phase) * flare.duration
+        flare.repeatCount = .infinity
+        let fade = CAKeyframeAnimation(keyPath:"opacity")
+        fade.values = [0.78,1,0.86,0]
+        fade.keyTimes = [0,0.11,0.50,1]
+        fade.duration = f.duration
+        run.animations = [move,tail,flare,fade]
+        layer.add(run,forKey:"flight")
+    }
+}
+
 // The Debug sky beam (beam.mjs) is a hot core, five counter-winding strands and
 // a travelling pressure wave. Ethan wanted those streams to strike the glass and
 // throw off light. Animate the trail left by posted positions, never the pointer.
@@ -3386,8 +3847,7 @@ final class WandLightStreams {
         sparks.removeAll { $0.age >= 1 }
     }
 
-    // Render all strands and particles in fixed batches. No per-spark layers,
-    // live blur, window-sized texture readbacks or display capture.
+    // Batch the vector trail. V25 scrolls also carry bounded, reusable Core Animation sprites.
     struct Sky {
         let opacity: Float
         let mode: WandTrailElement
@@ -3395,6 +3855,8 @@ final class WandLightStreams {
         var effect: WandOrbitEffects.Badge? = nil
     }
     struct Frame {
+        var flights: [WandScrollFlight] = []
+        var flightTime: CFTimeInterval = 0
         var sky: Sky?
         var litStorm = false
         var photo: CGImage?
@@ -3425,6 +3887,7 @@ final class WandLightStreams {
         var fireOpacity: Float = 1
         var extent: CGRect {
             var rect = selection?.boundingBox ?? .null
+            for flight in flights { rect = rect.union(flight.extent) }
             for leaf in falling {
                 rect = rect.union(CGRect(origin:leaf.point,size:.zero).insetBy(dx:-28,dy:-28))
             }
@@ -3588,6 +4051,7 @@ final class WandLightStreams {
     // Batched light passes. Reuse the paths for both the coloured halo and
     // the white-hot filament. Only seven small spots can glow at a time.
     final class Ink {
+        private let sprites = WandScrollSprites()
         // The last three are the recording fire, drawn over the cool light so
         // that gold sits inside orange, and orange inside red.
         private static let colours = [0x00ccff,0x3162ff,0xb071ff,0xffb95e,0xff2a12,0xff7a18,0xffd04a]
@@ -3706,6 +4170,7 @@ final class WandLightStreams {
         }
         func clear() {
             seen = 0
+            sprites.clear()
             showSky(nil,scale:1)
             ivy?.clear()
             if selectionLayer?.path != nil { selectionLayer?.path = nil }
@@ -3747,6 +4212,9 @@ final class WandLightStreams {
             }
             if !changed && image.serial != 0 && image.serial == seen { return }
             seen = image.serial
+            if let world = heat.superlayer {
+                sprites.show(image.flights,time:image.flightTime,in:world)
+            }
             showSky(image.sky,scale:scale,photo:image.photo,beyond:image.beyond,litStorm:image.litStorm)
             if image.ivyPoints.count > 1 || !image.falling.isEmpty {
                 if ivy == nil {ivy=WandIvy()}
@@ -3973,7 +4441,7 @@ fileprivate final class WandPaintedLight {
     private struct Front {
         let p: CGPoint, way: CGVector, power: CGFloat, band: Int
         var age: CGFloat = 0
-        static let span: CGFloat = 0.38
+        static let span = WandScrollWave.span
     }
     private struct Bolt {
         let points: [CGPoint], width: CGFloat, band: Int
@@ -4044,6 +4512,11 @@ fileprivate final class WandPaintedLight {
         softerBlue ? 0.36 + 0.64 * Self.ease(CGFloat(stroke.active), 0, 1.6) : 1
     }
     private(set) var energy: CGFloat = 0
+    // A flight is fully specified at launch. Later frames just retire it.
+    private var flights: [WandScrollFlight] = []
+    private var flightTime: CFTimeInterval = 0
+    private var nextSlot = 0
+    private var loneSpray: Frame?
     private var beads: [Bead] = [], motes: [Mote] = [], strikes: [Strike] = [], flames: [Flame] = []
     private var glows: [Glow] = [], fronts: [Front] = [], bolts: [Bolt] = [], puffs: [Puff] = []
     // The brush. A nil pen is lifted, and no way yet means the next line begins a streak.
@@ -4259,7 +4732,8 @@ fileprivate final class WandPaintedLight {
     }
 
     /// Once the Wand stops, only its remaining paint keeps the timer alive.
-    var empty: Bool {
+    var empty: Bool { flights.isEmpty && noOtherPaint }
+    private var noOtherPaint: Bool {
         labTip == nil && !emitting && thrust == 0 && beads.isEmpty && motes.isEmpty && strikes.isEmpty && flames.isEmpty
             && glows.isEmpty && fronts.isEmpty && bolts.isEmpty && puffs.isEmpty && runes.isEmpty
             && storm == 0 && arcs.isEmpty && echoes.isEmpty && (journey?.fade ?? 0) == 0
@@ -6277,6 +6751,12 @@ fileprivate final class WandPaintedLight {
     /// moved, and then only the fronts go out. — Claude Opus 5.6
     func scroll(_ p: CGPoint, way: CGVector, strength: CGFloat, travelling: Bool = true,
                 style: WandTrailElement? = nil, rim: WandPointerTrail.CursorRim = .arrow, pointsPerSecond: CGFloat? = nil) {
+        func launch(_ flight: WandScrollFlight) {
+            loneSpray = nil
+            if flights.first?.slot == nextSlot { flights.removeFirst() }
+            flights.append(flight)
+            nextSlot = (nextSlot+1) % WandScrollFlight.limit
+        }
         keepPressedSpell()
         if mix.modeCasting && !stroke.keptByPress { stroke = SpellStroke(); endCircuits(); journey = nil }
         let zeal = Self.gain(mix.scroll), across = CGVector(dx: -way.dy, dy: way.dx)
@@ -6293,6 +6773,11 @@ fileprivate final class WandPaintedLight {
             let tip = style == nil ? .zero : rim.exit(way)
             let origin = CGPoint(x:p.x + tip.x, y:p.y + tip.y)
             let band = style == .fire ? 5 : style == .nature ? 3 : 1
+            if let prior = flights.last, !travelling || prior.heading.dx*way.dx + prior.heading.dy*way.dy < 0 {
+                // A confirmed page end or new direction mustn't replay a slow wake.
+                flights.removeAll(keepingCapacity:true)
+                loneSpray = nil
+            }
             for i in 0..<(travelling ? min(4, 2 + Int(1.5 * strength * zeal)) : 0) {
                 let r = random(), side: CGFloat = i % 2 == 0 ? 1 : -1
                 // V8. Start just outside the pointer. The fan opens as the
@@ -6304,6 +6789,18 @@ fileprivate final class WandPaintedLight {
                 let fan = responsive ? side * (0.06 + 0.16 * r) : lane * 0.0016
                 let x = origin.x + across.dx * lane - way.dx * behind
                 let y = origin.y + across.dy * lane - way.dy * behind
+                if mix.scrollSprites, let speed = pointsPerSecond, let style {
+                    // Same fan, launch radius and lifespan samples as V24. Keep the random
+                    // stream shared with the rest of the trail in the same order too.
+                    let radius = (between(1.3, 2.3) + 1.1 * strength) * bulk
+                    let span = between(0.24,0.4)
+                    if band == 1 { _ = random() }
+                    let phase = random()
+                    launch(WandScrollFlight(element:style, origin:CGPoint(x:x,y:y),
+                        angle:forward+fan, heading:way, speed:speed, radius:radius, span:span,
+                        phase:phase, started:flightTime, slot:nextSlot))
+                    continue
+                }
                 let kind: Kind
                 switch style {
                 case .fire: kind = .coal
@@ -6317,8 +6814,17 @@ fileprivate final class WandPaintedLight {
             }
             guard gap <= 0, strength > (travelling ? 0.2 : 0.05), fronts.count < 3 else { return }
             // At the end of a page only these go out, and gently.
+            let power = min(1, strength * bulk) * (travelling ? 1 : 0.6)
+            if travelling, mix.scrollSprites, let speed = pointsPerSecond, let style {
+                guard flights.lazy.filter({ $0.isWave }).count + fronts.count < 3 else { return }
+                let lead = WandScrollWave.lead
+                let start = CGPoint(x:origin.x + way.dx*lead,y:origin.y + way.dy*lead)
+                launch(WandScrollFlight(element:style, origin:start, angle:forward, heading:way, speed:speed,
+                    radius:0, span:Front.span, phase:0, started:flightTime, slot:nextSlot, wavePower:power))
+            } else {
+                fronts.append(Front(p:origin,way:way,power:power,band:band))
+            }
             gap = 0.12
-            fronts.append(Front(p: origin, way: way, power: min(1, strength * (0.7 + 0.3 * zeal)) * (travelling ? 1 : 0.6), band: band))
             return
         }
         let count: CGFloat = (2.4 + 6.5 * strength) * zeal
@@ -6844,6 +7350,13 @@ fileprivate final class WandPaintedLight {
     // MARK: Time
 
     func advance(_ dt: CGFloat) {
+        if !flights.isEmpty {
+            flightTime += dt
+            let old = flights.count
+            flights.removeAll { !mix.scrollSprites || mix.scroll <= 0 || flightTime - $0.started >= $0.duration }
+            if flights.isEmpty { loneSpray = nil }
+            else if flights.count != old { loneSpray?.flights = flights }
+        }
         lastStep = min(dt, 0.06)
         cooldown -= dt; gap -= dt; energy *= exp(-dt / 0.13); stir *= exp(-dt / 0.2)
         if charged {
@@ -6909,7 +7422,7 @@ fileprivate final class WandPaintedLight {
         case .spark: grip = 5; aim = CGVector(dx: 0, dy: 26)
         case .prominence: return
         case .filament: grip = 5.5; aim = .zero
-        case .gust, .drop, .current, .coal, .sprig: grip = 2.2; aim = .zero
+        case .gust, .drop, .current, .coal, .sprig: grip = WandScrollFlight.drag; aim = .zero
         case .airborne:
             // Quartz Y grows down. Momentum dies before gravity takes over.
             // A leaf stalls as it turns broadside and drops faster edge-on.
@@ -6959,7 +7472,22 @@ fileprivate final class WandPaintedLight {
         // would trail the live pointer and separate from the hot core.
         let movingFlame = draft.moved || draft.curve != nil
         let resting = labTip == nil && !movingFlame && self.resting
-        if resting, stale < 0.024, let kept { return kept }
+        if resting, flights.isEmpty, stale < 0.024, let kept { return kept }
+        // No path work between launches if only the render server is busy.
+        // Never cache another effect or delay the first frame of a new one.
+        if !flights.isEmpty && noOtherPaint {
+            if var last = loneSpray {
+                last.flightTime = flightTime
+                return last
+            }
+            drawn += 1
+            var sheet = Frame()
+            sheet.deep = true; sheet.violet = expanding; sheet.green = elemental
+            sheet.serial = drawn; sheet.flights = flights; sheet.flightTime = flightTime
+            loneSpray = sheet; kept = nil
+            return sheet
+        }
+        loneSpray = nil
         // The timer ages old paint before consuming input. A burst of
         // coalesced moves can still arrive between that trim and drawing.
         // Keep the head of the new stroke and bound this frame too.
@@ -6969,6 +7497,8 @@ fileprivate final class WandPaintedLight {
             dated = max(0, dated - excess)
         }
         var image = Frame()
+        image.flights = flights
+        image.flightTime = flightTime
         date()
         if charged {
             stale = 0; drawn += 1
@@ -7041,12 +7571,11 @@ fileprivate final class WandPaintedLight {
         }
         for f in fronts {
             let u = f.age / Front.span, left = 1 - u, out = 1 - left * left * left
-            let wide = 30 + 26 * f.power, ahead = 30 + (34 + 130 * f.power) * out
+            let wide = WandScrollWave.width(f.power), ahead = WandScrollWave.lead + WandScrollWave.reach(f.power) * out
             for i in 0...8 {
                 let k = CGFloat(i) / 4 - 1, side = k * wide
                 // Ethan calls these the "blue wavy things", so V4's have a ripple running along them.
-                let ripple: CGFloat = charged ? 3.2 * sin(k * 5 - f.age * 13) : 0
-                let along: CGFloat = ahead - 0.42 * wide * k * k + ripple
+                let along = ahead + WandScrollWave.bend(k, wide, age:charged ? f.age : nil)
                 let half: CGFloat = (0.9 + 1.7 * f.power) * (1 - k * k) * left
                 let x: CGFloat = f.p.x + f.way.dx * along - f.way.dy * side
                 let y: CGFloat = f.p.y + f.way.dy * along + f.way.dx * side
@@ -7093,7 +7622,7 @@ fileprivate final class WandPaintedLight {
             image.wildTime = (scatter.duration, material)
         }
         if spell >= 1 { image.charge = (spell, footprint.strip, material) } // For the stats card alone.
-        if charged { kept = resting ? image : nil }
+        if charged { kept = resting && flights.isEmpty ? image : nil }
         return image
     }
 
